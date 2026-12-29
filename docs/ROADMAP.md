@@ -8,26 +8,24 @@
 
 | 里程碑 | 名称 | 核心目标 | 状态 |
 |---|---|---|---|
-| **Phase 0** | 项目初始化与规范基线 | 框架设计、ADR-0001 定案、三端 Harness、题库/资料/视频标准与黄金样例包 | **已完成** |
-| **M0** | 内容校验工具链（`tools/content-kit`） | 实现 `tools/content-kit` CLI（Schema 校验、引用闭环、安全与防剧透检查、`.sbp` 打包）及测试 | 规划中（OpenSpec） |
+| **M0** | 内容校验与打包工具链（`tools/content-kit`） | 实现 `tools/content-kit` CLI（Schema 校验、引用闭环、安全与防剧透检查、`.sbp` 打包与验真）及测试 | 规划完成（`m0-content-kit-validator` 待审阅实施） |
 | **M1** | 可运行 MVP 闭环（角色 + 学科副本 + 持久化） | Flutter 安卓平板应用骨架、SQLite 持久化、内容包加载、创建角色、完成 1 个可玩学科副本并结算经验/星级 | 待启动 |
 | **M2** | 六大场景与核心教学引擎闭环 | 预习导学卡、作业 3 级渐进提示梯 + 错因分析、错题自动收集 + SRS + 错题副本、补全主要儿童互动题型 | 待启动 |
 | **M3** | 深度养成 + 日常任务 + 护眼节奏 + 家长端与备份 | 装扮/技能/伙伴陪伴/徽章/成长记录、日/周任务与温和打卡、20 分钟护眼与时长上限、家长门禁/配置/报告/`.sbk` 备份恢复 | 待启动 |
 | **M4** | 离线微课视频 + 综合素养探险 + 外部内容包导入 | 离线 MP4 微课播放器（含字幕与暂停互动题）、综合素养探索岛、平板本地导入 `.sbp` 内容包 | 待启动 |
-| **M5** | 沪教版 2026 1–5 年级内容扩建与真机打磨 | Codex/Antigravity 按标准批量生产各年级资料/试题/视频分镜、平板性能与儿童可用性 QA、发布版 APK | 待启动 |
+| **M5** | 沪教版 2026 1–5 年级内容扩建与真机打磨 | 团队借助三端 Agent 按标准批量生产各年级资料/试题/视频分镜、平板性能与儿童可用性 QA、发布版 APK | 待启动 |
 
 ---
 
 ## 各里程碑详细范围与验收标准
 
-### M0：内容校验工具链与技术选型定案
-- **OpenSpec 变更建议**：`m0-content-kit-validator`
+### M0：内容校验与离线打包工具链
+- **OpenSpec 变更**：`m0-content-kit-validator`
 - **交付内容**：
-  1. 经用户确认后正式写入 `docs/adr/0001-tech-stack.md`（状态 `accepted`）。
-  2. 实现 `tools/content-kit/`（Node.js 22 CLI）：
-     - `validate <pack-dir>`：Draft 2020-12 Schema 校验 + 跨文件引用完整性检查 + 外链/广告/负面词安全扫描 + 提示梯防剧透检查。
-     - `package <pack-dir>`：生成带 SHA-256 清单的 `.sbp` 离线内容包。
-  3. 单元测试覆盖：合法包通过、缺字段报错、悬空 `kp_id` 报错、含 `https://` 外链拦截、L1 提示泄露答案告警。
+  1. 实现 `tools/content-kit/`（Node.js 22 CLI）：
+     - `validate <pack-dir>`：Draft 2020-12 Schema 校验 + 跨文件引用完整性检查 + 外链/路径安全扫描 + 提示梯防剧透检查 + 微课时间轴检查。
+     - `package <pack-dir>` / `verify-sbp <file.sbp>`：生成带 SHA-256 清单的 `.sbp` 离线内容包及防 Zip-Slip 离线验真。
+  2. 单元测试覆盖：合法包通过、缺字段报错、悬空 `kp_id` 报错、含 `https://` 外链拦截、L1 提示泄露答案拦截、损坏 `.sbp` 拦截。
 - **可运行验收**：
   - 执行 `node tools/content-kit/bin/content-kit.mjs validate content/packs/sh-2026-g1s1-starter` 绿灯通过；单元测试全部通过。
   - 从此刻起，Codex 与 Antigravity 可并行批量生成新单元资料/试题/视频脚本，并获得即时机器验收。

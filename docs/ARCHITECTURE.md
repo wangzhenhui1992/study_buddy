@@ -1,6 +1,6 @@
 # Study Buddy（学伴冒险）— 系统总体框架与架构设计
 
-> 状态：**Phase 0 基线已定案（技术选型已由 [ADR-0001](adr/0001-tech-stack.md) 确认为 `accepted`）**
+> 状态：**架构基线已确认（后续迭代全部通过 OpenSpec `openspec/changes/` 演进）**
 > 适用范围：上海小学 1–5 年级（五·四学制，沪教版 2026 体系），优先安卓平板，100% 本地离线。
 
 ---
@@ -36,7 +36,7 @@ flowchart LR
 
 ---
 
-## 2. 技术选型方案（Status: `Accepted` — 见 [ADR-0001](adr/0001-tech-stack.md)）
+## 2. 技术选型方案（已确认）
 
 ### 2.1 推荐选型
 

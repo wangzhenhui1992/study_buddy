@@ -11,32 +11,49 @@
 
 ---
 
-## 2. 不可违背的红线（Hard Constraints）
+## 2. 开发方式：全面采用 OpenSpec（Spec-Driven Development）
+
+本项目**所有功能开发、工具链建设、架构调整与数据结构升级统一走 OpenSpec 单一工作流**（`schema: spec-driven`），不再另设独立的 ADR 流程或繁琐的阶段编号体系。
+
+### 2.1 OpenSpec 三大目录职责
+
+- `openspec/specs/`：**已实现并验收**的系统行为规格（唯一事实来源）。
+- `openspec/changes/<change-name>/`：进行中的单个变更，包含 4 类标准产物：
+  - `proposal.md` — 为什么做、做什么、范围边界（In/Out of Scope）与可运行验收标准
+  - `specs/<capability>/spec.md` — 可测试的需求与 Given/When/Then 场景
+  - `design.md` — 技术方案、架构决策（**选型理由、备选方案、风险缓解直接写在这里**，全局性基线同步维护在 `docs/ARCHITECTURE.md`）
+  - `tasks.md` — 小步可验证的任务清单与逐项验证命令
+- `openspec/changes/archive/`：已完成变更的归档目录，天然保存历史技术决策与设计脉络。
+
+### 2.2 标准执行流（严禁跳过规划直接大段写业务代码）
+
+1. **探索澄清（复杂/不确定需求可选）**：`openspec-explore`
+2. **提出变更（规划边界）**：`openspec-propose` — 在 `openspec/changes/<name>/` 生成完整 4 件套。**规划阶段只产出规格与设计，不写业务代码，等待用户/团队审阅确认。**
+3. **小步实施与测试**：`openspec-apply-change` — 严格按 `tasks.md` 逐步实现、写关键测试、每次改动后运行真实校验并勾选完成项。
+4. **验证与归档**：`openspec-archive-change` — 全部测试与校验通过后，将增量规格合入 `openspec/specs/` 并归档该变更。
+
+### 2.3 三端触发方式与常用检查命令
+
+- **Claude Code / Antigravity**：`/openspec-explore`、`/openspec-propose`、`/openspec-apply-change`、`/openspec-update-change`、`/openspec-archive-change`
+- **OpenAI Codex**：`$openspec-explore`、`$openspec-propose`、`$openspec-apply-change`、`$openspec-update-change`、`$openspec-archive-change`
+- **常用 CLI 校验命令**：
+  - `openspec list` — 查看当前进行中的变更
+  - `openspec list --specs` — 查看已落地的全部主规格
+  - `openspec status --change "<name>"` — 查看单个变更进度
+  - `openspec validate --all` — 校验全部规格与变更格式
+  - `node scripts/harness/check-harness.mjs` — 校验三端（Claude Code / Antigravity / Codex）规则、Skills、Hooks 与 MCP 零漂移
+
+---
+
+## 3. 不可违背的红线（Hard Constraints）
 
 1. **儿童安全零妥协**：严禁账号/登录体系、严禁社交/聊天/公共排行榜、严禁广告、严禁内购/支付、严禁外跳网页链接或联网 WebView。
 2. **本地优先与完全离线**：所有教材内容、题目、音视频与学习记录必须离线可用；进度持久化在本地数据库，支持家长导出/导入本地备份文件。
 3. **安卓平板优先，儿童独立可用**：低文字门槛、大按钮（触控热区 >= 56dp）、语音/动画引导、正向激励；家长配置/报告/备份须通过家长门禁（Parent Gate）。
 4. **内容与引擎严格分离**：所有课标、学习资料、题目、副本、视频分镜、养成目录均以声明式数据存放在 `content/`，遵守 `content-spec/schemas/*.schema.json`；**禁止在应用源码中硬编码题目或学科内容**。
 5. **拒绝过度工程**：单体本地应用；严禁微服务、独立后端服务或复杂云架构。
-6. **先定方案再写代码**：技术选型与重大架构决策必须先说明选型理由、备选方案与风险并经用户确认，再进入代码实现。
-7. **小步里程碑 + 强制验证**：按里程碑推进，每个里程碑必须可运行、可验收；核心逻辑必须配关键测试，每次改动后运行验证并如实回报结果。
-
----
-
-## 3. 强制开发流程（OpenSpec-First）
-
-本项目所有功能开发均采用 **OpenSpec（`schema: spec-driven`）** 工作流，OpenSpec 与项目 Skills 同时支持三端（`.agents/skills/` 供 Antigravity 与 Codex，`.claude/skills/` 供 Claude Code）：
-
-1. **需求探索（可选）**：复杂或不确定的功能先走 `openspec-explore`。
-2. **提出变更（规划边界）**：使用 `openspec-propose` 在 `openspec/changes/<change-name>/` 生成 `proposal.md`、`specs/`、`design.md`、`tasks.md`。**规划阶段不写业务代码，等用户确认方案后再实施。**
-3. **实施变更**：获得确认后使用 `openspec-apply-change` 按 `tasks.md` 逐步实现与测试。
-4. **验证与归档**：运行全部静态检查、测试与内容校验后，使用 `openspec-archive-change` 将变更规格合并到 `openspec/specs/` 并归档。
-
-> 常用检查命令：
-> - `openspec list` — 查看进行中的变更
-> - `openspec status --change "<name>"` — 查看单个变更进度
-> - `openspec validate --all` — 校验全部规格与变更格式
-> - `node scripts/harness/check-harness.mjs` — 校验三端（Claude Code / Antigravity / Codex）规则、Skills、Hooks 与 MCP 零漂移
+6. **先定方案再写代码**：技术选型与重大架构决策必须先在 OpenSpec `design.md` 中说明选型理由、备选方案与风险并经确认，再进入 `apply` 实现。
+7. **小步里程碑 + 强制验证**：每个 OpenSpec 变更必须可运行、可验收；核心逻辑必须配关键测试，每次改动后运行验证并如实回报结果。
 
 ---
 
@@ -50,7 +67,7 @@ study_buddy/
 ├── openspec/
 │   ├── config.yaml                  # OpenSpec 全局约束、产物规则与执行指引
 │   ├── specs/                       # 已实现并归档的系统行为规格（唯一事实来源）
-│   └── changes/                     # 正在规划或实施的 OpenSpec 变更
+│   └── changes/                     # 正在规划/实施的变更（archive/ 保存历史决策与设计）
 ├── .agents/                         # 唯一规则/Skill 源头 + Antigravity/Codex 原生目录
 │   ├── hooks.json                   # Antigravity 生命周期 Hooks
 │   ├── mcp_config.json              # Antigravity MCP 配置
@@ -60,9 +77,9 @@ study_buddy/
 ├── .codex/                          # OpenAI Codex 原生目录（config.toml + hooks.json）
 ├── scripts/harness/                 # 跨三端共享 Hook 引擎 + sync-harness.mjs / check-harness.mjs
 ├── docs/
-│   ├── ARCHITECTURE.md              # 总体框架、技术选型论证、领域模型与安全设计
+│   ├── ARCHITECTURE.md              # 总体框架、已确认技术选型、领域模型与安全设计
 │   ├── GAME_DESIGN_AND_PRODUCTION.md# AI游戏开发11模块裁剪版：核心循环、数值平衡、2D美术/动画/手感/音频/PCG/跑测
-│   ├── ROADMAP.md                   # M0–M5 可运行里程碑规划与验收标准
+│   ├── ROADMAP.md                   # M0–M5 可运行里程碑与 OpenSpec 推进清单
 │   └── AGENT_COLLABORATION.md       # 多人 × Claude Code / Antigravity / Codex 协同与 Harness 指南
 ├── content-spec/                    # 跨平台内容/题库/资料/视频生产标准（核心契约）
 │   ├── README.md                    # 总览、目录规范、命名规范与质量门禁
@@ -97,5 +114,5 @@ study_buddy/
 - 详细三端配置与交接流程见 [docs/AGENT_COLLABORATION.md](docs/AGENT_COLLABORATION.md)。
 - 修改任意项目规则或自定义 Skill 请仅改 `.agents/` 源头，然后运行 `node scripts/harness/sync-harness.mjs && node scripts/harness/check-harness.mjs`。
 - 任何 Agent 修改文件前先确认 `git status` 与 `openspec list`，避免多人/多端同时修改同一个 OpenSpec change 或同一批内容包文件。
-- 不依赖聊天记忆传递决策：所有架构决定写入 `docs/adr/` 或 `docs/ARCHITECTURE.md`，所有行为约定写入 `openspec/`。
+- 不依赖聊天记忆传递决策：所有功能规格、架构方案与任务状态统一沉淀在 `openspec/` 与 `docs/ARCHITECTURE.md`。
 - 提交前必须执行对应校验并附上真实命令结果。

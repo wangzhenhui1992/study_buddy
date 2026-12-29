@@ -76,7 +76,7 @@ openspec list
 2. **内容包目录隔离**：不同年级/学科按独立 `content/packs/<pack_id>/` 目录并行产出，互不冲突。
 3. **交接落盘不靠口头**：
    - 更新 `openspec/changes/<name>/tasks.md` 完成状态；
-   - 重大决策写入 `docs/adr/`；
+   - 架构与技术决策写入对应 OpenSpec 变更的 `design.md`（全局框架变动同步更新 `docs/ARCHITECTURE.md`）；
    - PR/提交说明附上真实跑通的验证命令（含 `node scripts/harness/check-harness.mjs`、`openspec validate --all` 与对应测试结果）。
 
 ---
