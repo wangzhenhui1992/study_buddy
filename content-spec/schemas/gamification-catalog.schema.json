@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://study-buddy.local/schemas/gamification-catalog.schema.json",
+  "title": "Study Buddy Gamification Catalog",
+  "description": "Declarative catalog of character growth stages, companions, outfits, skills, badges, and daily/weekly quest templates.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "pack_id",
+    "growth_stages",
+    "companions",
+    "rewards",
+    "quest_templates"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "pack_id": {
+      "$ref": "common.schema.json#/$defs/PackId"
+    },
+    "growth_stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stage_id", "title", "min_level", "max_level", "description", "visual"],
+        "properties": {
+          "stage_id": { "type": "string", "pattern": "^stg\\.[a-z0-9_-]+$" },
+          "title": { "$ref": "common.schema.json#/$defs/SafeText" },
+          "min_level": { "type": "integer", "minimum": 1 },
+          "max_level": { "type": "integer", "minimum": 1 },
+          "description": { "$ref": "common.schema.json#/$defs/SafeText" },
+          "visual": { "$ref": "common.schema.json#/$defs/MediaRef" }
+        }
+      }
+    },
+    "companions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "companion_id",
+          "name",
+          "species",
+          "personality",
+          "starter_available",
+          "visual",
+          "favorite_snacks",
+          "greeting_voice"
+        ],
+        "properties": {
+          "companion_id": { "$ref": "common.schema.json#/$defs/CompanionId" },
+          "name": { "$ref": "common.schema.json#/$defs/SafeText" },
+          "species": { "$ref": "common.schema.json#/$defs/SafeText" },
+          "personality": { "$ref": "common.schema.json#/$defs/SafeText" },
+          "starter_available": { "type": "boolean" },
+          "visual": { "$ref": "common.schema.json#/$defs/MediaRef" },
+          "favorite_snacks": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "common.schema.json#/$defs/RewardId" }
+          },
+          "greeting_voice": { "$ref": "common.schema.json#/$defs/VoiceScript" }
+        }
+      }
+    },
+    "rewards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reward_id", "category", "name", "description", "unlock_source", "visual"],
+        "properties": {
+          "reward_id": { "$ref": "common.schema.json#/$defs/RewardId" },
+          "category": {
+            "type": "string",
+            "enum": ["outfit", "pet_snack", "room_decor", "badge", "title", "skill"]
+          },
+          "name": { "$ref": "common.schema.json#/$defs/SafeText" },
+          "description": { "$ref": "common.schema.json#/$defs/SafeText" },
+          "unlock_source": {
+            "type": "string",
+            "enum": ["starter", "dungeon_drop", "quest_milestone", "stardust_exchange", "streak_badge"]
+          },
+          "stardust_cost": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skill_effect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["effect_code", "uses_per_dungeon"],
+            "properties": {
+              "effect_code": {
+                "type": "string",
+                "enum": ["free_l1_hint", "boss_shield_plus_one", "mistake_xp_boost"]
+              },
+              "uses_per_dungeon": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              }
+            }
+          },
+          "visual": { "$ref": "common.schema.json#/$defs/MediaRef" }
+        },
+        "if": {
+          "properties": {
+            "category": { "const": "skill" }
+          }
+        },
+        "then": {
+          "required": ["skill_effect"]
+        }
+      }
+    },
+    "quest_templates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template_id",
+          "cadence",
+          "title",
+          "kid_prompt",
+          "trigger_scenario",
+          "target_count",
+          "xp_reward",
+          "stardust_reward"
+        ],
+        "properties": {
+          "template_id": { "$ref": "common.schema.json#/$defs/QuestTemplateId" },
+          "cadence": {
+            "type": "string",
+            "enum": ["daily", "weekly"]
+          },
+          "title": { "$ref": "common.schema.json#/$defs/SafeText" },
+          "kid_prompt": { "$ref": "common.schema.json#/$defs/VoiceScript" },
+          "trigger_scenario": { "$ref": "common.schema.json#/$defs/LearningScenario" },
+          "subject_filter": { "$ref": "common.schema.json#/$defs/Subject" },
+          "target_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "xp_reward": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 300
+          },
+          "stardust_reward": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 150
+          },
+          "bonus_reward_id": {
+            "$ref": "common.schema.json#/$defs/RewardId"
+          }
+        }
+      }
+    }
+  }
+}

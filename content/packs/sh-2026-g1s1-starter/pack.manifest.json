@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "title": "沪教版 2026 五四制 · 一年级上册启航样例包",
+  "description": "面向上海小学一年级第一学期的最小闭环黄金样例内容包，覆盖语文、数学、英语与综合素养，演示课标树、预习资料、互动题库、副本、微课分镜与养成目录完整标准。",
+  "version": "1.0.0",
+  "curriculum_system": "shanghai_54",
+  "edition_year": 2026,
+  "grades": [1],
+  "semesters": ["s1"],
+  "subjects": ["chinese", "math", "english", "literacy"],
+  "textbook_editions": [
+    {
+      "subject": "chinese",
+      "publisher": "人民教育出版社",
+      "textbook_variant": "tongbian_54",
+      "edition_note": "义务教育教科书（五·四学制）语文一年级上册（2024修订延续至2026）"
+    },
+    {
+      "subject": "math",
+      "publisher": "上海教育出版社",
+      "textbook_variant": "hujiao_2024rev",
+      "edition_note": "义务教育教科书（五·四学制）数学一年级上册（沪教新版）"
+    },
+    {
+      "subject": "english",
+      "publisher": "上海教育出版社",
+      "textbook_variant": "hujiao_oxford_2024rev",
+      "edition_note": "义务教育教科书（五·四学制）英语一年级上册（沪教牛津新版）"
+    },
+    {
+      "subject": "literacy",
+      "publisher": "Study Buddy 教研标准",
+      "textbook_variant": "shanghai_literacy",
+      "edition_note": "对齐国家新课标跨学科综合素养与上海生活场景"
+    }
+  ],
+  "files": {
+    "curriculum": "curriculum.json",
+    "materials": ["materials/g1s1-starter-materials.json"],
+    "questions": ["questions/g1s1-starter-questions.json"],
+    "dungeons": ["dungeons/g1s1-starter-dungeons.json"],
+    "videos": ["videos/g1s1-math-u1-add10-video.json"],
+    "gamification": ["gamification/starter-catalog.json"]
+  },
+  "dependencies": [],
+  "safety_declaration": {
+    "offline_only": true,
+    "no_external_urls": true,
+    "no_ads_or_iap": true,
+    "age_band": "6-8"
+  },
+  "authors": ["study-buddy-init-antigravity"],
+  "updated_at": "2026-12-29"
+}

@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "dungeons": [
+    {
+      "dungeon_id": "dng.g1s1.math.u01_forest_bridge",
+      "dungeon_type": "subject_stage",
+      "title": "森林数字桥",
+      "story_theme": "帮小狐狸米粒点亮桥上的数字灯笼，学会 10 的分合与加法！",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "unit_id": "sh54.g1.s1.math.u01",
+      "kp_ids": [
+        "sh54.g1.s1.math.u01.kp01",
+        "sh54.g1.s1.math.u01.kp02"
+      ],
+      "unlock_rule": {
+        "mode": "always_open"
+      },
+      "recommended_minutes": 6,
+      "preview_material_ids": ["mat.g1s1.math.u01_add10_preview"],
+      "video_ids": ["vid.g1s1.math.u01_add10_story"],
+      "challenge_source": {
+        "mode": "fixed_questions",
+        "question_ids": [
+          "q.g1s1.math.u01_kp01_001",
+          "q.g1s1.math.u01_kp02_001",
+          "q.g1s1.math.u01_kp02_002"
+        ]
+      },
+      "star_rules": {
+        "one_star_min_accuracy": 0.5,
+        "two_star_min_accuracy": 0.75,
+        "three_star_min_accuracy": 0.9,
+        "hint_l1_penalty": false
+      },
+      "rewards": {
+        "first_clear_xp": 60,
+        "repeat_clear_xp": 25,
+        "stardust": 20,
+        "guaranteed_drops": ["rew.pet_snack.honey_pinecone", "rew.badge.first_clear"],
+        "three_star_bonus_drops": ["rew.outfit.star_explorer_hat"]
+      },
+      "companion_dialogue": {
+        "intro": {
+          "text": "准备好过森林数字桥了吗？米粒会一直在旁边为你加油！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "mid_cheer": {
+          "text": "桥灯亮了一大半啦，你越算越稳，继续加油！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "victory": {
+          "text": "耶！我们顺利通过森林数字桥，收获了蜂蜜松果和新徽章！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "gentle_retry": {
+          "text": "没关系，刚才那几道题已经帮你攒了不少经验，我们看看小提示再出发！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      }
+    },
+    {
+      "dungeon_id": "dng.g1s1.math.u01_pinecone_boss",
+      "dungeon_type": "boss_challenge",
+      "title": "顽皮松果大王的考场",
+      "story_theme": "松果大王把宝箱锁住了！用你学会的 10 以内加法打开它吧。",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "unit_id": "sh54.g1.s1.math.u01",
+      "kp_ids": [
+        "sh54.g1.s1.math.u01.kp01",
+        "sh54.g1.s1.math.u01.kp02"
+      ],
+      "unlock_rule": {
+        "mode": "requires_dungeons",
+        "required_dungeon_ids": ["dng.g1s1.math.u01_forest_bridge"],
+        "min_stars_per_dungeon": 1
+      },
+      "recommended_minutes": 6,
+      "challenge_source": {
+        "mode": "fixed_questions",
+        "question_ids": [
+          "q.g1s1.math.u01_kp01_001",
+          "q.g1s1.math.u01_kp02_003",
+          "q.g1s1.math.u01_kp02_002"
+        ]
+      },
+      "boss_config": {
+        "boss_name": "顽皮松果大王",
+        "boss_visual": {
+          "path": "assets/images/boss_pinecone_king.webp",
+          "alt_text": "戴着小树叶皇冠、笑眯眯的顽皮松果大王卡通形象",
+          "status": "planned",
+          "generation_prompt": "Cute mischievous pinecone king wearing a tiny oak leaf crown, non-scary funny cartoon style for 6-year-old kids, warm forest lighting"
+        },
+        "shield_points": 3,
+        "helper_skill_allowed": true
+      },
+      "star_rules": {
+        "one_star_min_accuracy": 0.6,
+        "two_star_min_accuracy": 0.8,
+        "three_star_min_accuracy": 0.95,
+        "hint_l1_penalty": false
+      },
+      "rewards": {
+        "first_clear_xp": 90,
+        "repeat_clear_xp": 35,
+        "stardust": 35,
+        "guaranteed_drops": ["rew.skill.leaf_shield"],
+        "three_star_bonus_drops": ["rew.room_decor.star_lantern"]
+      },
+      "companion_dialogue": {
+        "intro": {
+          "text": "松果大王其实是个爱出谜题的搞笑大王，我们一起解开他的三道题！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "mid_cheer": {
+          "text": "哇，松果大王的锁打开一半啦，稳住稳住！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "victory": {
+          "text": "太帅啦！松果大王佩服得鼓掌，还送了我们新技能护盾叶子！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "gentle_retry": {
+          "text": "松果大王说你已经很勇敢啦！我们先把错题练一练，下次一定拿下宝箱！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      }
+    },
+    {
+      "dungeon_id": "dng.g1s1.math.u01_mistake_mist",
+      "dungeon_type": "mistake_dungeon_template",
+      "title": "错题迷雾山谷",
+      "story_theme": "把以前做错的小题怪重新打败，迷雾就会变成彩虹哦！",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "kp_ids": [
+        "sh54.g1.s1.math.u01.kp01",
+        "sh54.g1.s1.math.u01.kp02"
+      ],
+      "unlock_rule": {
+        "mode": "always_open"
+      },
+      "recommended_minutes": 5,
+      "challenge_source": {
+        "mode": "dynamic_mistakes",
+        "min_questions": 3,
+        "max_questions": 6,
+        "difficulty_range": [1, 3]
+      },
+      "star_rules": {
+        "one_star_min_accuracy": 0.5,
+        "two_star_min_accuracy": 0.75,
+        "three_star_min_accuracy": 0.9,
+        "hint_l1_penalty": false
+      },
+      "rewards": {
+        "first_clear_xp": 70,
+        "repeat_clear_xp": 45,
+        "stardust": 25,
+        "guaranteed_drops": ["rew.pet_snack.honey_pinecone"]
+      },
+      "companion_dialogue": {
+        "intro": {
+          "text": "迷雾里藏着上次难住我们的老朋友，今天再来试试，你一定更厉害了！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "mid_cheer": {
+          "text": "迷雾正在散开，彩虹快出来啦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "victory": {
+          "text": "迷雾全消散啦！搞懂一道错题，比做十道会的题还了不起！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "gentle_retry": {
+          "text": "没关系，哪道题还没完全懂，我们点开小提示多看一遍，它下次就难不倒你啦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      }
+    },
+    {
+      "dungeon_id": "dng.g1s1.literacy.u01_green_island",
+      "dungeon_type": "literacy_adventure",
+      "title": "绿色家园分类大冒险",
+      "story_theme": "帮绿色探索岛做好垃圾分类，争当上海环保小卫士！",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "literacy",
+      "literacy_domain": "daily_habits",
+      "unit_id": "sh54.g1.s1.literacy.u01",
+      "kp_ids": ["sh54.g1.s1.literacy.u01.kp01"],
+      "unlock_rule": {
+        "mode": "always_open"
+      },
+      "recommended_minutes": 4,
+      "preview_material_ids": ["mat.g1s1.literacy.u01_sorting_story"],
+      "challenge_source": {
+        "mode": "fixed_questions",
+        "question_ids": ["q.g1s1.literacy.u01_kp01_001"]
+      },
+      "star_rules": {
+        "one_star_min_accuracy": 0.5,
+        "two_star_min_accuracy": 0.75,
+        "three_star_min_accuracy": 0.9,
+        "hint_l1_penalty": false
+      },
+      "rewards": {
+        "first_clear_xp": 50,
+        "repeat_clear_xp": 20,
+        "stardust": 20,
+        "guaranteed_drops": ["rew.badge.green_guardian"]
+      },
+      "companion_dialogue": {
+        "intro": {
+          "text": "欢迎来到绿色探索岛！先看两张小故事卡片，再帮垃圾找到正确的家吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "mid_cheer": {
+          "text": "分得真清楚，探索岛变亮晶晶啦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "victory": {
+          "text": "恭喜获得环保小卫士徽章！回家也可以帮爸爸妈妈一起垃圾分类哦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "gentle_retry": {
+          "text": "差一点就全分对啦，回看小故事再挑战一次吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      }
+    }
+  ]
+}

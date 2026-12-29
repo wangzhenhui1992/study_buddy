@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://study-buddy.local/schemas/curriculum-tree.schema.json",
+  "title": "Study Buddy Curriculum & Knowledge Graph",
+  "description": "Structured curriculum tree: Grade -> Semester -> Subject -> Unit -> KnowledgePoint (Shanghai 5-4 2026).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "pack_id",
+    "curriculum_system",
+    "edition_year",
+    "units"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "pack_id": {
+      "$ref": "common.schema.json#/$defs/PackId"
+    },
+    "curriculum_system": {
+      "$ref": "common.schema.json#/$defs/CurriculumSystem"
+    },
+    "edition_year": {
+      "type": "integer",
+      "minimum": 2024,
+      "maximum": 2035
+    },
+    "units": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit_id",
+          "grade",
+          "semester",
+          "subject",
+          "order",
+          "title",
+          "textbook_variant",
+          "theme_story",
+          "estimated_minutes",
+          "knowledge_points"
+        ],
+        "properties": {
+          "unit_id": {
+            "$ref": "common.schema.json#/$defs/UnitId"
+          },
+          "grade": {
+            "$ref": "common.schema.json#/$defs/Grade"
+          },
+          "semester": {
+            "$ref": "common.schema.json#/$defs/Semester"
+          },
+          "subject": {
+            "$ref": "common.schema.json#/$defs/Subject"
+          },
+          "literacy_domain": {
+            "$ref": "common.schema.json#/$defs/LiteracyDomain"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/SafeText"
+          },
+          "subtitle": {
+            "$ref": "common.schema.json#/$defs/SafeText"
+          },
+          "textbook_variant": {
+            "$ref": "common.schema.json#/$defs/TextbookVariant"
+          },
+          "textbook_chapter_ref": {
+            "$ref": "common.schema.json#/$defs/SafeText"
+          },
+          "theme_story": {
+            "$ref": "common.schema.json#/$defs/SafeText"
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120
+          },
+          "knowledge_points": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kp_id",
+                "order",
+                "title",
+                "kid_friendly_title",
+                "summary",
+                "learning_objectives",
+                "prerequisites",
+                "target_scenarios",
+                "mastery_criteria",
+                "tags"
+              ],
+              "properties": {
+                "kp_id": {
+                  "$ref": "common.schema.json#/$defs/KpId"
+                },
+                "order": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "kid_friendly_title": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "summary": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "learning_objectives": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/SafeText"
+                  }
+                },
+                "prerequisites": {
+                  "type": "array",
+                  "description": "Hard prerequisite knowledge points that must be mastered first.",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/KpId"
+                  }
+                },
+                "soft_prerequisites": {
+                  "type": "array",
+                  "description": "Helpful related/soft prerequisite knowledge points (inspired by cn-math-taxonomy hard/soft edge model).",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/KpId"
+                  }
+                },
+                "external_refs": {
+                  "type": "array",
+                  "description": "Traceability references to external curriculum taxonomies (IDs only, no external URLs).",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["source", "ref_id"],
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": ["cn-math-taxonomy", "shanghai_smartedu", "textbook_toc"]
+                      },
+                      "ref_id": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z0-9._:-]{2,64}$"
+                      },
+                      "note": {
+                        "$ref": "common.schema.json#/$defs/SafeText"
+                      }
+                    }
+                  }
+                },
+                "target_scenarios": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/LearningScenario"
+                  }
+                },
+                "mastery_criteria": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["min_accuracy", "min_attempts", "recommended_review_days"],
+                  "properties": {
+                    "min_accuracy": {
+                      "type": "number",
+                      "minimum": 0.6,
+                      "maximum": 1.0
+                    },
+                    "min_attempts": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "recommended_review_days": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 90
+                      }
+                    }
+                  }
+                },
+                "tags": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/SafeText"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "subject": {
+              "const": "literacy"
+            }
+          }
+        },
+        "then": {
+          "required": ["literacy_domain"]
+        }
+      }
+    }
+  }
+}

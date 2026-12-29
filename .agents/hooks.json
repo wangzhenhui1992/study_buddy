@@ -1,0 +1,39 @@
+{
+  "study-buddy-session-context": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ../scripts/harness/hooks/session-context.mjs --harness antigravity",
+        "timeout": 10
+      }
+    ]
+  },
+  "study-buddy-guardrails": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/harness/hooks/guard-pre-tool.mjs --harness antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/harness/hooks/post-content-edit.mjs --harness antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

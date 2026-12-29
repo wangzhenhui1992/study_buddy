@@ -1,0 +1,275 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "growth_stages": [
+    {
+      "stage_id": "stg.sprout",
+      "title": "见习小芽",
+      "min_level": 1,
+      "max_level": 5,
+      "description": "刚刚踏上知识小岛的小冒险家，对世界充满好奇！",
+      "visual": {
+        "path": "assets/images/stage_sprout.webp",
+        "alt_text": "戴着嫩绿小芽帽子的可爱冒险家徽章",
+        "status": "planned"
+      }
+    },
+    {
+      "stage_id": "stg.forest_explorer",
+      "title": "森林探索家",
+      "min_level": 6,
+      "max_level": 15,
+      "description": "已经习惯每天打卡闯关，能独立解开许多小谜题！",
+      "visual": {
+        "path": "assets/images/stage_forest_explorer.webp",
+        "alt_text": "背着探索小包和罗盘的森林探索家徽章",
+        "status": "planned"
+      }
+    },
+    {
+      "stage_id": "stg.star_scholar",
+      "title": "星光智者",
+      "min_level": 16,
+      "max_level": 30,
+      "description": "善于总结错题与方法，拥有自己的星光小书屋！",
+      "visual": {
+        "path": "assets/images/stage_star_scholar.webp",
+        "alt_text": "闪烁星光书本图案的星光智者徽章",
+        "status": "planned"
+      }
+    },
+    {
+      "stage_id": "stg.galaxy_guardian",
+      "title": "银河守护者",
+      "min_level": 31,
+      "max_level": 99,
+      "description": "坚持学习、知识渊博的小小守护者！",
+      "visual": {
+        "path": "assets/images/stage_galaxy_guardian.webp",
+        "alt_text": "温柔银河星环围绕的守护者徽章",
+        "status": "planned"
+      }
+    }
+  ],
+  "companions": [
+    {
+      "companion_id": "cmp.mili_fox",
+      "name": "米粒",
+      "species": "小狐狸",
+      "personality": "活泼温暖、喜欢和孩子一起数松果与解谜",
+      "starter_available": true,
+      "visual": {
+        "path": "assets/images/companion_mili_fox.webp",
+        "alt_text": "系着绿围巾微笑的橘色小狐狸米粒",
+        "status": "planned"
+      },
+      "favorite_snacks": ["rew.pet_snack.honey_pinecone"],
+      "greeting_voice": {
+        "text": "你好呀！我是小狐狸米粒，以后每天我都陪你一起去知识小岛探险！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      }
+    },
+    {
+      "companion_id": "cmp.momo_owl",
+      "name": "墨墨",
+      "species": "小猫头鹰",
+      "personality": "博学温柔、爱讲绘本和汉字小故事",
+      "starter_available": true,
+      "visual": {
+        "path": "assets/images/companion_momo_owl.webp",
+        "alt_text": "戴着圆圆小眼镜的可爱小猫头鹰墨墨",
+        "status": "planned"
+      },
+      "favorite_snacks": ["rew.pet_snack.berry_cookie"],
+      "greeting_voice": {
+        "text": "咕咕，我是小猫头鹰墨墨，有不懂的题随时点我，我给你小小线索哦！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "reward_id": "rew.pet_snack.honey_pinecone",
+      "category": "pet_snack",
+      "name": "蜂蜜松果",
+      "description": "香甜松脆的小点心，喂给伙伴可以增加亲密度！",
+      "unlock_source": "dungeon_drop",
+      "visual": {
+        "path": "assets/images/rew_honey_pinecone.webp",
+        "alt_text": "金黄色蜂蜜松果小点心图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.pet_snack.berry_cookie",
+      "category": "pet_snack",
+      "name": "蓝莓小饼干",
+      "description": "小猫头鹰墨墨最爱的脆脆饼干。",
+      "unlock_source": "stardust_exchange",
+      "stardust_cost": 15,
+      "visual": {
+        "path": "assets/images/rew_berry_cookie.webp",
+        "alt_text": "可爱蓝莓曲奇饼干图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.outfit.star_explorer_hat",
+      "category": "outfit",
+      "name": "星光探索帽",
+      "description": "在森林数字桥拿到 3 颗星解锁的闪亮探索帽！",
+      "unlock_source": "dungeon_drop",
+      "visual": {
+        "path": "assets/images/rew_star_hat.webp",
+        "alt_text": "缀着小星星的温暖探索帽图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.room_decor.star_lantern",
+      "category": "room_decor",
+      "name": "森林星光灯笼",
+      "description": "挂在角色小屋里会散发温柔暖光的小灯笼。",
+      "unlock_source": "dungeon_drop",
+      "visual": {
+        "path": "assets/images/rew_star_lantern.webp",
+        "alt_text": "温暖发亮的森林小灯笼图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.badge.first_clear",
+      "category": "badge",
+      "name": "初次出发徽章",
+      "description": "完成了人生第一场知识小岛副本冒险！",
+      "unlock_source": "dungeon_drop",
+      "visual": {
+        "path": "assets/images/rew_badge_first_clear.webp",
+        "alt_text": "金色星星丝带初次出发徽章",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.badge.green_guardian",
+      "category": "badge",
+      "name": "上海环保小卫士",
+      "description": "熟练分辨湿垃圾与可回收物，守护干净家园！",
+      "unlock_source": "dungeon_drop",
+      "visual": {
+        "path": "assets/images/rew_badge_green_guardian.webp",
+        "alt_text": "绿叶盾牌环保小卫士徽章",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.badge.streak_7days",
+      "category": "badge",
+      "name": "七天小坚持徽章",
+      "description": "连续 7 天打开学习小岛，真了不起！",
+      "unlock_source": "streak_badge",
+      "visual": {
+        "path": "assets/images/rew_badge_streak_7.webp",
+        "alt_text": "彩虹七星坚持徽章",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.skill.leaf_shield",
+      "category": "skill",
+      "name": "护盾叶子",
+      "description": "Boss 挑战时额外提供 1 次容错护盾，让你更安心思考！",
+      "unlock_source": "dungeon_drop",
+      "skill_effect": {
+        "effect_code": "boss_shield_plus_one",
+        "uses_per_dungeon": 1
+      },
+      "visual": {
+        "path": "assets/images/rew_skill_leaf_shield.webp",
+        "alt_text": "散发微光的翡翠护盾叶子图标",
+        "status": "planned"
+      }
+    }
+  ],
+  "quest_templates": [
+    {
+      "template_id": "qt.daily.preview_one",
+      "cadence": "daily",
+      "title": "新地图小侦察",
+      "kid_prompt": {
+        "text": "打开 1 张预习导学卡，提前认识今天的新知识吧！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      },
+      "trigger_scenario": "preview",
+      "target_count": 1,
+      "xp_reward": 25,
+      "stardust_reward": 10
+    },
+    {
+      "template_id": "qt.daily.clear_one_stage",
+      "cadence": "daily",
+      "title": "完成 1 次学科副本",
+      "kid_prompt": {
+        "text": "选一个喜欢的学科副本，和伙伴一起闯过关！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      },
+      "trigger_scenario": "consolidation",
+      "target_count": 1,
+      "xp_reward": 35,
+      "stardust_reward": 15
+    },
+    {
+      "template_id": "qt.daily.clear_mistakes",
+      "cadence": "daily",
+      "title": "吹散 3 道错题迷雾",
+      "kid_prompt": {
+        "text": "去错题迷雾山谷复习 3 道小题，把它们都变成你的拿手题！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      },
+      "trigger_scenario": "mistake_review",
+      "target_count": 3,
+      "xp_reward": 40,
+      "stardust_reward": 15
+    },
+    {
+      "template_id": "qt.daily.literacy_explore",
+      "cadence": "daily",
+      "title": "探索岛小发现",
+      "kid_prompt": {
+        "text": "去探索岛完成 1 个综合素养小挑战或短篇小故事！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      },
+      "trigger_scenario": "literacy_explore",
+      "target_count": 1,
+      "xp_reward": 25,
+      "stardust_reward": 10
+    },
+    {
+      "template_id": "qt.weekly.five_adventures",
+      "cadence": "weekly",
+      "title": "本周冒险小达人",
+      "kid_prompt": {
+        "text": "这一周一共完成 5 次学科副本冒险，就能收获特别奖励哦！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      },
+      "trigger_scenario": "consolidation",
+      "target_count": 5,
+      "xp_reward": 120,
+      "stardust_reward": 50,
+      "bonus_reward_id": "rew.badge.streak_7days"
+    }
+  ]
+}

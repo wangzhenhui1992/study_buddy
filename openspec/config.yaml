@@ -1,33 +1,46 @@
 schema: spec-driven
 skillsScope: project
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  Study Buddy（学伴冒险）是面向上海小学 1–5 年级（五·四学制，沪教版 2026 体系）儿童独立使用的本地离线游戏化学习 App，优先运行在安卓平板。
+  所有 OpenSpec 产物使用简体中文编写需求与场景，代码标识符、Schema 字段名与技术术语保持英文。
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  必须始终遵守的硬约束：
+  - 本地优先与完全离线可用：全部学习内容、媒体资源、学习进度与错题记录均本地持久化，支持家长一键导出/导入备份恢复。
+  - 严格儿童安全红线：禁止账号体系、禁止登录注册、禁止社交聊天/排行榜、禁止广告、禁止内购与支付、禁止任何外部网页链接或联网 WebView。
+  - 禁止过度工程：单体本地应用架构，禁止引入微服务、独立后端服务或强依赖云端的组件。
+  - 内容与引擎严格分离：所有课标树、学习资料、题库、副本、视频脚本/分镜、养成目录均存放在 `content/`，并严格符合 `content-spec/schemas/*.schema.json`；禁止在应用源码中硬编码学科题目或课程数据。
+  - 儿童独立可用体验：低文字门槛、大触控热区（>= 56dp）、语音/动画引导、正向激励反馈；设置/学习范围/时长/报告/备份必须经过家长门禁（Parent Gate）；具备休息提醒与防沉迷节奏控制。
+  - 作业辅导与错题原则：提供 3 级渐进提示（方向启发 → 方法拆解 → 关键步骤示范）与错因分析，前两级提示禁止直接泄露最终答案；错题自动归集并驱动间隔复习与错题副本。
+  - 里程碑与验证约束：每个变更对应可独立运行与验收的增量，禁止一次性倾倒巨大未验证代码块；核心领域逻辑必须有自动化测试并在交付前运行验证。
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - 必须明确对应的里程碑编号（如 M0/M1/M2）以及清晰的范围边界（In Scope / Out of Scope）。
+    - 必须包含儿童安全与离线可用性检查项（确认无账号/广告/内购/外链/后端依赖）。
+    - 必须写明可运行的验收标准（用户如何直观验证本次变更完成）。
+  specs:
+    - 每条 Requirement 必须提供可测试的 Given/When/Then Scenario，覆盖主流程、离线/持久化恢复以及儿童交互边界（如低龄语音提示、防沉迷提醒或家长门禁）。
+    - 凡涉及题库、资料、副本、视频或养成数据结构，必须与 `content-spec/schemas/` 保持一致，并在 spec 中明确引用的 Schema 文件。
+    - 禁止将未来里程碑未实现的功能提前写成当前已存在行为。
+  design:
+    - 涉及框架、本地存储、媒体播放或核心架构调整时，必须先说明选型理由、备选方案与风险缓解措施，并同步更新或新增 `docs/adr/`。
+    - 必须明确「内容层（content/）与引擎层（app/）」的数据边界、本地数据库版本迁移策略及备份文件向后兼容方案。
+    - 保持架构克制，拒绝无实际需求的抽象层。
+  tasks:
+    - 任务拆分为小步可验证单元，禁止单个任务跨越大范围模块并一次性生成巨量代码。
+    - 必须显式包含：Schema/内容包校验测试、核心领域逻辑单元测试、关键界面/交互测试，以及最终里程碑可运行验收步骤。
+    - 每个任务注明验证方式（具体命令或验收动作）。
+
+operations:
+  apply:
+    guidance:
+      - 在未获得用户对技术选型确认（`docs/ARCHITECTURE.md` / ADR-0001）前，不要编写应用主工程代码。
+      - 核心领域规则（角色成长、任务结算、错题间隔复习、副本掉落、防沉迷计时、备份导出/恢复）优先采用测试驱动（先写失败测试，再实现最小代码）。
+      - 每次代码或内容改动后必须运行对应的静态检查、单元测试与内容包 Schema 校验；未看到实际通过输出前，不得勾选任务完成。
+      - 仅实现当前 OpenSpec change 范围内的任务，不顺手重构无关模块。
+  archive:
+    guidance:
+      - 归档前确认当前 change 的所有 tasks 已完成、所有自动化测试与内容校验通过、且符合里程碑可运行验收标准。
+      - 归档后如完成里程碑，同步更新 `docs/ROADMAP.md` 中对应里程碑状态。
+      - 汇报归档摘要时，简明列出合入的主 specs、运行的验证命令与遗留风险。

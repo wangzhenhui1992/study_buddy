@@ -1,0 +1,185 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "curriculum_system": "shanghai_54",
+  "edition_year": 2026,
+  "units": [
+    {
+      "unit_id": "sh54.g1.s1.math.u01",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "order": 1,
+      "title": "10 以内数的分与合及加法",
+      "subtitle": "森林数字桥",
+      "textbook_variant": "hujiao_2024rev",
+      "textbook_chapter_ref": "一年级第一学期 · 第3单元 10以内的数 / 第4单元 10以内数的加减法",
+      "theme_story": "小狐狸米粒想过森林数字桥，需要把松果分一分、合起来，点亮桥上的数字灯笼。",
+      "estimated_minutes": 15,
+      "knowledge_points": [
+        {
+          "kp_id": "sh54.g1.s1.math.u01.kp01",
+          "order": 1,
+          "title": "10 以内数的分与合（重点：10 的组成）",
+          "kid_friendly_title": "数字好朋友凑成 10",
+          "summary": "理解一个数可以分成两个数，两个数可以合起来，熟练掌握 10 的常见分合对。",
+          "learning_objectives": [
+            "能借助实物或点子图说出 10 的分与合",
+            "能快速找出与 1–9 凑成 10 的好朋友数字"
+          ],
+          "prerequisites": [],
+          "soft_prerequisites": [],
+          "external_refs": [
+            {
+              "source": "cn-math-taxonomy",
+              "ref_id": "cnm_p008",
+              "note": "对应沪教五四制一上第3单元：6～10各数的认识（衔接 cnm_p004 5以内数的分与合）"
+            }
+          ],
+          "target_scenarios": ["preview", "consolidation", "mistake_review"],
+          "mastery_criteria": {
+            "min_accuracy": 0.85,
+            "min_attempts": 3,
+            "recommended_review_days": [1, 3, 7, 14, 30]
+          },
+          "tags": ["数感", "分与合", "10以内"]
+        },
+        {
+          "kp_id": "sh54.g1.s1.math.u01.kp02",
+          "order": 2,
+          "title": "10 以内的加法与简单生活问题",
+          "kid_friendly_title": "合起来一共有多少",
+          "summary": "理解加法表示把两部分合起来，能正确计算 10 以内加法并解决简单看图情境题。",
+          "learning_objectives": [
+            "理解“合起来、又来了”用加法计算",
+            "熟练计算和在 10 以内的加法算式"
+          ],
+          "prerequisites": ["sh54.g1.s1.math.u01.kp01"],
+          "soft_prerequisites": [],
+          "external_refs": [
+            {
+              "source": "cn-math-taxonomy",
+              "ref_id": "cnm_p010",
+              "note": "对应沪教五四制一上第4单元：10以内的加法"
+            },
+            {
+              "source": "cn-math-taxonomy",
+              "ref_id": "cnm_p253",
+              "note": "对应沪教五四制一上第4单元：用加减法解决问题"
+            }
+          ],
+          "target_scenarios": ["preview", "consolidation", "homework_hint", "mistake_review"],
+          "mastery_criteria": {
+            "min_accuracy": 0.85,
+            "min_attempts": 3,
+            "recommended_review_days": [1, 3, 7, 14, 30]
+          },
+          "tags": ["加法", "看图列式", "10以内"]
+        }
+      ]
+    },
+    {
+      "unit_id": "sh54.g1.s1.chinese.u01",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "chinese",
+      "order": 1,
+      "title": "识字一 · 象形字乐园",
+      "subtitle": "太阳月亮画变字",
+      "textbook_variant": "tongbian_54",
+      "textbook_chapter_ref": "一年级上册 · 识字《日月山川》",
+      "theme_story": "古老的图画变成了汉字宝宝！帮助猫头鹰墨墨把图画和汉字配成好朋友吧。",
+      "estimated_minutes": 10,
+      "knowledge_points": [
+        {
+          "kp_id": "sh54.g1.s1.chinese.u01.kp01",
+          "order": 1,
+          "title": "象形字认读：日、月、水、火",
+          "kid_friendly_title": "看图认字：日月水火",
+          "summary": "通过古文字图画与现代汉字的演变联系，认读“日、月、水、火”并理解字义。",
+          "learning_objectives": [
+            "能准确认读“日、月、水、火”的字形与读音",
+            "能把象形字和对应的自然事物联系起来"
+          ],
+          "prerequisites": [],
+          "target_scenarios": ["preview", "consolidation", "mistake_review"],
+          "mastery_criteria": {
+            "min_accuracy": 0.85,
+            "min_attempts": 3,
+            "recommended_review_days": [1, 2, 5, 10, 21]
+          },
+          "tags": ["识字", "象形字", "一年级上"]
+        }
+      ]
+    },
+    {
+      "unit_id": "sh54.g1.s1.english.u01",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "english",
+      "order": 1,
+      "title": "Unit 1 Greetings",
+      "subtitle": "清晨打招呼小岛",
+      "textbook_variant": "hujiao_oxford_2024rev",
+      "textbook_chapter_ref": "一年级第一学期 · Module 1 Unit 1 Greetings",
+      "theme_story": "天亮啦！在阳光小岛上用英文和森林里的新朋友礼貌打招呼吧。",
+      "estimated_minutes": 10,
+      "knowledge_points": [
+        {
+          "kp_id": "sh54.g1.s1.english.u01.kp01",
+          "order": 1,
+          "title": "基础问候语听辨与跟读（Hello / Good morning）",
+          "kid_friendly_title": "听一听、说一说早安问候",
+          "summary": "在日常清晨与初次见面情境下听懂并开口说出 Hello 与 Good morning。",
+          "learning_objectives": [
+            "听到 Good morning 能选出清晨打招呼的画面",
+            "能模仿标准语音跟读 Hello! I am Mimi."
+          ],
+          "prerequisites": [],
+          "target_scenarios": ["preview", "consolidation", "daily_habit"],
+          "mastery_criteria": {
+            "min_accuracy": 0.8,
+            "min_attempts": 3,
+            "recommended_review_days": [1, 2, 5, 10, 21]
+          },
+          "tags": ["英语问候", "听音辨义", "口语跟读"]
+        }
+      ]
+    },
+    {
+      "unit_id": "sh54.g1.s1.literacy.u01",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "literacy",
+      "literacy_domain": "daily_habits",
+      "order": 1,
+      "title": "环保小卫士 · 上海垃圾分一分",
+      "subtitle": "绿色家园探索岛",
+      "textbook_variant": "shanghai_literacy",
+      "textbook_chapter_ref": "综合素养 · 生活习惯与城市环保",
+      "theme_story": "绿色探索岛举办环保小卫士选拔赛！把水果皮和空水瓶送回它们各自的家吧。",
+      "estimated_minutes": 8,
+      "knowledge_points": [
+        {
+          "kp_id": "sh54.g1.s1.literacy.u01.kp01",
+          "order": 1,
+          "title": "区分常见湿垃圾与可回收物",
+          "kid_friendly_title": "帮垃圾找对家",
+          "summary": "结合上海生活垃圾分类规范，辨认果皮菜叶属于湿垃圾，干净纸箱与塑料瓶属于可回收物。",
+          "learning_objectives": [
+            "知道瓜果皮核等易腐厨余属于湿垃圾",
+            "知道干净的塑料瓶和废纸箱属于可回收物"
+          ],
+          "prerequisites": [],
+          "target_scenarios": ["literacy_explore", "daily_habit"],
+          "mastery_criteria": {
+            "min_accuracy": 0.8,
+            "min_attempts": 2,
+            "recommended_review_days": [3, 7, 21]
+          },
+          "tags": ["生活习惯", "垃圾分类", "上海常识"]
+        }
+      ]
+    }
+  ]
+}

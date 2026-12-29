@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://study-buddy.local/schemas/question-item.schema.json",
+  "title": "Study Buddy Interactive Question Bank",
+  "description": "Structured question items covering 11 child-friendly gameplay templates, 6 learning scenarios, 3-tier non-spoiler hint ladders, and misconception diagnosis.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "pack_id", "questions"],
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "pack_id": {
+      "$ref": "common.schema.json#/$defs/PackId"
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/QuestionItem"
+      }
+    }
+  },
+  "$defs": {
+    "ChoiceOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_-]{1,16}$"
+        },
+        "label": {
+          "$ref": "common.schema.json#/$defs/SafeText"
+        },
+        "pinyin": {
+          "$ref": "common.schema.json#/$defs/SafeText"
+        },
+        "media": {
+          "$ref": "common.schema.json#/$defs/MediaRef"
+        },
+        "voice_script": {
+          "$ref": "common.schema.json#/$defs/VoiceScript"
+        }
+      }
+    },
+    "HintStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "kind", "text", "voice_script", "reveals_final_answer"],
+      "properties": {
+        "level": {
+          "type": "integer",
+          "enum": [1, 2, 3]
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["direction", "method", "worked_step"]
+        },
+        "text": {
+          "$ref": "common.schema.json#/$defs/SafeText"
+        },
+        "voice_script": {
+          "$ref": "common.schema.json#/$defs/VoiceScript"
+        },
+        "reveals_final_answer": {
+          "type": "boolean"
+        }
+      },
+      "if": {
+        "properties": {
+          "level": {
+            "enum": [1, 2]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reveals_final_answer": {
+            "const": false
+          }
+        }
+      }
+    },
+    "ErrorDiagnosis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error_tag", "misconception", "kid_feedback", "remediation_tip"],
+      "properties": {
+        "error_tag": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,48}$"
+        },
+        "trigger_value": {
+          "type": ["string", "number", "boolean", "array"]
+        },
+        "misconception": {
+          "$ref": "common.schema.json#/$defs/SafeText"
+        },
+        "kid_feedback": {
+          "$ref": "common.schema.json#/$defs/SafeText"
+        },
+        "remediation_tip": {
+          "$ref": "common.schema.json#/$defs/SafeText"
+        },
+        "recommended_material_id": {
+          "$ref": "common.schema.json#/$defs/MaterialId"
+        }
+      }
+    },
+    "QuestionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question_id",
+        "kp_ids",
+        "grade",
+        "semester",
+        "subject",
+        "scenarios",
+        "gameplay_type",
+        "difficulty",
+        "cognitive_level",
+        "estimated_seconds",
+        "prompt",
+        "interaction",
+        "answer",
+        "hint_ladder",
+        "error_diagnosis",
+        "rewards",
+        "tags"
+      ],
+      "properties": {
+        "question_id": {
+          "$ref": "common.schema.json#/$defs/QuestionId"
+        },
+        "kp_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "common.schema.json#/$defs/KpId"
+          }
+        },
+        "grade": {
+          "$ref": "common.schema.json#/$defs/Grade"
+        },
+        "semester": {
+          "$ref": "common.schema.json#/$defs/Semester"
+        },
+        "subject": {
+          "$ref": "common.schema.json#/$defs/Subject"
+        },
+        "literacy_domain": {
+          "$ref": "common.schema.json#/$defs/LiteracyDomain"
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "common.schema.json#/$defs/LearningScenario"
+          }
+        },
+        "gameplay_type": {
+          "type": "string",
+          "enum": [
+            "single_choice_visual",
+            "multi_choice_visual",
+            "true_false_visual",
+            "matching_pairs",
+            "sorting_buckets",
+            "ordering_sequence",
+            "fill_blank_tiles",
+            "audio_listen_pick",
+            "speak_repeat",
+            "step_by_step_guided",
+            "spot_and_tap"
+          ]
+        },
+        "difficulty": {
+          "$ref": "common.schema.json#/$defs/Difficulty"
+        },
+        "cognitive_level": {
+          "$ref": "common.schema.json#/$defs/CognitiveLevel"
+        },
+        "estimated_seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 300
+        },
+        "prompt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "voice_script"],
+          "properties": {
+            "text": {
+              "$ref": "common.schema.json#/$defs/SafeText"
+            },
+            "pinyin_text": {
+              "$ref": "common.schema.json#/$defs/SafeText"
+            },
+            "voice_script": {
+              "$ref": "common.schema.json#/$defs/VoiceScript"
+            },
+            "media": {
+              "$ref": "common.schema.json#/$defs/MediaRef"
+            },
+            "listen_audio": {
+              "$ref": "common.schema.json#/$defs/VoiceScript"
+            }
+          }
+        },
+        "interaction": {
+          "type": "object",
+          "properties": {
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 6,
+              "items": {
+                "$ref": "#/$defs/ChoiceOption"
+              }
+            },
+            "pairs": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["left_id", "left_label", "right_id", "right_label"],
+                "properties": {
+                  "left_id": { "type": "string" },
+                  "left_label": { "$ref": "common.schema.json#/$defs/SafeText" },
+                  "left_media": { "$ref": "common.schema.json#/$defs/MediaRef" },
+                  "right_id": { "type": "string" },
+                  "right_label": { "$ref": "common.schema.json#/$defs/SafeText" },
+                  "right_media": { "$ref": "common.schema.json#/$defs/MediaRef" }
+                }
+              }
+            },
+            "buckets": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["bucket_id", "label"],
+                "properties": {
+                  "bucket_id": { "type": "string" },
+                  "label": { "$ref": "common.schema.json#/$defs/SafeText" },
+                  "media": { "$ref": "common.schema.json#/$defs/MediaRef" }
+                }
+              }
+            },
+            "bucket_items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_id", "label", "target_bucket_id"],
+                "properties": {
+                  "item_id": { "type": "string" },
+                  "label": { "$ref": "common.schema.json#/$defs/SafeText" },
+                  "target_bucket_id": { "type": "string" },
+                  "media": { "$ref": "common.schema.json#/$defs/MediaRef" }
+                }
+              }
+            },
+            "sequence_items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_id", "label"],
+                "properties": {
+                  "item_id": { "type": "string" },
+                  "label": { "$ref": "common.schema.json#/$defs/SafeText" },
+                  "media": { "$ref": "common.schema.json#/$defs/MediaRef" }
+                }
+              }
+            },
+            "template_text": {
+              "$ref": "common.schema.json#/$defs/SafeText"
+            },
+            "tile_bank": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 10,
+              "items": {
+                "$ref": "#/$defs/ChoiceOption"
+              }
+            },
+            "target_utterance": {
+              "$ref": "common.schema.json#/$defs/VoiceScript"
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["step_id", "prompt_text", "options", "correct_option_id", "step_hint"],
+                "properties": {
+                  "step_id": { "type": "string" },
+                  "prompt_text": { "$ref": "common.schema.json#/$defs/SafeText" },
+                  "voice_script": { "$ref": "common.schema.json#/$defs/VoiceScript" },
+                  "options": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "items": { "$ref": "#/$defs/ChoiceOption" }
+                  },
+                  "correct_option_id": { "type": "string" },
+                  "step_hint": { "$ref": "common.schema.json#/$defs/SafeText" }
+                }
+              }
+            },
+            "hotspots": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["hotspot_id", "label", "x_pct", "y_pct", "radius_pct"],
+                "properties": {
+                  "hotspot_id": { "type": "string" },
+                  "label": { "$ref": "common.schema.json#/$defs/SafeText" },
+                  "x_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+                  "y_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+                  "radius_pct": { "type": "number", "minimum": 3, "maximum": 30 }
+                }
+              }
+            }
+          }
+        },
+        "answer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "explanation_for_kid", "explanation_voice"],
+          "properties": {
+            "value": {
+              "description": "Canonical answer payload matching gameplay_type (option id, boolean, ordered array, pair map, or step answer list)."
+            },
+            "explanation_for_kid": {
+              "$ref": "common.schema.json#/$defs/SafeText"
+            },
+            "explanation_voice": {
+              "$ref": "common.schema.json#/$defs/VoiceScript"
+            }
+          }
+        },
+        "hint_ladder": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/HintStep"
+          }
+        },
+        "error_diagnosis": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ErrorDiagnosis"
+          }
+        },
+        "rewards": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base_xp", "mastery_weight"],
+          "properties": {
+            "base_xp": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 100
+            },
+            "mastery_weight": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 3.0
+            }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "common.schema.json#/$defs/SafeText"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "subject": { "const": "literacy" } } },
+          "then": { "required": ["literacy_domain"] }
+        },
+        {
+          "if": { "properties": { "gameplay_type": { "enum": ["single_choice_visual", "multi_choice_visual", "true_false_visual", "audio_listen_pick"] } } },
+          "then": { "properties": { "interaction": { "required": ["options"] } } }
+        },
+        {
+          "if": { "properties": { "gameplay_type": { "const": "matching_pairs" } } },
+          "then": { "properties": { "interaction": { "required": ["pairs"] } } }
+        },
+        {
+          "if": { "properties": { "gameplay_type": { "const": "sorting_buckets" } } },
+          "then": { "properties": { "interaction": { "required": ["buckets", "bucket_items"] } } }
+        },
+        {
+          "if": { "properties": { "gameplay_type": { "const": "ordering_sequence" } } },
+          "then": { "properties": { "interaction": { "required": ["sequence_items"] } } }
+        },
+        {
+          "if": { "properties": { "gameplay_type": { "const": "fill_blank_tiles" } } },
+          "then": { "properties": { "interaction": { "required": ["template_text", "tile_bank"] } } }
+        },
+        {
+          "if": { "properties": { "gameplay_type": { "const": "speak_repeat" } } },
+          "then": { "properties": { "interaction": { "required": ["target_utterance"] } } }
+        },
+        {
+          "if": { "properties": { "gameplay_type": { "const": "step_by_step_guided" } } },
+          "then": { "properties": { "interaction": { "required": ["steps"] } } }
+        },
+        {
+          "if": { "properties": { "gameplay_type": { "const": "spot_and_tap" } } },
+          "then": { "properties": { "interaction": { "required": ["hotspots"] } } }
+        }
+      ]
+    }
+  }
+}

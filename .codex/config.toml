@@ -1,0 +1,7 @@
+# Study Buddy — OpenAI Codex Project Configuration
+# Project-level .codex/ settings load only after you trust this repository in Codex.
+# Run `/hooks` in Codex CLI (or Settings > Hooks in Codex Desktop) to review and trust .codex/hooks.json.
+
+[mcp_servers.context-mode]
+command = "context-mode"
+args = ["server"]

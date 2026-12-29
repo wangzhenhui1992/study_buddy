@@ -1,0 +1,736 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "questions": [
+    {
+      "question_id": "q.g1s1.math.u01_kp01_001",
+      "kp_ids": ["sh54.g1.s1.math.u01.kp01"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "scenarios": ["preview", "consolidation", "mistake_review"],
+      "gameplay_type": "fill_blank_tiles",
+      "difficulty": 1,
+      "cognitive_level": "understand",
+      "estimated_seconds": 30,
+      "prompt": {
+        "text": "点选数字卡片，让 6 和好朋友凑成 10！",
+        "pinyin_text": "diǎn xuǎn shù zì kǎ piàn ràng liù hé hǎo péng yǒu còu chéng shí",
+        "voice_script": {
+          "text": "6 和谁合起来正好是 10 呢？从下面点选一张数字卡片填进去吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "interaction": {
+        "template_text": "6 + ___ = 10",
+        "tile_bank": [
+          { "id": "T3", "label": "3" },
+          { "id": "T4", "label": "4" },
+          { "id": "T5", "label": "5" }
+        ]
+      },
+      "answer": {
+        "value": ["T4"],
+        "explanation_for_kid": "太棒了！从 6 往后数 4 下：7、8、9、10，所以 6 和 4 合起来正好是 10！",
+        "explanation_voice": {
+          "text": "太棒了！从 6 往后数 4 下，7、8、9、10，6 和 4 是凑十好朋友！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "hint_ladder": [
+        {
+          "level": 1,
+          "kind": "direction",
+          "text": "伸出你的 10 根手指，先藏起 6 根，数一数还剩几根？",
+          "voice_script": {
+            "text": "伸出你的 10 根手指，先弯下 6 根，看看还竖着几根手指呀？",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 2,
+          "kind": "method",
+          "text": "从 6 开始接着往后数到 10：7、8、9、10，数了几下就填几哦！",
+          "voice_script": {
+            "text": "跟着我从 6 接着数到 10：7、8、9、10，看看我们一共数了几下？",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        }
+      ],
+      "error_diagnosis": [
+        {
+          "error_tag": "counting_off_by_one",
+          "trigger_value": ["T3"],
+          "misconception": "从 6 开始数时把 6 自己也算作第一步，导致少算 1",
+          "kid_feedback": "哇，差一点点！6 加 3 只到 9，离 10 还差 1 步，再多加 1 试试看！",
+          "remediation_tip": "接着数数时不把起始数字算作步数，从下一个数开始数。",
+          "recommended_material_id": "mat.g1s1.math.u01_add10_preview"
+        },
+        {
+          "error_tag": "make_ten_split_error",
+          "trigger_value": ["T5"],
+          "misconception": "把 5+5=10 错记为 6+5=10",
+          "kid_feedback": "5 和 5 才是 10 哦，现在左边是更大的 6，所以右边要比 5 少一点点！",
+          "remediation_tip": "用一个数变大 1、另一个数变小 1 的规律检查凑十对。",
+          "recommended_material_id": "mat.g1s1.math.u01_add10_preview"
+        }
+      ],
+      "rewards": { "base_xp": 15, "mastery_weight": 1.0 },
+      "tags": ["10的分与合", "口算", "一年级数学"]
+    },
+    {
+      "question_id": "q.g1s1.math.u01_kp02_001",
+      "kp_ids": ["sh54.g1.s1.math.u01.kp02"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "scenarios": ["preview", "consolidation"],
+      "gameplay_type": "single_choice_visual",
+      "difficulty": 1,
+      "cognitive_level": "apply",
+      "estimated_seconds": 30,
+      "prompt": {
+        "text": "米粒有 4 颗松果，又捡来 3 颗，现在一共有几颗？",
+        "pinyin_text": "mǐ lì yǒu sì kē sōng guǒ yòu jiǎn lái sān kē yī gòng yǒu jǐ kē",
+        "voice_script": {
+          "text": "小狐狸米粒有 4 颗松果，又捡来 3 颗，现在一共有几颗松果呀？",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "media": {
+          "path": "assets/images/math_g1s1_u01_add4plus3.webp",
+          "alt_text": "4颗松果加上3颗松果的插图",
+          "status": "planned"
+        }
+      },
+      "interaction": {
+        "options": [
+          { "id": "A", "label": "6 颗" },
+          { "id": "B", "label": "7 颗" },
+          { "id": "C", "label": "8 颗" }
+        ]
+      },
+      "answer": {
+        "value": "B",
+        "explanation_for_kid": "4 颗加上 3 颗，合起来是 7 颗（4 + 3 = 7），你算得真准！",
+        "explanation_voice": {
+          "text": "答对啦！4 加 3 等于 7，一共有 7 颗松果！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "hint_ladder": [
+        {
+          "level": 1,
+          "kind": "direction",
+          "text": "“又捡来”会让松果变多，我们把 4 和 3 合起来想一想。",
+          "voice_script": {
+            "text": "又捡来松果，数量变多了，用加法把 4 和 3 合起来哦。",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 2,
+          "kind": "method",
+          "text": "先把 4 记在心里，再接着往后数 3 个数：5、6……下一个是谁？",
+          "voice_script": {
+            "text": "心里记住 4，接着往后数 3 下：5、6，下一个数是多少呢？",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        }
+      ],
+      "error_diagnosis": [
+        {
+          "error_tag": "counting_off_by_one",
+          "trigger_value": "A",
+          "misconception": "接着数少算 1 步",
+          "kid_feedback": "很接近啦！4 后面数 2 下是 6，这里又捡来 3 颗，再多往后数 1 下哦！",
+          "remediation_tip": "用手指比出 3，每数一个数放下 1 根手指，防止少算。"
+        },
+        {
+          "error_tag": "counting_off_by_one",
+          "trigger_value": "C",
+          "misconception": "接着数多算 1 步",
+          "kid_feedback": "稍微多算了 1 颗哦，4 加 4 才是 8，4 加 3 要比 8 少 1！",
+          "remediation_tip": "核对第二个数是 3 还是 4。"
+        }
+      ],
+      "rewards": { "base_xp": 15, "mastery_weight": 1.0 },
+      "tags": ["10以内加法", "生活情境"]
+    },
+    {
+      "question_id": "q.g1s1.math.u01_kp02_002",
+      "kp_ids": ["sh54.g1.s1.math.u01.kp02"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "scenarios": ["homework_hint", "consolidation", "mistake_review"],
+      "gameplay_type": "step_by_step_guided",
+      "difficulty": 2,
+      "cognitive_level": "apply",
+      "estimated_seconds": 60,
+      "prompt": {
+        "text": "池塘里原来有 5 只小鸭，又游来 3 只。现在一共有几只小鸭？我们分两步解决！",
+        "pinyin_text": "chí táng lǐ yuán lái yǒu wǔ zhī xiǎo yā yòu yóu lái sān zhī",
+        "voice_script": {
+          "text": "池塘里原来有 5 只小鸭，又游来 3 只。想知道现在一共有几只，跟着伙伴分两步解决吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "interaction": {
+        "steps": [
+          {
+            "step_id": "step1",
+            "prompt_text": "第一步：“又游来 3 只”求一共，应该选哪个符号？",
+            "voice_script": {
+              "text": "第一步，小鸭变多了，求一共应该用加号还是减号？",
+              "locale": "zh-CN",
+              "speed": "slow",
+              "audio_status": "tts_only"
+            },
+            "options": [
+              { "id": "PLUS", "label": "用加法（+）" },
+              { "id": "MINUS", "label": "用减法（-）" }
+            ],
+            "correct_option_id": "PLUS",
+            "step_hint": "又游来了小鸭，数量变多，把两部分合起来哦！"
+          },
+          {
+            "step_id": "step2",
+            "prompt_text": "第二步：算一算 5 + 3 等于几？",
+            "voice_script": {
+              "text": "第二步，我们来算一算，5 加 3 等于几只小鸭呢？",
+              "locale": "zh-CN",
+              "speed": "slow",
+              "audio_status": "tts_only"
+            },
+            "options": [
+              { "id": "N7", "label": "7 只" },
+              { "id": "N8", "label": "8 只" },
+              { "id": "N9", "label": "9 只" }
+            ],
+            "correct_option_id": "N8",
+            "step_hint": "从 5 往后数 3 下：6、7、下一个就是结果！"
+          }
+        ]
+      },
+      "answer": {
+        "value": ["PLUS", "N8"],
+        "explanation_for_kid": "两步全对！先判断“又游来”用加法，再算 5 + 3 = 8，现在一共有 8 只小鸭！",
+        "explanation_voice": {
+          "text": "太厉害啦！先选加法，再算 5 加 3 等于 8，你像小侦探一样一步步解开了！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "hint_ladder": [
+        {
+          "level": 1,
+          "kind": "direction",
+          "text": "先圈出题目里的两个数字（5 和 3），再看看小鸭是变多了还是飞走了。",
+          "voice_script": {
+            "text": "先找到两个数字 5 和 3，想想又游来会让池塘里的小鸭变多还是变少？",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 2,
+          "kind": "method",
+          "text": "变多用加法把 5 和 3 合起来；用一手伸 5 根手指、另一手伸 3 根手指一起数一数。",
+          "voice_script": {
+            "text": "左手伸出 5 根手指，右手伸出 3 根手指，合在一起仔细数一数吧。",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 3,
+          "kind": "worked_step",
+          "text": "算式已经列好啦：5 + 3。从 5 往后数 3 下：6、7……再数最后 1 下就能选出答案！",
+          "voice_script": {
+            "text": "算式是 5 加 3，从 5 往后数：6、7，再数最后一下，快选出来吧！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        }
+      ],
+      "error_diagnosis": [
+        {
+          "error_tag": "word_problem_relation_error",
+          "trigger_value": "MINUS",
+          "misconception": "把“又游来”误判为减法",
+          "kid_feedback": "仔细听听“又游来”哦，是新朋友加入了池塘，小鸭变多了，所以要合起来！",
+          "remediation_tip": "画小圆圈演示：先画 5 个，再添 3 个，观察总数变大。"
+        },
+        {
+          "error_tag": "counting_off_by_one",
+          "trigger_value": "N7",
+          "misconception": "5 + 3 错算成 7",
+          "kid_feedback": "差 1 只小鸭哦！5 加 2 才是 7，这次又游来的是 3 只呢！",
+          "remediation_tip": "用“一手 5 根 + 另一手 3 根”直观核对。"
+        }
+      ],
+      "rewards": { "base_xp": 25, "mastery_weight": 1.3 },
+      "tags": ["作业辅导", "分步应用题", "10以内加法"]
+    },
+    {
+      "question_id": "q.g1s1.math.u01_kp02_003",
+      "kp_ids": ["sh54.g1.s1.math.u01.kp02"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "scenarios": ["consolidation", "mistake_review"],
+      "gameplay_type": "true_false_visual",
+      "difficulty": 2,
+      "cognitive_level": "understand",
+      "estimated_seconds": 25,
+      "prompt": {
+        "text": "小马虎算了 6 + 2 = 9，他算对了吗？",
+        "pinyin_text": "xiǎo mǎ hu suàn le liù jiā èr děng yú jiǔ tā suàn duì le ma",
+        "voice_script": {
+          "text": "小马虎说 6 加 2 等于 9，小法官请你判断一下，他对了吗？",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "interaction": {
+        "options": [
+          { "id": "T", "label": "算对了" },
+          { "id": "F", "label": "算错了" }
+        ]
+      },
+      "answer": {
+        "value": "F",
+        "explanation_for_kid": "火眼金睛！6 往后数 2 下是 7、8，所以 6 + 2 = 8，不是 9！",
+        "explanation_voice": {
+          "text": "火眼金睛！6 加 2 等于 8，小马虎多算了 1，你帮他找出来了！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "hint_ladder": [
+        {
+          "level": 1,
+          "kind": "direction",
+          "text": "先别急着相信小马虎，自己算一遍 6 + 2 看看等于几。",
+          "voice_script": {
+            "text": "先别急，自己把 6 加 2 算一遍，再和 9 比一比哦。",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 2,
+          "kind": "method",
+          "text": "从 6 往后数 2 下：第一下是 7，第二下是 8。8 和 9 一样吗？",
+          "voice_script": {
+            "text": "从 6 往后数 2 下，7、8。看看 8 和 9 一样不一样呀？",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        }
+      ],
+      "error_diagnosis": [
+        {
+          "error_tag": "counting_off_by_one",
+          "trigger_value": "T",
+          "misconception": "未验算直接认同错误算式或 6+2 错数成 9",
+          "kid_feedback": "差点被小马虎绕进去啦！6 往后数 2 下只数到 8，6 + 3 才是 9 哦！",
+          "remediation_tip": "判断对错题先自己算一遍，再对比结果。"
+        }
+      ],
+      "rewards": { "base_xp": 20, "mastery_weight": 1.1 },
+      "tags": ["口算辨错", "10以内加法"]
+    },
+    {
+      "question_id": "q.g1s1.chinese.u01_kp01_001",
+      "kp_ids": ["sh54.g1.s1.chinese.u01.kp01"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "chinese",
+      "scenarios": ["preview", "consolidation", "mistake_review"],
+      "gameplay_type": "matching_pairs",
+      "difficulty": 1,
+      "cognitive_level": "remember",
+      "estimated_seconds": 45,
+      "prompt": {
+        "text": "把汉字宝宝和对应的自然图画连起来！",
+        "pinyin_text": "bǎ hàn zì bǎo bao hé duì yìng de tú huà lián qǐ lái",
+        "voice_script": {
+          "text": "请把左边的象形字日、月、水、火，和右边对应的图画连成好朋友吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "interaction": {
+        "pairs": [
+          {
+            "left_id": "L1",
+            "left_label": "日 (rì)",
+            "right_id": "R1",
+            "right_label": "圆圆的太阳"
+          },
+          {
+            "left_id": "L2",
+            "left_label": "月 (yuè)",
+            "right_id": "R2",
+            "right_label": "弯弯的月亮"
+          },
+          {
+            "left_id": "L3",
+            "left_label": "水 (shuǐ)",
+            "right_id": "R3",
+            "right_label": "流动的小河水"
+          },
+          {
+            "left_id": "L4",
+            "left_label": "火 (huǒ)",
+            "right_id": "R4",
+            "right_label": "跳动的火苗"
+          }
+        ]
+      },
+      "answer": {
+        "value": { "L1": "R1", "L2": "R2", "L3": "R3", "L4": "R4" },
+        "explanation_for_kid": "全连对啦！古人就是照着太阳、弯月、流水和火苗的样子画出这些汉字的！",
+        "explanation_voice": {
+          "text": "全连对啦！日月水火就像四幅神奇的小画，你一下子就认出来啦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "hint_ladder": [
+        {
+          "level": 1,
+          "kind": "direction",
+          "text": "看一看字的形状：哪个字方方圆圆像太阳？哪个字两边有小水滴？",
+          "voice_script": {
+            "text": "仔细看字的样子，象形字长得就像它代表的东西哦！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 2,
+          "kind": "method",
+          "text": "“火”上面两小点像火星子；“水”中间弯弯的像河道，先把最有把握的两个连起来！",
+          "voice_script": {
+            "text": "先找最明显的：火字像跳动的火苗，水字像流动的小河，连完再看剩下两个。",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        }
+      ],
+      "error_diagnosis": [
+        {
+          "error_tag": "similar_char_confusion",
+          "misconception": "混淆“日”和“月”的字形特征",
+          "kid_feedback": "“日”封口方方的像圆太阳，里面只有一横；“月”下面开口、有两横，像弯弯的月亮船！",
+          "remediation_tip": "对比“日”一横封口与“月”两横撇钩的区别。"
+        }
+      ],
+      "rewards": { "base_xp": 20, "mastery_weight": 1.0 },
+      "tags": ["象形字", "一年级语文", "连线"]
+    },
+    {
+      "question_id": "q.g1s1.english.u01_kp01_001",
+      "kp_ids": ["sh54.g1.s1.english.u01.kp01"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "english",
+      "scenarios": ["preview", "consolidation"],
+      "gameplay_type": "audio_listen_pick",
+      "difficulty": 1,
+      "cognitive_level": "remember",
+      "estimated_seconds": 30,
+      "prompt": {
+        "text": "听一听语音，选出对应的打招呼画面！",
+        "voice_script": {
+          "text": "点小喇叭听一听英文问候，再选出对的画面吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "listen_audio": {
+          "text": "Good morning!",
+          "locale": "en-US",
+          "speed": "slow",
+          "audio_path": "assets/audio/en_g1s1_u01_good_morning.mp3",
+          "audio_status": "planned"
+        }
+      },
+      "interaction": {
+        "options": [
+          {
+            "id": "A",
+            "label": "清晨太阳升起，背书包见面",
+            "media": {
+              "path": "assets/images/en_g1s1_morning.webp",
+              "alt_text": "清晨太阳升起小朋友在校门口挥手",
+              "status": "planned"
+            }
+          },
+          {
+            "id": "B",
+            "label": "夜晚月亮出来，盖被子睡觉",
+            "media": {
+              "path": "assets/images/en_g1s1_night.webp",
+              "alt_text": "夜晚月亮和星星小朋友准备睡觉",
+              "status": "planned"
+            }
+          }
+        ]
+      },
+      "answer": {
+        "value": "A",
+        "explanation_for_kid": "答对啦！Good morning 就是“早上好”，清晨见面时用它打招呼！",
+        "explanation_voice": {
+          "text": "Great! Good morning 是早上好的意思，清晨见朋友就说 Good morning!",
+          "locale": "zh-en",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "hint_ladder": [
+        {
+          "level": 1,
+          "kind": "direction",
+          "text": "再点一次小喇叭，仔细听第二个词 morning 是指早上还是晚上？",
+          "voice_script": {
+            "text": "再听一遍 Good morning，想想 morning 是太阳刚升起的时候，还是黑夜呀？",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 2,
+          "kind": "method",
+          "text": "晚上睡觉说 Good night，而 morning 代表充满阳光的早晨！",
+          "voice_script": {
+            "text": "小线索：晚上说 Good night，所以 morning 是有太阳的早上哦！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        }
+      ],
+      "error_diagnosis": [
+        {
+          "error_tag": "sound_meaning_mismatch",
+          "trigger_value": "B",
+          "misconception": "把 Good morning 和 Good night 混淆",
+          "kid_feedback": "差点点哦！睡觉前说 Good night，听到 morning 要找早上的太阳！",
+          "remediation_tip": "对比听读 Good morning（早上好）与 Good night（晚安）。"
+        }
+      ],
+      "rewards": { "base_xp": 15, "mastery_weight": 1.0 },
+      "tags": ["英语听力", "问候语", "一年级英语"]
+    },
+    {
+      "question_id": "q.g1s1.english.u01_kp01_002",
+      "kp_ids": ["sh54.g1.s1.english.u01.kp01"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "english",
+      "scenarios": ["daily_habit", "consolidation"],
+      "gameplay_type": "speak_repeat",
+      "difficulty": 1,
+      "cognitive_level": "apply",
+      "estimated_seconds": 30,
+      "prompt": {
+        "text": "跟着小狐狸大声读一遍，打卡今日英语口语！",
+        "voice_script": {
+          "text": "先听示范，然后大声跟读这句话，送给新朋友一个微笑吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "interaction": {
+        "target_utterance": {
+          "text": "Hello! I am Mimi.",
+          "locale": "en-US",
+          "speed": "slow",
+          "audio_path": "assets/audio/en_g1s1_u01_hello_mimi.mp3",
+          "audio_status": "planned"
+        }
+      },
+      "answer": {
+        "value": "Hello! I am Mimi.",
+        "explanation_for_kid": "声音真响亮！以后见到新朋友都可以自信地说 Hello! I am ... 哦！",
+        "explanation_voice": {
+          "text": "Awesome! 你读得真棒，小狐狸为你鼓掌！",
+          "locale": "zh-en",
+          "speed": "normal",
+          "audio_status": "tts_only"
+        }
+      },
+      "hint_ladder": [
+        {
+          "level": 1,
+          "kind": "direction",
+          "text": "分成两小段来读：先读 Hello! 停一停，再读 I am Mimi.",
+          "voice_script": {
+            "text": "别着急，我们先慢慢读 Hello，再接着读 I am Mimi.",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 2,
+          "kind": "method",
+          "text": "可以多点几次示范小喇叭，跟着节拍一词一词模仿语音语调。",
+          "voice_script": {
+            "text": "再听一遍示范，跟着声音张大嘴巴慢慢读出来就成功啦！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        }
+      ],
+      "error_diagnosis": [
+        {
+          "error_tag": "sound_meaning_mismatch",
+          "misconception": "不敢开口或漏读单词",
+          "kid_feedback": "大胆开口就很棒啦！多听一遍示范再试一次吧！",
+          "remediation_tip": "鼓励分段慢速跟读，不追求一次完美。"
+        }
+      ],
+      "rewards": { "base_xp": 15, "mastery_weight": 0.8 },
+      "tags": ["英语跟读", "每日口语"]
+    },
+    {
+      "question_id": "q.g1s1.literacy.u01_kp01_001",
+      "kp_ids": ["sh54.g1.s1.literacy.u01.kp01"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "literacy",
+      "literacy_domain": "daily_habits",
+      "scenarios": ["literacy_explore", "daily_habit"],
+      "gameplay_type": "sorting_buckets",
+      "difficulty": 1,
+      "cognitive_level": "apply",
+      "estimated_seconds": 50,
+      "prompt": {
+        "text": "环保小卫士出发！把每件物品投进正确的垃圾桶！",
+        "pinyin_text": "bǎ měi jiàn wù pǐn tóu jìn zhèng què de lā jī tǒng",
+        "voice_script": {
+          "text": "环保小卫士出发啦！把香蕉皮、空塑料瓶、废纸箱和苹果核分别投进湿垃圾桶或可回收物桶吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "interaction": {
+        "buckets": [
+          { "bucket_id": "wet_waste", "label": "湿垃圾（棕色）" },
+          { "bucket_id": "recyclable", "label": "可回收物（蓝色）" }
+        ],
+        "bucket_items": [
+          { "item_id": "it_banana", "label": "香蕉皮", "target_bucket_id": "wet_waste" },
+          { "item_id": "it_bottle", "label": "干净空塑料瓶", "target_bucket_id": "recyclable" },
+          { "item_id": "it_box", "label": "干净废纸箱", "target_bucket_id": "recyclable" },
+          { "item_id": "it_apple", "label": "苹果核", "target_bucket_id": "wet_waste" }
+        ]
+      },
+      "answer": {
+        "value": {
+          "it_banana": "wet_waste",
+          "it_bottle": "recyclable",
+          "it_box": "recyclable",
+          "it_apple": "wet_waste"
+        },
+        "explanation_for_kid": "环保小卫士满分通关！果皮果核去湿垃圾，干净瓶子和纸箱都能回收再利用！",
+        "explanation_voice": {
+          "text": "太棒了！果皮和苹果核都是湿垃圾，干净的空水瓶和废纸箱属于可回收物，绿色小岛更干净啦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      },
+      "hint_ladder": [
+        {
+          "level": 1,
+          "kind": "direction",
+          "text": "先分清哪些是“吃剩下的果皮果核”，哪些是“干净的瓶子纸箱”。",
+          "voice_script": {
+            "text": "想想每件东西是不是水果食物剩下的，还是能洗干净再做新东西的瓶子和纸箱？",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        },
+        {
+          "level": 2,
+          "kind": "method",
+          "text": "水果皮核放棕色湿垃圾桶，干净纸和塑料放蓝色可回收物桶！",
+          "voice_script": {
+            "text": "口诀来帮忙：果皮果核进棕色湿垃圾桶，干净瓶子和纸箱进蓝色可回收物桶！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "reveals_final_answer": false
+        }
+      ],
+      "error_diagnosis": [
+        {
+          "error_tag": "category_boundary_error",
+          "misconception": "混淆厨余湿垃圾与可回收物",
+          "kid_feedback": "差点放错桶啦！记住：能吃的植物水果剩下的去湿垃圾，瓶子纸箱去可回收物哦！",
+          "remediation_tip": "回看绿色小岛垃圾分类小故事。",
+          "recommended_material_id": "mat.g1s1.literacy.u01_sorting_story"
+        }
+      ],
+      "rewards": { "base_xp": 20, "mastery_weight": 1.0 },
+      "tags": ["综合素养", "上海垃圾分类", "分类投篮"]
+    }
+  ]
+}
