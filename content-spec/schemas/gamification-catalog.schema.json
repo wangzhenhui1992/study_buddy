@@ -65,7 +65,70 @@
             "minItems": 1,
             "items": { "$ref": "common.schema.json#/$defs/RewardId" }
           },
-          "greeting_voice": { "$ref": "common.schema.json#/$defs/VoiceScript" }
+          "greeting_voice": { "$ref": "common.schema.json#/$defs/VoiceScript" },
+          "evolution_stages": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["stage", "title", "min_bond_points", "visual"],
+              "properties": {
+                "stage": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "title": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "min_bond_points": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "visual": {
+                  "$ref": "common.schema.json#/$defs/MediaRef"
+                }
+              }
+            }
+          },
+          "pet_skill": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["skill_code", "name", "description"],
+            "properties": {
+              "skill_code": {
+                "type": "string",
+                "enum": [
+                  "material_drop_boost",
+                  "free_l1_hint",
+                  "slow_voice_echo",
+                  "boss_shield_plus_one"
+                ]
+              },
+              "name": {
+                "$ref": "common.schema.json#/$defs/SafeText"
+              },
+              "description": {
+                "$ref": "common.schema.json#/$defs/SafeText"
+              }
+            }
+          },
+          "allowed_gear_slot": {
+            "type": "string",
+            "const": "pet_gear"
+          },
+          "pet_interactions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pet_tap", "feed_snack", "equip_gear"],
+            "properties": {
+              "pet_tap": { "$ref": "common.schema.json#/$defs/VoiceScript" },
+              "feed_snack": { "$ref": "common.schema.json#/$defs/VoiceScript" },
+              "equip_gear": { "$ref": "common.schema.json#/$defs/VoiceScript" }
+            }
+          }
         }
       }
     },
@@ -80,13 +143,30 @@
           "reward_id": { "$ref": "common.schema.json#/$defs/RewardId" },
           "category": {
             "type": "string",
-            "enum": ["outfit", "pet_snack", "room_decor", "badge", "title", "skill"]
+            "enum": [
+              "outfit",
+              "pet_snack",
+              "room_decor",
+              "badge",
+              "title",
+              "skill",
+              "equipment",
+              "craft_material"
+            ]
           },
           "name": { "$ref": "common.schema.json#/$defs/SafeText" },
           "description": { "$ref": "common.schema.json#/$defs/SafeText" },
           "unlock_source": {
             "type": "string",
-            "enum": ["starter", "dungeon_drop", "quest_milestone", "stardust_exchange", "streak_badge"]
+            "enum": [
+              "starter",
+              "dungeon_drop",
+              "quest_milestone",
+              "stardust_exchange",
+              "streak_badge",
+              "forge_craft",
+              "story_reward"
+            ]
           },
           "stardust_cost": {
             "type": "integer",
@@ -108,16 +188,103 @@
               }
             }
           },
+          "equipment_config": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["slot", "rarity", "max_upgrade_level", "stat_bonuses"],
+            "properties": {
+              "slot": {
+                "$ref": "common.schema.json#/$defs/EquipmentSlot"
+              },
+              "rarity": {
+                "$ref": "common.schema.json#/$defs/Rarity"
+              },
+              "max_upgrade_level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "stat_bonuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["code", "value"],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "free_l1_hint",
+                        "boss_shield_plus_one",
+                        "mistake_xp_boost",
+                        "stardust_bonus",
+                        "companion_bond_boost",
+                        "combo_sparkle_visual"
+                      ]
+                    },
+                    "value": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "if": { "properties": { "code": { "const": "free_l1_hint" } } },
+                      "then": { "properties": { "value": { "maximum": 1 } } }
+                    },
+                    {
+                      "if": { "properties": { "code": { "const": "boss_shield_plus_one" } } },
+                      "then": { "properties": { "value": { "maximum": 1 } } }
+                    },
+                    {
+                      "if": { "properties": { "code": { "const": "mistake_xp_boost" } } },
+                      "then": { "properties": { "value": { "maximum": 0.25 } } }
+                    },
+                    {
+                      "if": { "properties": { "code": { "const": "stardust_bonus" } } },
+                      "then": { "properties": { "value": { "maximum": 0.25 } } }
+                    },
+                    {
+                      "if": { "properties": { "code": { "const": "companion_bond_boost" } } },
+                      "then": { "properties": { "value": { "maximum": 0.25 } } }
+                    },
+                    {
+                      "if": { "properties": { "code": { "const": "combo_sparkle_visual" } } },
+                      "then": { "properties": { "value": { "maximum": 3 } } }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "treehouse_slot": {
+            "type": "string",
+            "enum": ["wall_lantern", "desk_prop", "window_view", "floor_rug"]
+          },
           "visual": { "$ref": "common.schema.json#/$defs/MediaRef" }
         },
-        "if": {
-          "properties": {
-            "category": { "const": "skill" }
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "category": { "const": "skill" }
+              }
+            },
+            "then": {
+              "required": ["skill_effect"]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "category": { "const": "equipment" }
+              }
+            },
+            "then": {
+              "required": ["equipment_config"]
+            }
           }
-        },
-        "then": {
-          "required": ["skill_effect"]
-        }
+        ]
       }
     },
     "quest_templates": {

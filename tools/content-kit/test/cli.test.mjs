@@ -20,6 +20,7 @@ test('CLI validate returns exit 0 on starter pack and emits structured --json ou
   const human = runCli(['validate', STARTER_PACK]);
   assert.equal(human.status, 0, human.stderr);
   assert.match(human.stdout, /\[PASS\].*sh-2026-g1s1-starter/);
+  assert.match(human.stdout, /stories=4, forgeRecipes=5, shopItems=9/);
 
   const jsonRun = runCli(['validate', STARTER_PACK, '--json']);
   assert.equal(jsonRun.status, 0, jsonRun.stderr);
@@ -27,6 +28,9 @@ test('CLI validate returns exit 0 on starter pack and emits structured --json ou
   assert.equal(parsed.valid, true);
   assert.equal(parsed.pack_id, 'sh-2026-g1s1-starter');
   assert.equal(parsed.stats.questions, 8);
+  assert.equal(parsed.stats.stories, 4);
+  assert.equal(parsed.stats.forgeRecipes, 5);
+  assert.equal(parsed.stats.shopItems, 9);
   assert.deepEqual(parsed.errors, []);
 });
 
@@ -43,7 +47,7 @@ test('CLI package + verify-sbp full roundtrip succeeds and --json reports ok=tru
     const parsed = JSON.parse(verify.stdout);
     assert.equal(parsed.ok, true);
     assert.equal(parsed.pack_id, 'sh-2026-g1s1-starter');
-    assert.equal(parsed.fileCount, 7);
+    assert.equal(parsed.fileCount, 9);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

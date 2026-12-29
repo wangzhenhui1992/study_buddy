@@ -69,6 +69,67 @@
         "locale": "zh-CN",
         "speed": "slow",
         "audio_status": "tts_only"
+      },
+      "evolution_stages": [
+        {
+          "stage": 1,
+          "title": "幼芽小狐狸米粒",
+          "min_bond_points": 0,
+          "visual": {
+            "path": "assets/images/companion_mili_fox_s1.webp",
+            "alt_text": "带着嫩绿小芽和绒毛尾巴的小狐狸米粒幼年期",
+            "status": "planned",
+            "generation_prompt": "Warm children picture book flat-vector illustration, adorable baby orange fox Mili with tiny sprout badge, soft pastel forest palette, friendly smile"
+          }
+        },
+        {
+          "stage": 2,
+          "title": "森林小侦探米粒",
+          "min_bond_points": 100,
+          "visual": {
+            "path": "assets/images/companion_mili_fox_s2.webp",
+            "alt_text": "系着绿叶围巾拿着小放大镜的成长体小狐狸米粒",
+            "status": "planned",
+            "generation_prompt": "Warm children picture book flat-vector illustration, growing orange fox explorer Mili wearing leaf scarf holding wooden magnifying glass, soft cozy palette"
+          }
+        },
+        {
+          "stage": 3,
+          "title": "星光尾巴守护狐",
+          "min_bond_points": 300,
+          "visual": {
+            "path": "assets/images/companion_mili_fox_s3.webp",
+            "alt_text": "尾巴闪烁温柔星光、披着星月斗篷的觉醒体小狐狸米粒",
+            "status": "planned",
+            "generation_prompt": "Warm children picture book flat-vector illustration, starlight awakened fox Mili with gently glowing starry tail and pastel forest cloak, warm magical storybook feel"
+          }
+        }
+      ],
+      "pet_skill": {
+        "skill_code": "material_drop_boost",
+        "name": "松果寻宝鼻",
+        "description": "通关冒险副本时，米粒灵敏的小鼻子能帮你多找到 1 份锻造材料！"
+      },
+      "allowed_gear_slot": "pet_gear",
+      "pet_interactions": {
+        "pet_tap": {
+          "text": "嘿嘿，摸摸头好舒服呀！我又充满能量陪你去闯关啦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "feed_snack": {
+          "text": "哇，香喷喷的蜂蜜松果！谢谢你，我们是最好的冒险搭档！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "equip_gear": {
+          "text": "戴上新装备好神气呀，快带我去橡果森林逛一逛吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
       }
     },
     {
@@ -88,6 +149,142 @@
         "locale": "zh-CN",
         "speed": "slow",
         "audio_status": "tts_only"
+      },
+      "evolution_stages": [
+        {
+          "stage": 1,
+          "title": "绒毛小猫头鹰墨墨",
+          "min_bond_points": 0,
+          "visual": {
+            "path": "assets/images/companion_momo_owl_s1.webp",
+            "alt_text": "毛茸茸圆滚滚戴着小圆框眼镜的幼年猫头鹰墨墨",
+            "status": "planned"
+          }
+        },
+        {
+          "stage": 2,
+          "title": "绘本小博士墨墨",
+          "min_bond_points": 100,
+          "visual": {
+            "path": "assets/images/companion_momo_owl_s2.webp",
+            "alt_text": "戴着小小羽毛书帽捧着迷你绘本的成长体猫头鹰墨墨",
+            "status": "planned"
+          }
+        },
+        {
+          "stage": 3,
+          "title": "星夜智慧守护枭",
+          "min_bond_points": 300,
+          "visual": {
+            "path": "assets/images/companion_momo_owl_s3.webp",
+            "alt_text": "翅膀缀着柔和星光、提着暖光书灯的觉醒体猫头鹰墨墨",
+            "status": "planned"
+          }
+        }
+      ],
+      "pet_skill": {
+        "skill_code": "free_l1_hint",
+        "name": "猫头鹰小线索",
+        "description": "每次进入副本额外赠送 1 次免费 L1 方向启发提示，帮你打开思路！"
+      },
+      "allowed_gear_slot": "pet_gear",
+      "pet_interactions": {
+        "pet_tap": {
+          "text": "咕咕，谢谢你轻轻摸摸我的羽毛，今天想听哪个汉字小故事呀？",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "feed_snack": {
+          "text": "咔嚓咔嚓，蓝莓小饼干真美味，我的小眼镜都亮晶晶啦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "equip_gear": {
+          "text": "这件宠物小装备真合身，咕咕，我们一起去解开新谜题吧！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
+      }
+    },
+    {
+      "companion_id": "cmp.paopao_dolphin",
+      "name": "泡泡",
+      "species": "星海小海豚",
+      "personality": "清脆爱笑、最擅长听英语和唱节奏儿歌",
+      "starter_available": true,
+      "visual": {
+        "path": "assets/images/companion_paopao_dolphin.webp",
+        "alt_text": "顶着透明星星泡泡微笑的天蓝色小海豚泡泡",
+        "status": "planned",
+        "generation_prompt": "Warm children picture book flat-vector illustration, cute pastel sky-blue baby dolphin Paopao balancing a glowing star bubble, cheerful expression"
+      },
+      "favorite_snacks": ["rew.pet_snack.star_jelly"],
+      "greeting_voice": {
+        "text": "噗噜噜！我是星海小海豚泡泡，我会用清楚又温柔的声音陪你读英语、听故事！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      },
+      "evolution_stages": [
+        {
+          "stage": 1,
+          "title": "泡泡小海豚",
+          "min_bond_points": 0,
+          "visual": {
+            "path": "assets/images/companion_paopao_dolphin_s1.webp",
+            "alt_text": "吹着彩虹小泡泡的幼年小海豚泡泡",
+            "status": "planned"
+          }
+        },
+        {
+          "stage": 2,
+          "title": "浪花声波手泡泡",
+          "min_bond_points": 100,
+          "visual": {
+            "path": "assets/images/companion_paopao_dolphin_s2.webp",
+            "alt_text": "戴着海贝小耳机的成长体小海豚泡泡",
+            "status": "planned"
+          }
+        },
+        {
+          "stage": 3,
+          "title": "星海领航豚",
+          "min_bond_points": 300,
+          "visual": {
+            "path": "assets/images/companion_paopao_dolphin_s3.webp",
+            "alt_text": "周身环绕银河泡泡星环的觉醒体小海豚泡泡",
+            "status": "planned"
+          }
+        }
+      ],
+      "pet_skill": {
+        "skill_code": "slow_voice_echo",
+        "name": "海浪慢速回声",
+        "description": "英语听辨与题干朗读时提供清晰的慢速重点回声，听得更准更安心！"
+      },
+      "allowed_gear_slot": "pet_gear",
+      "pet_interactions": {
+        "pet_tap": {
+          "text": "噗噜噜，你好痒呀！看我吹出一个亮晶晶的大星星泡泡送给你！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "feed_snack": {
+          "text": "咕噜咕噜，星海水果冻凉凉甜甜的，太开心啦！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "equip_gear": {
+          "text": "哇，我戴上新装备像海上的小船长一样帅气！",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        }
       }
     }
   ],
@@ -118,6 +315,19 @@
       }
     },
     {
+      "reward_id": "rew.pet_snack.star_jelly",
+      "category": "pet_snack",
+      "name": "星海水果冻",
+      "description": "小海豚泡泡最爱的晶莹果冻，喂食可增加满满亲密度！",
+      "unlock_source": "stardust_exchange",
+      "stardust_cost": 20,
+      "visual": {
+        "path": "assets/images/rew_star_jelly.webp",
+        "alt_text": "天蓝色星星形状透明水果冻图标",
+        "status": "planned"
+      }
+    },
+    {
       "reward_id": "rew.outfit.star_explorer_hat",
       "category": "outfit",
       "name": "星光探索帽",
@@ -133,11 +343,40 @@
       "reward_id": "rew.room_decor.star_lantern",
       "category": "room_decor",
       "name": "森林星光灯笼",
-      "description": "挂在角色小屋里会散发温柔暖光的小灯笼。",
+      "description": "挂在秘密树屋墙面上会散发温柔暖光的小灯笼。",
       "unlock_source": "dungeon_drop",
+      "treehouse_slot": "wall_lantern",
       "visual": {
         "path": "assets/images/rew_star_lantern.webp",
         "alt_text": "温暖发亮的森林小灯笼图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.room_decor.acorn_desk_globe",
+      "category": "room_decor",
+      "name": "橡果星图小地球仪",
+      "description": "摆在树屋小书桌上的立体地球仪，轻轻一转会亮起星光群岛！",
+      "unlock_source": "stardust_exchange",
+      "stardust_cost": 100,
+      "treehouse_slot": "desk_prop",
+      "visual": {
+        "path": "assets/images/rew_acorn_desk_globe.webp",
+        "alt_text": "橡果木底座的暖色小地球仪摆件图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.room_decor.moss_rug",
+      "category": "room_decor",
+      "name": "暖暖苔藓编织地毯",
+      "description": "铺在树屋地板上软绵绵的森林绿地毯，伙伴最喜欢在上面打滚。",
+      "unlock_source": "stardust_exchange",
+      "stardust_cost": 120,
+      "treehouse_slot": "floor_rug",
+      "visual": {
+        "path": "assets/images/rew_moss_rug.webp",
+        "alt_text": "缀着小雏菊的柔软苔藓绿圆形地毯图标",
         "status": "planned"
       }
     },
@@ -190,6 +429,145 @@
       "visual": {
         "path": "assets/images/rew_skill_leaf_shield.webp",
         "alt_text": "散发微光的翡翠护盾叶子图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.mat.acorn_wood",
+      "category": "craft_material",
+      "name": "橡果木片",
+      "description": "橡果森林岛通关收集的温润木片，可在叮当熊铁匠铺打造装备。",
+      "unlock_source": "dungeon_drop",
+      "visual": {
+        "path": "assets/images/rew_mat_acorn_wood.webp",
+        "alt_text": "带着橡果纹路的暖棕色森林木片素材图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.mat.star_ore",
+      "category": "craft_material",
+      "name": "星辰矿石",
+      "description": "闪着柔和星点的淡蓝小矿石，用于锻造和给装备升星！",
+      "unlock_source": "dungeon_drop",
+      "visual": {
+        "path": "assets/images/rew_mat_star_ore.webp",
+        "alt_text": "散发柔和蓝光的圆润星辰小矿石图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.mat.starlight_oak",
+      "category": "craft_material",
+      "name": "星光橡木",
+      "description": "由橡果木片与星辰矿石在铁匠铺 100% 合成的高阶温润木材！",
+      "unlock_source": "forge_craft",
+      "visual": {
+        "path": "assets/images/rew_mat_starlight_oak.webp",
+        "alt_text": "泛着金色星辉的精致星光橡木块图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.equip.star_calc_wand",
+      "category": "equipment",
+      "name": "星光计算魔杖",
+      "description": "叮当熊亲手锻造的学习魔杖，连对时会飘出漂亮小星星并赠送 1 次 L1 启发提示！",
+      "unlock_source": "forge_craft",
+      "equipment_config": {
+        "slot": "weapon_tool",
+        "rarity": "rare",
+        "max_upgrade_level": 5,
+        "stat_bonuses": [
+          { "code": "free_l1_hint", "value": 1 },
+          { "code": "combo_sparkle_visual", "value": 1 }
+        ]
+      },
+      "visual": {
+        "path": "assets/images/rew_equip_star_calc_wand.webp",
+        "alt_text": "顶端镶嵌金星与小算珠的木质星光计算魔杖",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.equip.leaf_cloak",
+      "category": "equipment",
+      "name": "绿叶披风",
+      "description": "轻盈柔软的森林树叶披风，穿上去挑战松果大王时多 1 格安心护盾！",
+      "unlock_source": "forge_craft",
+      "equipment_config": {
+        "slot": "cloak",
+        "rarity": "common",
+        "max_upgrade_level": 5,
+        "stat_bonuses": [
+          { "code": "boss_shield_plus_one", "value": 1 }
+        ]
+      },
+      "visual": {
+        "path": "assets/images/rew_equip_leaf_cloak.webp",
+        "alt_text": "柔和嫩绿树叶剪裁的冒险家披风图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.equip.pinecone_pack",
+      "category": "equipment",
+      "name": "松果探索书包",
+      "description": "容量大大的松果造型小书包，通关副本可多收集 10% 星尘！",
+      "unlock_source": "stardust_exchange",
+      "stardust_cost": 90,
+      "equipment_config": {
+        "slot": "backpack",
+        "rarity": "common",
+        "max_upgrade_level": 5,
+        "stat_bonuses": [
+          { "code": "stardust_bonus", "value": 0.1 }
+        ]
+      },
+      "visual": {
+        "path": "assets/images/rew_equip_pinecone_pack.webp",
+        "alt_text": "暖棕色松果造型的可爱儿童探索双肩包图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.equip.mili_leaf_scarf",
+      "category": "equipment",
+      "name": "米粒绿叶围巾",
+      "description": "专门为宠物伙伴缝制的暖暖绿叶围巾，戴上后喂食与互动亲密度提升 15%！",
+      "unlock_source": "forge_craft",
+      "equipment_config": {
+        "slot": "pet_gear",
+        "rarity": "rare",
+        "max_upgrade_level": 5,
+        "stat_bonuses": [
+          { "code": "companion_bond_boost", "value": 0.15 }
+        ]
+      },
+      "visual": {
+        "path": "assets/images/rew_equip_mili_leaf_scarf.webp",
+        "alt_text": "绣着小星星的森林嫩绿宠物围巾图标",
+        "status": "planned"
+      }
+    },
+    {
+      "reward_id": "rew.equip.star_headband",
+      "category": "equipment",
+      "name": "星星探索头箍",
+      "description": "戴上去精神满满的星星小头箍，去错题迷雾山谷复习可多拿 15% 经验！",
+      "unlock_source": "stardust_exchange",
+      "stardust_cost": 80,
+      "equipment_config": {
+        "slot": "head",
+        "rarity": "common",
+        "max_upgrade_level": 5,
+        "stat_bonuses": [
+          { "code": "mistake_xp_boost", "value": 0.15 }
+        ]
+      },
+      "visual": {
+        "path": "assets/images/rew_equip_star_headband.webp",
+        "alt_text": "带两颗毛绒小星星的暖黄色探索头箍图标",
         "status": "planned"
       }
     }

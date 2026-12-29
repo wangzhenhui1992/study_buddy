@@ -16,6 +16,8 @@ function loadStarterBundle() {
     dungeons: [load('dungeons/g1s1-starter-dungeons.json')],
     videos: [load('videos/g1s1-math-u1-add10-video.json')],
     gamification: [load('gamification/starter-catalog.json')],
+    stories: [load('stories/g1s1-starter-stories.json')],
+    shopForge: [load('shop_forge/g1s1-starter-shop-forge.json')],
   };
 }
 

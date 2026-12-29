@@ -72,6 +72,9 @@ function formatStats(stats) {
     `questions=${stats.questions}`,
     `dungeons=${stats.dungeons}`,
     `videos=${stats.videos}`,
+    `stories=${stats.stories ?? 0}`,
+    `forgeRecipes=${stats.forgeRecipes ?? 0}`,
+    `shopItems=${stats.shopItems ?? 0}`,
     `rewards=${stats.rewards}`,
     `companions=${stats.companions}`,
   ].join(', ');

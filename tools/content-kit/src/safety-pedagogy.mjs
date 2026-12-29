@@ -101,6 +101,8 @@ export function checkSafetyAndPedagogy(bundle, packDir = null) {
     ...(bundle.dungeons || []),
     ...(bundle.videos || []),
     ...(bundle.gamification || []),
+    ...(bundle.stories || []),
+    ...(bundle.shopForge || []),
   ].filter(Boolean);
 
   // 1. Universal child-safety URL, commercial, path-traversal, and ready-asset checks
@@ -256,6 +258,165 @@ export function checkSafetyAndPedagogy(bundle, packDir = null) {
             { file: doc.file, entityId: vid },
           ),
         );
+      }
+    }
+  }
+
+  // 4. Companion evolution_stages strictly ascending stage & min_bond_points + equipment stat bonus caps
+  const STAT_BONUS_MAX = Object.freeze({
+    free_l1_hint: 1,
+    boss_shield_plus_one: 1,
+    mistake_xp_boost: 0.25,
+    stardust_bonus: 0.25,
+    companion_bond_boost: 0.25,
+    combo_sparkle_visual: 3,
+  });
+
+  for (const doc of bundle.gamification || []) {
+    for (const c of doc.data?.companions || []) {
+      const stages = c.evolution_stages;
+      if (!Array.isArray(stages) || stages.length === 0) continue;
+      for (let i = 1; i < stages.length; i += 1) {
+        const prev = stages[i - 1];
+        const curr = stages[i];
+        if (
+          typeof prev?.stage !== 'number' ||
+          typeof curr?.stage !== 'number' ||
+          curr.stage <= prev.stage ||
+          typeof prev?.min_bond_points !== 'number' ||
+          typeof curr?.min_bond_points !== 'number' ||
+          curr.min_bond_points <= prev.min_bond_points
+        ) {
+          errors.push(
+            makeDiagnostic(
+              'COMPANION_EVOLUTION_ORDER',
+              `Companion "${c.companion_id}" evolution_stages must have strictly ascending stage and min_bond_points`,
+              { file: doc.file, entityId: c.companion_id },
+            ),
+          );
+          break;
+        }
+      }
+    }
+
+    for (const r of doc.data?.rewards || []) {
+      const bonuses = r?.equipment_config?.stat_bonuses;
+      if (!Array.isArray(bonuses)) continue;
+      for (const bonus of bonuses) {
+        if (!bonus || !(bonus.code in STAT_BONUS_MAX)) continue;
+        const cap = STAT_BONUS_MAX[bonus.code];
+        if (typeof bonus.value !== 'number' || bonus.value < 0 || bonus.value > cap) {
+          errors.push(
+            makeDiagnostic(
+              'EQUIPMENT_STAT_CAP_EXCEEDED',
+              `Equipment "${r.reward_id}" stat bonus "${bonus.code}" value ${String(bonus.value)} exceeds allowed range [0, ${cap}]`,
+              {
+                file: doc.file,
+                entityId: r.reward_id,
+                statCode: bonus.code,
+                value: bonus.value,
+                maxAllowed: cap,
+              },
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  // 5. Story node voice_script completeness
+  for (const doc of bundle.stories || []) {
+    for (const st of doc.data?.stories || []) {
+      for (const node of st.nodes || []) {
+        if (!node?.voice_script?.text) {
+          errors.push(
+            makeDiagnostic(
+              'MISSING_VOICE_SCRIPT',
+              `Story "${st.story_id}" node "${node?.node_id}" is missing voice_script.text`,
+              { file: doc.file, entityId: st.story_id, nodeId: node?.node_id },
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  // 6. Starlight Forge anti-anxiety & Starlight Shop anti-monetization checks
+  const FORBIDDEN_FORGE_FAIL_KEYS = ['fail_rate', 'failure_rate', 'break_chance', 'destroy_on_fail'];
+  for (const doc of bundle.shopForge || []) {
+    const recipes = doc.data?.forge?.recipes || [];
+    for (const rec of recipes) {
+      if (rec?.guaranteed_success !== true) {
+        errors.push(
+          makeDiagnostic(
+            'FORGE_UNSAFE_GUARANTEE',
+            `Forge recipe "${rec?.recipe_id}" must enforce guaranteed_success=true (zero breaking/failure anxiety)`,
+            { file: doc.file, entityId: rec?.recipe_id },
+          ),
+        );
+      }
+      for (const badKey of FORBIDDEN_FORGE_FAIL_KEYS) {
+        if (rec && Object.prototype.hasOwnProperty.call(rec, badKey)) {
+          errors.push(
+            makeDiagnostic(
+              'FORGE_UNSAFE_GUARANTEE',
+              `Forge recipe "${rec?.recipe_id}" contains forbidden failure/breaking field "${badKey}"`,
+              { file: doc.file, entityId: rec?.recipe_id, field: badKey },
+            ),
+          );
+        }
+      }
+    }
+
+    const shop = doc.data?.shop;
+    if (shop) {
+      const decl = shop.anti_monetization_declaration;
+      if (
+        !decl ||
+        decl.no_real_money !== true ||
+        decl.no_gacha_or_lootbox !== true ||
+        decl.no_ads_unlock !== true
+      ) {
+        errors.push(
+          makeDiagnostic(
+            'SHOP_ANTI_MONETIZATION_VIOLATION',
+            'Shop anti_monetization_declaration must set no_real_money, no_gacha_or_lootbox, and no_ads_unlock all to true',
+            { file: doc.file, jsonPointer: '/shop/anti_monetization_declaration' },
+          ),
+        );
+      }
+
+      for (const item of shop.items || []) {
+        if (item?.currency !== 'stardust') {
+          errors.push(
+            makeDiagnostic(
+              'SHOP_INVALID_CURRENCY',
+              `Shop item "${item?.shop_item_id}" uses forbidden currency "${String(item?.currency)}", only "stardust" is allowed`,
+              { file: doc.file, entityId: item?.shop_item_id },
+            ),
+          );
+        }
+        if (typeof item?.price !== 'number' || !Number.isInteger(item.price) || item.price < 0) {
+          errors.push(
+            makeDiagnostic(
+              'SHOP_INVALID_PRICE',
+              `Shop item "${item?.shop_item_id}" price must be a non-negative integer`,
+              { file: doc.file, entityId: item?.shop_item_id },
+            ),
+          );
+        }
+      }
+
+      for (const rot of shop.daily_rotation_pool || []) {
+        if (typeof rot?.discount_pct !== 'number' || rot.discount_pct < 0 || rot.discount_pct > 50) {
+          errors.push(
+            makeDiagnostic(
+              'SHOP_INVALID_DISCOUNT',
+              `Shop daily_rotation_pool item "${rot?.shop_item_id}" discount_pct must be between 0 and 50`,
+              { file: doc.file, entityId: rot?.shop_item_id },
+            ),
+          );
+        }
       }
     }
   }

@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://study-buddy.local/schemas/story-chapter.schema.json",
+  "title": "Study Buddy Story Chapters & Starlight Islands",
+  "description": "Declarative Starlight Archipelago island metadata, offline branching picture-book dialogues, and collectible storybook pages.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "pack_id", "islands", "stories"],
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "pack_id": {
+      "$ref": "common.schema.json#/$defs/PackId"
+    },
+    "islands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "island_id",
+          "grade",
+          "title",
+          "subtitle",
+          "theme_color",
+          "background_visual",
+          "districts"
+        ],
+        "properties": {
+          "island_id": {
+            "$ref": "common.schema.json#/$defs/IslandId"
+          },
+          "grade": {
+            "$ref": "common.schema.json#/$defs/Grade"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/SafeText"
+          },
+          "subtitle": {
+            "$ref": "common.schema.json#/$defs/SafeText"
+          },
+          "theme_color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "background_visual": {
+            "$ref": "common.schema.json#/$defs/MediaRef"
+          },
+          "districts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["district_id", "name", "description"],
+              "properties": {
+                "district_id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_-]+$"
+                },
+                "name": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "subject": {
+                  "$ref": "common.schema.json#/$defs/Subject"
+                },
+                "description": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "icon": {
+                  "$ref": "common.schema.json#/$defs/MediaRef"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "story_id",
+          "island_id",
+          "title",
+          "trigger_type",
+          "entry_node_id",
+          "nodes"
+        ],
+        "properties": {
+          "story_id": {
+            "$ref": "common.schema.json#/$defs/StoryId"
+          },
+          "island_id": {
+            "$ref": "common.schema.json#/$defs/IslandId"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/SafeText"
+          },
+          "trigger_type": {
+            "type": "string",
+            "enum": [
+              "onboarding_intro",
+              "unit_intro",
+              "dungeon_pre",
+              "dungeon_victory",
+              "boss_victory",
+              "companion_bond",
+              "mistake_cleared"
+            ]
+          },
+          "trigger_target_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9._-]+$"
+          },
+          "entry_node_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "nodes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "node_id",
+                "speaker_type",
+                "speaker_name",
+                "expression",
+                "text",
+                "voice_script"
+              ],
+              "properties": {
+                "node_id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "speaker_type": {
+                  "type": "string",
+                  "enum": ["companion", "npc", "narrator", "hero"]
+                },
+                "speaker_id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9._-]+$"
+                },
+                "speaker_name": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "expression": {
+                  "$ref": "common.schema.json#/$defs/CompanionExpression"
+                },
+                "text": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "pinyin_text": {
+                  "$ref": "common.schema.json#/$defs/SafeText"
+                },
+                "voice_script": {
+                  "$ref": "common.schema.json#/$defs/VoiceScript"
+                },
+                "background": {
+                  "$ref": "common.schema.json#/$defs/MediaRef"
+                },
+                "next_node_id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "choices": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["choice_id", "label", "next_node_id"],
+                    "properties": {
+                      "choice_id": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z0-9_-]+$"
+                      },
+                      "label": {
+                        "$ref": "common.schema.json#/$defs/SafeText"
+                      },
+                      "next_node_id": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z0-9_-]+$"
+                      },
+                      "bond_delta": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 20
+                      }
+                    }
+                  }
+                },
+                "is_ending": {
+                  "type": "boolean"
+                },
+                "reward_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/RewardId"
+                  }
+                }
+              },
+              "if": {
+                "properties": {
+                  "speaker_type": { "const": "companion" }
+                }
+              },
+              "then": {
+                "required": ["speaker_id"]
+              }
+            }
+          },
+          "storybook_page": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["page_id", "title", "summary_text", "voice_script", "visual"],
+            "properties": {
+              "page_id": {
+                "type": "string",
+                "pattern": "^pg\\.[a-z0-9_.-]+$"
+              },
+              "title": {
+                "$ref": "common.schema.json#/$defs/SafeText"
+              },
+              "summary_text": {
+                "$ref": "common.schema.json#/$defs/SafeText"
+              },
+              "voice_script": {
+                "$ref": "common.schema.json#/$defs/VoiceScript"
+              },
+              "visual": {
+                "$ref": "common.schema.json#/$defs/MediaRef"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -233,6 +233,89 @@
                 "items": {
                   "$ref": "common.schema.json#/$defs/RewardId"
                 }
+              },
+              "material_drops": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["reward_id", "min_qty", "max_qty"],
+                  "properties": {
+                    "reward_id": {
+                      "$ref": "common.schema.json#/$defs/RewardId"
+                    },
+                    "min_qty": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "max_qty": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "game_mode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "arena_theme"],
+            "properties": {
+              "kind": {
+                "$ref": "common.schema.json#/$defs/GameModeKind"
+              },
+              "arena_theme": {
+                "$ref": "common.schema.json#/$defs/SafeText"
+              },
+              "visual_prop": {
+                "$ref": "common.schema.json#/$defs/MediaRef"
+              }
+            }
+          },
+          "map_node": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["island_id", "x_pct", "y_pct"],
+            "properties": {
+              "island_id": {
+                "$ref": "common.schema.json#/$defs/IslandId"
+              },
+              "x_pct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y_pct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "fog_radius_pct": {
+                "type": "number",
+                "minimum": 5,
+                "maximum": 40
+              },
+              "icon": {
+                "$ref": "common.schema.json#/$defs/MediaRef"
+              },
+              "connected_dungeon_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/DungeonId"
+                }
+              }
+            }
+          },
+          "story_triggers": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "before_story_id": {
+                "$ref": "common.schema.json#/$defs/StoryId"
+              },
+              "victory_story_id": {
+                "$ref": "common.schema.json#/$defs/StoryId"
               }
             }
           },
@@ -252,6 +335,21 @@
           {
             "if": { "properties": { "dungeon_type": { "const": "boss_challenge" } } },
             "then": { "required": ["boss_config"] }
+          },
+          {
+            "if": {
+              "properties": { "dungeon_type": { "const": "boss_challenge" } },
+              "required": ["game_mode"]
+            },
+            "then": {
+              "properties": {
+                "game_mode": {
+                  "properties": {
+                    "kind": { "const": "boss_beam_battle" }
+                  }
+                }
+              }
+            }
           },
           {
             "if": { "properties": { "subject": { "const": "literacy" } } },

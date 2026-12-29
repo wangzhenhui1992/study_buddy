@@ -3,6 +3,7 @@ import path from 'node:path';
 import { checkReferences, loadDependencyIndices } from './ref-checker.mjs';
 import { checkSafetyAndPedagogy } from './safety-pedagogy.mjs';
 import { createSchemaValidator } from './schema-validator.mjs';
+import { checkStories } from './story-checker.mjs';
 import { DEFAULT_SCHEMAS_DIR, makeDiagnostic, readJsonFile, resolveInsideRoot } from './utils.mjs';
 
 const EMPTY_STATS = Object.freeze({
@@ -12,6 +13,10 @@ const EMPTY_STATS = Object.freeze({
   questions: 0,
   dungeons: 0,
   videos: 0,
+  islands: 0,
+  stories: 0,
+  forgeRecipes: 0,
+  shopItems: 0,
   rewards: 0,
   companions: 0,
   questTemplates: 0,
@@ -143,6 +148,8 @@ export function validatePack(packDir, options = {}) {
     dungeons: loadList(files.dungeons, 'dungeon.schema.json'),
     videos: loadList(files.videos, 'video-lesson.schema.json'),
     gamification: loadList(files.gamification, 'gamification-catalog.schema.json'),
+    stories: loadList(files.stories, 'story-chapter.schema.json'),
+    shopForge: loadList(files.shop_forge, 'shop-forge.schema.json'),
   };
 
   const depRes = loadDependencyIndices(manifestData?.dependencies || [], packsRoot);
@@ -151,6 +158,10 @@ export function validatePack(packDir, options = {}) {
   const refRes = checkReferences(bundle, depRes.index);
   errors.push(...refRes.errors);
   warnings.push(...refRes.warnings);
+
+  const storyRes = checkStories(bundle);
+  errors.push(...storyRes.errors);
+  warnings.push(...storyRes.warnings);
 
   const safetyRes = checkSafetyAndPedagogy(bundle, resolvedPackDir);
   errors.push(...safetyRes.errors);

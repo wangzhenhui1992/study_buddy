@@ -12,6 +12,8 @@ export const REQUIRED_SCHEMA_FILES = Object.freeze([
   'dungeon.schema.json',
   'video-lesson.schema.json',
   'gamification-catalog.schema.json',
+  'story-chapter.schema.json',
+  'shop-forge.schema.json',
 ]);
 
 /**

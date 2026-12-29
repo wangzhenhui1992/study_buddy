@@ -7,8 +7,8 @@
 
 ## 当前状态
 
-- **已完成**：总体框架与技术选型基线、三端统一 Harness（Claude Code / Antigravity / Codex）、内容生产标准与黄金样例包，以及 **M0 `tools/content-kit` 离线校验与 `.sbp` 打包工具链**（已合入 `openspec/specs/` 并归档）。
-- **当前 OpenSpec 变更**：[story-and-game-spec](openspec/changes/story-and-game-spec/proposal.md)（补齐《星光群岛》剧情对话树与 5 种轻游戏外壳标准及样例，随后进入 M1 Flutter 可玩游戏原型）。
+- **已完成**：总体框架与技术选型基线、三端统一 Harness（Claude Code / Antigravity / Codex）、**M0 `tools/content-kit` 离线校验与 `.sbp` 打包工具链**、**M0.5 `story-and-game-spec`（《星光群岛》分支剧情剧场、5 大轻游戏外壳、3 阶段进化宠物、5 槽位装备、100% 成功铁匠铺、纯星尘星光商城标准、10 份 Schema 与 46 项自动化校验测试）**（均已合入 `openspec/specs/` 并归档）。
+- **当前推进**：进入 M1–M4 Flutter 安卓平板应用本体开发（通过 OpenSpec 多 Agent 团队分里程碑提案、实现、验证与归档）。
 
 ---
 

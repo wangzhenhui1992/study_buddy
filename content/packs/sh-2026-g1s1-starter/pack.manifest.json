@@ -41,7 +41,9 @@
     "questions": ["questions/g1s1-starter-questions.json"],
     "dungeons": ["dungeons/g1s1-starter-dungeons.json"],
     "videos": ["videos/g1s1-math-u1-add10-video.json"],
-    "gamification": ["gamification/starter-catalog.json"]
+    "gamification": ["gamification/starter-catalog.json"],
+    "stories": ["stories/g1s1-starter-stories.json"],
+    "shop_forge": ["shop_forge/g1s1-starter-shop-forge.json"]
   },
   "dependencies": [],
   "safety_declaration": {

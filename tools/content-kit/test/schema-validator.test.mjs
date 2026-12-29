@@ -6,12 +6,13 @@ import { readJsonFile, REPO_ROOT } from '../src/utils.mjs';
 
 const STARTER_PACK = path.join(REPO_ROOT, 'content', 'packs', 'sh-2026-g1s1-starter');
 
-test('loads and compiles all 8 canonical Draft 2020-12 schemas from content-spec/schemas', () => {
+test('loads and compiles all 10 canonical Draft 2020-12 schemas from content-spec/schemas', () => {
   const validator = createSchemaValidator();
+  assert.equal(validator.schemaNames.length, 10);
   assert.deepEqual(validator.schemaNames, REQUIRED_SCHEMA_FILES);
 });
 
-test('validates all 7 golden starter pack JSON documents with zero errors', () => {
+test('validates all 9 golden starter pack JSON documents with zero errors', () => {
   const validator = createSchemaValidator();
   const cases = [
     ['pack.manifest.json', 'pack-manifest.schema.json'],
@@ -21,6 +22,8 @@ test('validates all 7 golden starter pack JSON documents with zero errors', () =
     ['dungeons/g1s1-starter-dungeons.json', 'dungeon.schema.json'],
     ['videos/g1s1-math-u1-add10-video.json', 'video-lesson.schema.json'],
     ['gamification/starter-catalog.json', 'gamification-catalog.schema.json'],
+    ['stories/g1s1-starter-stories.json', 'story-chapter.schema.json'],
+    ['shop_forge/g1s1-starter-shop-forge.json', 'shop-forge.schema.json'],
   ];
 
   for (const [relPath, schemaName] of cases) {

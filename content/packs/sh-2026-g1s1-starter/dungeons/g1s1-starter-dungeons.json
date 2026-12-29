@@ -26,7 +26,7 @@
         "question_ids": [
           "q.g1s1.math.u01_kp01_001",
           "q.g1s1.math.u01_kp02_001",
-          "q.g1s1.math.u01_kp02_002"
+          "q.g1s1.math.u01_kp02_003"
         ]
       },
       "star_rules": {
@@ -40,7 +40,35 @@
         "repeat_clear_xp": 25,
         "stardust": 20,
         "guaranteed_drops": ["rew.pet_snack.honey_pinecone", "rew.badge.first_clear"],
-        "three_star_bonus_drops": ["rew.outfit.star_explorer_hat"]
+        "three_star_bonus_drops": ["rew.outfit.star_explorer_hat"],
+        "material_drops": [
+          { "reward_id": "rew.mat.acorn_wood", "min_qty": 2, "max_qty": 3 },
+          { "reward_id": "rew.mat.star_ore", "min_qty": 1, "max_qty": 2 }
+        ]
+      },
+      "game_mode": {
+        "kind": "bridge_builder",
+        "arena_theme": "清晨橡果溪流木桥，每答对一题点亮一盏数字灯笼并铺上彩虹木板",
+        "visual_prop": {
+          "path": "assets/images/mode_forest_bridge.webp",
+          "alt_text": "等待铺设彩虹木板的橡果森林数字桥舞台",
+          "status": "planned"
+        }
+      },
+      "map_node": {
+        "island_id": "isl.g1.acorn_forest",
+        "x_pct": 28,
+        "y_pct": 55,
+        "fog_radius_pct": 18,
+        "icon": {
+          "path": "assets/images/map_node_bridge.webp",
+          "alt_text": "森林数字桥岛屿地图节点图标",
+          "status": "planned"
+        },
+        "connected_dungeon_ids": ["dng.g1s1.math.u01_pinecone_boss"]
+      },
+      "story_triggers": {
+        "before_story_id": "sty.g1s1.forest_bridge_pre"
       },
       "companion_dialogue": {
         "intro": {
@@ -56,7 +84,7 @@
           "audio_status": "tts_only"
         },
         "victory": {
-          "text": "耶！我们顺利通过森林数字桥，收获了蜂蜜松果和新徽章！",
+          "text": "耶！我们顺利通过森林数字桥，收获了蜂蜜松果、橡果木片和新徽章！",
           "locale": "zh-CN",
           "speed": "slow",
           "audio_status": "tts_only"
@@ -118,7 +146,34 @@
         "repeat_clear_xp": 35,
         "stardust": 35,
         "guaranteed_drops": ["rew.skill.leaf_shield"],
-        "three_star_bonus_drops": ["rew.room_decor.star_lantern"]
+        "three_star_bonus_drops": ["rew.room_decor.star_lantern"],
+        "material_drops": [
+          { "reward_id": "rew.mat.acorn_wood", "min_qty": 2, "max_qty": 4 },
+          { "reward_id": "rew.mat.star_ore", "min_qty": 2, "max_qty": 3 }
+        ]
+      },
+      "game_mode": {
+        "kind": "boss_beam_battle",
+        "arena_theme": "松果大王树洞广场，每答对一题蓄力发射彩虹星光射线敲开搞笑护盾",
+        "visual_prop": {
+          "path": "assets/images/mode_boss_arena.webp",
+          "alt_text": "松果大王守护森林宝箱的暖色树洞舞台",
+          "status": "planned"
+        }
+      },
+      "map_node": {
+        "island_id": "isl.g1.acorn_forest",
+        "x_pct": 64,
+        "y_pct": 36,
+        "fog_radius_pct": 22,
+        "icon": {
+          "path": "assets/images/map_node_boss_castle.webp",
+          "alt_text": "顽皮松果大王树洞考场地图节点图标",
+          "status": "planned"
+        }
+      },
+      "story_triggers": {
+        "victory_story_id": "sty.g1s1.pinecone_boss_victory"
       },
       "companion_dialogue": {
         "intro": {
@@ -134,7 +189,7 @@
           "audio_status": "tts_only"
         },
         "victory": {
-          "text": "太帅啦！松果大王佩服得鼓掌，还送了我们新技能护盾叶子！",
+          "text": "太帅啦！松果大王佩服得鼓掌，还送了我们新技能护盾叶子和锻造矿石！",
           "locale": "zh-CN",
           "speed": "slow",
           "audio_status": "tts_only"
@@ -179,7 +234,30 @@
         "first_clear_xp": 70,
         "repeat_clear_xp": 45,
         "stardust": 25,
-        "guaranteed_drops": ["rew.pet_snack.honey_pinecone"]
+        "guaranteed_drops": ["rew.pet_snack.honey_pinecone"],
+        "material_drops": [
+          { "reward_id": "rew.mat.star_ore", "min_qty": 1, "max_qty": 2 }
+        ]
+      },
+      "game_mode": {
+        "kind": "magic_kitchen",
+        "arena_theme": "森林彩虹魔法厨房，攻克一道错题就熬出一勺香甜的驱雾彩虹果酱",
+        "visual_prop": {
+          "path": "assets/images/mode_magic_kitchen.webp",
+          "alt_text": "冒着柔和彩虹泡泡的森林树屋魔法厨房",
+          "status": "planned"
+        }
+      },
+      "map_node": {
+        "island_id": "isl.g1.acorn_forest",
+        "x_pct": 48,
+        "y_pct": 74,
+        "fog_radius_pct": 16,
+        "icon": {
+          "path": "assets/images/map_node_mist_valley.webp",
+          "alt_text": "错题迷雾山谷地图节点图标",
+          "status": "planned"
+        }
       },
       "companion_dialogue": {
         "intro": {
@@ -238,7 +316,30 @@
         "first_clear_xp": 50,
         "repeat_clear_xp": 20,
         "stardust": 20,
-        "guaranteed_drops": ["rew.badge.green_guardian"]
+        "guaranteed_drops": ["rew.badge.green_guardian"],
+        "material_drops": [
+          { "reward_id": "rew.mat.acorn_wood", "min_qty": 1, "max_qty": 2 }
+        ]
+      },
+      "game_mode": {
+        "kind": "bubble_sorting",
+        "arena_theme": "绿色探索岛阳光河畔，戳破漂浮泡泡把垃圾送进正确的分类桶",
+        "visual_prop": {
+          "path": "assets/images/mode_bubble_sorting.webp",
+          "alt_text": "漂浮着分类泡泡的绿色探索岛河畔舞台",
+          "status": "planned"
+        }
+      },
+      "map_node": {
+        "island_id": "isl.g1.acorn_forest",
+        "x_pct": 78,
+        "y_pct": 68,
+        "fog_radius_pct": 18,
+        "icon": {
+          "path": "assets/images/map_node_green_island.webp",
+          "alt_text": "绿色家园探索岛地图节点图标",
+          "status": "planned"
+        }
       },
       "companion_dialogue": {
         "intro": {

@@ -24,6 +24,12 @@ test('validates golden starter pack end-to-end with valid=true and exact stats',
   assert.equal(res.stats.questions, 8);
   assert.equal(res.stats.dungeons, 4);
   assert.equal(res.stats.videos, 1);
+  assert.equal(res.stats.islands, 1);
+  assert.equal(res.stats.stories, 4);
+  assert.equal(res.stats.forgeRecipes, 5);
+  assert.equal(res.stats.shopItems, 9);
+  assert.equal(res.stats.rewards, 19);
+  assert.equal(res.stats.companions, 3);
 });
 
 test('fails cleanly when a manifest-declared file is missing or pack_id mismatches', () => {

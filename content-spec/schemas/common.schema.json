@@ -117,6 +117,52 @@
       "type": "string",
       "pattern": "^qt\\.[a-z0-9_]+\\.[a-z0-9_-]+$"
     },
+    "IslandId": {
+      "type": "string",
+      "pattern": "^isl\\.[a-z0-9_.-]+$"
+    },
+    "StoryId": {
+      "type": "string",
+      "pattern": "^sty\\.[a-z0-9]+(\\.[a-z0-9_-]+){1,5}$"
+    },
+    "RecipeId": {
+      "type": "string",
+      "pattern": "^rec\\.[a-z0-9]+(\\.[a-z0-9_-]+){1,5}$"
+    },
+    "ShopItemId": {
+      "type": "string",
+      "pattern": "^shp\\.[a-z0-9]+(\\.[a-z0-9_-]+){1,5}$"
+    },
+    "GameModeKind": {
+      "type": "string",
+      "enum": [
+        "bridge_builder",
+        "magic_kitchen",
+        "bubble_sorting",
+        "boss_beam_battle",
+        "treasure_hunt"
+      ]
+    },
+    "EquipmentSlot": {
+      "type": "string",
+      "enum": ["head", "cloak", "weapon_tool", "backpack", "pet_gear"]
+    },
+    "Rarity": {
+      "type": "string",
+      "enum": ["common", "rare", "epic"]
+    },
+    "CompanionExpression": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "curious",
+        "happy",
+        "thinking",
+        "celebrate",
+        "encourage",
+        "rest_stretch"
+      ]
+    },
     "SafeText": {
       "type": "string",
       "minLength": 1,

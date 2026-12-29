@@ -1,0 +1,431 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "islands": [
+    {
+      "island_id": "isl.g1.acorn_forest",
+      "grade": 1,
+      "title": "橡果森林岛",
+      "subtitle": "星光群岛第一站 · 阳光树屋、数字木桥与象形字乐园",
+      "theme_color": "#7BB661",
+      "background_visual": {
+        "path": "assets/images/island_g1_acorn_forest.webp",
+        "alt_text": "温暖晴朗的橡果森林岛俯瞰绘本大地图",
+        "status": "planned",
+        "generation_prompt": "Warm children picture book flat-vector map illustration of Acorn Forest Island, cozy treehouse, glowing rainbow number bridge, sunny meadow, pastel forest green and warm cream palette, 16:9 tablet landscape"
+      },
+      "districts": [
+        {
+          "district_id": "math_bridge",
+          "name": "森林数字桥",
+          "subject": "math",
+          "description": "点亮桥上的数字灯笼，在魔法修桥中玩转 10 以内分合与加减！",
+          "icon": {
+            "path": "assets/images/district_math_bridge.webp",
+            "alt_text": "森林数字桥分区图标",
+            "status": "planned"
+          }
+        },
+        {
+          "district_id": "chinese_treehouse",
+          "name": "象形字树屋",
+          "subject": "chinese",
+          "description": "和小猫头鹰墨墨一起看古画认汉字，读懂日月水火的秘密。",
+          "icon": {
+            "path": "assets/images/district_chinese_treehouse.webp",
+            "alt_text": "象形字树屋分区图标",
+            "status": "planned"
+          }
+        },
+        {
+          "district_id": "english_meadow",
+          "name": "早安阳光坡",
+          "subject": "english",
+          "description": "清晨和小海豚泡泡大声说 Hello 与 Good morning，听音交新朋友！",
+          "icon": {
+            "path": "assets/images/district_english_meadow.webp",
+            "alt_text": "早安阳光坡分区图标",
+            "status": "planned"
+          }
+        },
+        {
+          "district_id": "literacy_garden",
+          "name": "绿色环保角",
+          "subject": "literacy",
+          "description": "戳破分类泡泡守护干净小岛，争当上海环保小卫士！",
+          "icon": {
+            "path": "assets/images/district_literacy_garden.webp",
+            "alt_text": "绿色环保角分区图标",
+            "status": "planned"
+          }
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "story_id": "sty.g1s1.acorn_opening",
+      "island_id": "isl.g1.acorn_forest",
+      "title": "你好！橡果森林岛",
+      "trigger_type": "onboarding_intro",
+      "trigger_target_id": "dng.g1s1.math.u01_forest_bridge",
+      "entry_node_id": "open_01",
+      "nodes": [
+        {
+          "node_id": "open_01",
+          "speaker_type": "narrator",
+          "speaker_name": "星光旁白",
+          "expression": "idle",
+          "text": "一阵暖暖的风吹过，你乘着树叶小船来到橡果森林岛！",
+          "pinyin_text": "yī zhèn nuǎn nuǎn de fēng chuī guò nǐ chéng zhe shù yè xiǎo chuán lái dào xiàng guǒ sēn lín dǎo",
+          "voice_script": {
+            "text": "一阵暖暖的风吹过，小冒险家，你乘着树叶小船来到美丽的橡果森林岛啦！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "background": {
+            "path": "assets/images/story_acorn_harbor.webp",
+            "alt_text": "阳光洒满的橡果森林岛树叶小码头",
+            "status": "planned"
+          },
+          "next_node_id": "open_02"
+        },
+        {
+          "node_id": "open_02",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "curious",
+          "text": "哇，新伙伴来啦！我是小狐狸米粒，你想怎么和我打招呼呀？",
+          "pinyin_text": "wā xīn huǒ bàn lái la wǒ shì xiǎo hú li mǐ lì nǐ xiǎng zěn me hé wǒ dǎ zhāo hu ya",
+          "voice_script": {
+            "text": "哇，新伙伴来啦！我是小狐狸米粒，快点下面一个大按钮和我打个招呼吧！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "choices": [
+            {
+              "choice_id": "ch_wave",
+              "label": "开心挥挥手：米粒你好！",
+              "next_node_id": "open_03a",
+              "bond_delta": 10
+            },
+            {
+              "choice_id": "ch_pat",
+              "label": "轻轻摸摸米粒的毛绒耳朵",
+              "next_node_id": "open_03b",
+              "bond_delta": 15
+            }
+          ]
+        },
+        {
+          "node_id": "open_03a",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "happy",
+          "text": "你好呀！你的声音真响亮，我们击个掌吧！",
+          "pinyin_text": "nǐ hǎo ya nǐ de shēng yīn zhēn xiǎng liàng wǒ men jī ge zhǎng ba",
+          "voice_script": {
+            "text": "你好呀！你的声音真响亮，啪！我们击个掌，变成最好的探险搭档啦！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "next_node_id": "open_04"
+        },
+        {
+          "node_id": "open_03b",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "celebrate",
+          "text": "嘿嘿，好舒服呀！我的尾巴开心得摇起来啦！",
+          "pinyin_text": "hēi hēi hǎo shū fu ya wǒ de wěi ba kāi xīn de yáo qǐ lái la",
+          "voice_script": {
+            "text": "嘿嘿，摸耳朵好舒服呀！我的尾巴开心得摇起来啦，谢谢你这么温柔！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "next_node_id": "open_04"
+        },
+        {
+          "node_id": "open_04",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "happy",
+          "text": "前面的森林数字桥正在等我们点亮灯笼，一起出发吧！",
+          "pinyin_text": "qián miàn de sēn lín shù zì qiáo zhèng zài děng wǒ men diǎn liàng dēng long yī qǐ chū fā ba",
+          "voice_script": {
+            "text": "前面的森林数字桥正在等我们点亮彩虹灯笼，集齐橡果木片还能去叮当熊铁匠铺打魔杖哦，我们出发吧！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "is_ending": true,
+          "reward_ids": ["rew.pet_snack.honey_pinecone"]
+        }
+      ],
+      "storybook_page": {
+        "page_id": "pg.g1s1.acorn_arrival",
+        "title": "第 1 页 · 初遇小狐狸米粒",
+        "summary_text": "树叶小船靠岸的那一天，我在橡果森林岛认识了爱笑的小狐狸米粒。",
+        "voice_script": {
+          "text": "第一页，初遇小狐狸米粒。树叶小船靠岸的那一天，我在橡果森林岛认识了爱笑的小狐狸米粒，开启了快乐的星光冒险。",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "visual": {
+          "path": "assets/images/storybook_acorn_arrival.webp",
+          "alt_text": "小冒险家与小狐狸米粒在树叶码头挥手微笑的绘本插画",
+          "status": "planned"
+        }
+      }
+    },
+    {
+      "story_id": "sty.g1s1.forest_bridge_pre",
+      "island_id": "isl.g1.acorn_forest",
+      "title": "点亮森林数字桥",
+      "trigger_type": "dungeon_pre",
+      "trigger_target_id": "dng.g1s1.math.u01_forest_bridge",
+      "entry_node_id": "br_01",
+      "nodes": [
+        {
+          "node_id": "br_01",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "thinking",
+          "text": "瞧！小溪上的数字桥少了三块彩虹木板，我们答对题就能铺好它！",
+          "pinyin_text": "qiáo xiǎo xī shàng de shù zì qiáo shǎo le sān kuài cǎi hóng mù bǎn wǒ men dá duì tí jiù néng pū hǎo tā",
+          "voice_script": {
+            "text": "瞧！小溪上的数字桥少了三块彩虹木板，只要用 10 的好朋友和加法答对小谜题，木板就会亮起来！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "choices": [
+            {
+              "choice_id": "ch_ready_fast",
+              "label": "交给我吧！我最会数数啦",
+              "next_node_id": "br_02",
+              "bond_delta": 5
+            },
+            {
+              "choice_id": "ch_ready_calm",
+              "label": "米粒陪我慢慢算，一定行",
+              "next_node_id": "br_02",
+              "bond_delta": 10
+            }
+          ]
+        },
+        {
+          "node_id": "br_02",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "celebrate",
+          "text": "没问题！遇到难题随时点小灯泡提示，我们开动修桥咯！",
+          "pinyin_text": "méi wèn tí yù dào nán tí suí shí diǎn xiǎo dēng pào tí shì wǒ men kāi dòng xiū qiáo lo",
+          "voice_script": {
+            "text": "没问题！遇到拿不准的题随时点小灯泡看方向线索，不扣星星哦，我们开动修桥咯！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "is_ending": true
+        }
+      ]
+    },
+    {
+      "story_id": "sty.g1s1.pinecone_boss_victory",
+      "island_id": "isl.g1.acorn_forest",
+      "title": "松果大王的新朋友",
+      "trigger_type": "boss_victory",
+      "trigger_target_id": "dng.g1s1.math.u01_pinecone_boss",
+      "entry_node_id": "boss_01",
+      "nodes": [
+        {
+          "node_id": "boss_01",
+          "speaker_type": "npc",
+          "speaker_id": "npc.pinecone_king",
+          "speaker_name": "顽皮松果大王",
+          "expression": "celebrate",
+          "text": "哎呀呀，我的三道数学锁全被你用星光射线打开啦！你真厉害！",
+          "pinyin_text": "āi yā yā wǒ de sān dào shù xué suǒ quán bèi nǐ yòng xīng guāng shè xiàn dǎ kāi la nǐ zhēn lì hai",
+          "voice_script": {
+            "text": "哎呀呀，我的三道数学锁全被你用星光射线打开啦！小冒险家，我真是佩服得鼓掌！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "background": {
+            "path": "assets/images/story_boss_victory.webp",
+            "alt_text": "顽皮松果大王笑着打开宝箱撒出星星彩带",
+            "status": "planned"
+          },
+          "choices": [
+            {
+              "choice_id": "ch_share_snack",
+              "label": "请松果大王一起吃蜂蜜松果",
+              "next_node_id": "boss_02a",
+              "bond_delta": 15
+            },
+            {
+              "choice_id": "ch_next_match",
+              "label": "约定下次再来玩数学谜题",
+              "next_node_id": "boss_02b",
+              "bond_delta": 10
+            }
+          ]
+        },
+        {
+          "node_id": "boss_02a",
+          "speaker_type": "npc",
+          "speaker_id": "npc.pinecone_king",
+          "speaker_name": "顽皮松果大王",
+          "expression": "happy",
+          "text": "哇，你真大方！这盏森林星光灯笼送给你的秘密树屋！",
+          "pinyin_text": "wā nǐ zhēn dà fang zhè zhǎn sēn lín xīng guāng dēng long sòng gěi nǐ de mì mì shù wū",
+          "voice_script": {
+            "text": "哇，你不仅会算术，还这么大方！快收下这盏森林星光灯笼，挂在树屋里暖洋洋的！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "next_node_id": "boss_03"
+        },
+        {
+          "node_id": "boss_02b",
+          "speaker_type": "npc",
+          "speaker_id": "npc.pinecone_king",
+          "speaker_name": "顽皮松果大王",
+          "expression": "happy",
+          "text": "一言为定！下次我准备更有趣的谜题等你，先收下宝箱好礼吧！",
+          "pinyin_text": "yī yán wéi dìng xià cì wǒ zhǔn bèi gèng yǒu qù de mí tí děng nǐ xiān shōu xià bǎo xiāng hǎo lǐ ba",
+          "voice_script": {
+            "text": "一言为定！下次我准备更有趣的谜题等你来玩，今天这盏星光灯笼和矿石你先收好吧！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "next_node_id": "boss_03"
+        },
+        {
+          "node_id": "boss_03",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "celebrate",
+          "text": "耶！我们带着橡果木片和星辰矿石，回叮当熊铁匠铺打造新装备吧！",
+          "pinyin_text": "yē wǒ men dài zhe xiàng guǒ mù piàn hé xīng chén kuàng shí huí dīng dāng xióng tiě jiang pù dǎ zào xīn zhuāng bèi ba",
+          "voice_script": {
+            "text": "耶！我们又收获了新的故事绘本页，快带着材料去叮当熊铁匠铺打造闪亮新装备吧！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "is_ending": true,
+          "reward_ids": ["rew.room_decor.star_lantern"]
+        }
+      ],
+      "storybook_page": {
+        "page_id": "pg.g1s1.pinecone_king_friends",
+        "title": "第 2 页 · 顽皮松果大王的掌声",
+        "summary_text": "解开 10 以内加法宝箱的那天，松果大王变成了我们的森林好朋友。",
+        "voice_script": {
+          "text": "第二页，顽皮松果大王的掌声。解开十以内加法宝箱的那天，顽皮松果大王开心地鼓掌，变成了我们的森林好朋友。",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "visual": {
+          "path": "assets/images/storybook_pinecone_friends.webp",
+          "alt_text": "松果大王和小狐狸米粒一起围着星星宝箱欢笑的绘本页",
+          "status": "planned"
+        }
+      }
+    },
+    {
+      "story_id": "sty.g1s1.mili_bond_story",
+      "island_id": "isl.g1.acorn_forest",
+      "title": "树屋里的蜂蜜下午茶",
+      "trigger_type": "companion_bond",
+      "trigger_target_id": "cmp.mili_fox",
+      "entry_node_id": "bond_01",
+      "nodes": [
+        {
+          "node_id": "bond_01",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "happy",
+          "text": "今天你在树屋陪我玩了这么久，我偷偷藏了一颗发光松果想和你分享！",
+          "pinyin_text": "jīn tiān nǐ zài shù wū péi wǒ wán le zhè me jiǔ wǒ tōu tōu cáng le yī kē fā guāng sōng guǒ xiǎng hé nǐ fēn xiǎng",
+          "voice_script": {
+            "text": "今天你在秘密树屋陪我玩了这么久，我偷偷藏了一颗亮晶晶的松果，想和你一起分享！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "background": {
+            "path": "assets/images/story_treehouse_tea.webp",
+            "alt_text": "挂着暖光灯笼的温馨森林秘密树屋茶桌",
+            "status": "planned"
+          },
+          "choices": [
+            {
+              "choice_id": "ch_hang_lantern",
+              "label": "把发光松果摆在树屋窗台",
+              "next_node_id": "bond_02",
+              "bond_delta": 15
+            },
+            {
+              "choice_id": "ch_draw_book",
+              "label": "把它画进我们的冒险绘本",
+              "next_node_id": "bond_02",
+              "bond_delta": 20
+            }
+          ]
+        },
+        {
+          "node_id": "bond_02",
+          "speaker_type": "companion",
+          "speaker_id": "cmp.mili_fox",
+          "speaker_name": "小狐狸米粒",
+          "expression": "celebrate",
+          "text": "好主意！以后每天学完十五分钟，我们都来树屋聊聊天、看看星星哦！",
+          "pinyin_text": "hǎo zhǔ yi yǐ hòu měi tiān xué wán shí wǔ fēn zhōng wǒ men dōu lái shù wū liáo liáo tiān kàn kan xīng xing o",
+          "voice_script": {
+            "text": "好主意！以后每天学完十五分钟，我们都来秘密树屋聊聊天、伸伸懒腰看看星星哦！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "is_ending": true
+        }
+      ],
+      "storybook_page": {
+        "page_id": "pg.g1s1.mili_treehouse_tea",
+        "title": "第 3 页 · 树屋的温暖约定",
+        "summary_text": "在暖洋洋的秘密树屋里，米粒把发光松果送给了认真学习的我。",
+        "voice_script": {
+          "text": "第三页，树屋的温暖约定。在暖洋洋的秘密树屋里，小狐狸米粒把发光松果送给了每天认真学习的我。",
+          "locale": "zh-CN",
+          "speed": "slow",
+          "audio_status": "tts_only"
+        },
+        "visual": {
+          "path": "assets/images/storybook_treehouse_tea.webp",
+          "alt_text": "小狐狸米粒在窗台星光下递出发光松果的绘本页",
+          "status": "planned"
+        }
+      }
+    }
+  ]
+}

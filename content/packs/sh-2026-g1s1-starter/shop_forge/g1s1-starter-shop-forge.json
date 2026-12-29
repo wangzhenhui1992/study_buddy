@@ -1,0 +1,213 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "forge": {
+    "npc_name": "叮当熊铁匠",
+    "npc_visual": {
+      "path": "assets/images/npc_dingdang_bear.webp",
+      "alt_text": "系着温暖围裙、手拿木琴小锤微笑的叮当熊铁匠",
+      "status": "planned",
+      "generation_prompt": "Warm children picture book flat-vector illustration, friendly plump brown bear blacksmith Dingdang wearing cozy leather apron holding wooden star hammer, sparkles, gentle cozy workshop"
+    },
+    "greeting_voice": {
+      "text": "叮当叮当！欢迎来到星光铁匠铺！带上闯关捡到的木片和矿石，敲三下锤子，百分百帮你打造闪亮装备！",
+      "locale": "zh-CN",
+      "speed": "slow",
+      "audio_status": "tts_only"
+    },
+    "hammer_taps": 3,
+    "recipes": [
+      {
+        "recipe_id": "rec.g1s1.craft_star_calc_wand",
+        "recipe_type": "craft",
+        "name": "锻造 · 星光计算魔杖",
+        "description": "用橡果木片和星辰矿石敲出闪亮的学习魔杖，每关赠送 1 次免费 L1 方向提示！",
+        "guaranteed_success": true,
+        "stardust_cost": 30,
+        "ingredients": [
+          { "reward_id": "rew.mat.acorn_wood", "quantity": 3 },
+          { "reward_id": "rew.mat.star_ore", "quantity": 2 }
+        ],
+        "output": {
+          "reward_id": "rew.equip.star_calc_wand",
+          "quantity": 1
+        },
+        "unlock_level": 1
+      },
+      {
+        "recipe_id": "rec.g1s1.craft_leaf_cloak",
+        "recipe_type": "craft",
+        "name": "锻造 · 绿叶披风",
+        "description": "两片橡果木片配上星尘微光，编织出提供 Boss 安心护盾的绿叶披风！",
+        "guaranteed_success": true,
+        "stardust_cost": 25,
+        "ingredients": [
+          { "reward_id": "rew.mat.acorn_wood", "quantity": 2 }
+        ],
+        "output": {
+          "reward_id": "rew.equip.leaf_cloak",
+          "quantity": 1
+        },
+        "unlock_level": 1
+      },
+      {
+        "recipe_id": "rec.g1s1.craft_mili_scarf",
+        "recipe_type": "craft",
+        "name": "锻造 · 米粒绿叶围巾",
+        "description": "给宠物伙伴亲手制作暖暖的专属绿叶围巾，戴上后互动亲密度加倍温暖！",
+        "guaranteed_success": true,
+        "stardust_cost": 35,
+        "ingredients": [
+          { "reward_id": "rew.mat.acorn_wood", "quantity": 2 },
+          { "reward_id": "rew.mat.star_ore", "quantity": 1 }
+        ],
+        "output": {
+          "reward_id": "rew.equip.mili_leaf_scarf",
+          "quantity": 1
+        },
+        "unlock_level": 1
+      },
+      {
+        "recipe_id": "rec.g1s1.upgrade_star_calc_wand_lv2",
+        "recipe_type": "upgrade",
+        "name": "升星 · 星光计算魔杖 Lv.2",
+        "description": "用星光橡木与星辰矿石将星光计算魔杖 100% 升级到 2 级，星光更耀眼！",
+        "guaranteed_success": true,
+        "stardust_cost": 40,
+        "ingredients": [
+          { "reward_id": "rew.mat.starlight_oak", "quantity": 1 },
+          { "reward_id": "rew.mat.star_ore", "quantity": 2 }
+        ],
+        "output": {
+          "reward_id": "rew.equip.star_calc_wand",
+          "quantity": 1,
+          "target_level": 2
+        },
+        "unlock_level": 2
+      },
+      {
+        "recipe_id": "rec.g1s1.synth_starlight_oak",
+        "recipe_type": "synthesize",
+        "name": "合成 · 星光橡木",
+        "description": "把 3 片橡果木片和 1 颗星辰矿石融合成温润发亮的星光橡木！",
+        "guaranteed_success": true,
+        "stardust_cost": 10,
+        "ingredients": [
+          { "reward_id": "rew.mat.acorn_wood", "quantity": 3 },
+          { "reward_id": "rew.mat.star_ore", "quantity": 1 }
+        ],
+        "output": {
+          "reward_id": "rew.mat.starlight_oak",
+          "quantity": 1
+        },
+        "unlock_level": 1
+      }
+    ]
+  },
+  "shop": {
+    "npc_name": "松鼠阿栗掌柜",
+    "npc_visual": {
+      "path": "assets/images/npc_ali_squirrel.webp",
+      "alt_text": "戴着小绿帽站在树屋货架后热情招手的松鼠阿栗掌柜",
+      "status": "planned",
+      "generation_prompt": "Warm children picture book flat-vector illustration, cheerful squirrel shopkeeper Ali behind a cozy wooden treehouse stall filled with snacks, globes and star lanterns, warm cream palette"
+    },
+    "greeting_voice": {
+      "text": "欢迎光临松鼠阿栗的星光商城！这里只收认真学习攒下的星尘，明码标价，快挑你喜欢的宝贝吧！",
+      "locale": "zh-CN",
+      "speed": "slow",
+      "audio_status": "tts_only"
+    },
+    "anti_monetization_declaration": {
+      "no_real_money": true,
+      "no_gacha_or_lootbox": true,
+      "no_ads_unlock": true
+    },
+    "items": [
+      {
+        "shop_item_id": "shp.g1s1.honey_pinecone",
+        "shelf": "pet_supplies",
+        "reward_id": "rew.pet_snack.honey_pinecone",
+        "quantity": 1,
+        "currency": "stardust",
+        "price": 15
+      },
+      {
+        "shop_item_id": "shp.g1s1.berry_cookie",
+        "shelf": "pet_supplies",
+        "reward_id": "rew.pet_snack.berry_cookie",
+        "quantity": 1,
+        "currency": "stardust",
+        "price": 15
+      },
+      {
+        "shop_item_id": "shp.g1s1.star_jelly",
+        "shelf": "pet_supplies",
+        "reward_id": "rew.pet_snack.star_jelly",
+        "quantity": 1,
+        "currency": "stardust",
+        "price": 20
+      },
+      {
+        "shop_item_id": "shp.g1s1.star_headband",
+        "shelf": "equipment_cosmetics",
+        "reward_id": "rew.equip.star_headband",
+        "quantity": 1,
+        "currency": "stardust",
+        "price": 80,
+        "stock_limit_per_week": 1
+      },
+      {
+        "shop_item_id": "shp.g1s1.pinecone_pack",
+        "shelf": "equipment_cosmetics",
+        "reward_id": "rew.equip.pinecone_pack",
+        "quantity": 1,
+        "currency": "stardust",
+        "price": 90,
+        "stock_limit_per_week": 1
+      },
+      {
+        "shop_item_id": "shp.g1s1.acorn_wood_bundle",
+        "shelf": "forge_blueprints",
+        "reward_id": "rew.mat.acorn_wood",
+        "quantity": 3,
+        "currency": "stardust",
+        "price": 25,
+        "stock_limit_per_week": 3
+      },
+      {
+        "shop_item_id": "shp.g1s1.star_ore_bundle",
+        "shelf": "forge_blueprints",
+        "reward_id": "rew.mat.star_ore",
+        "quantity": 2,
+        "currency": "stardust",
+        "price": 30,
+        "stock_limit_per_week": 3
+      },
+      {
+        "shop_item_id": "shp.g1s1.acorn_desk_globe",
+        "shelf": "treehouse_decor",
+        "reward_id": "rew.room_decor.acorn_desk_globe",
+        "quantity": 1,
+        "currency": "stardust",
+        "price": 100,
+        "stock_limit_per_week": 1
+      },
+      {
+        "shop_item_id": "shp.g1s1.moss_rug",
+        "shelf": "treehouse_decor",
+        "reward_id": "rew.room_decor.moss_rug",
+        "quantity": 1,
+        "currency": "stardust",
+        "price": 120,
+        "stock_limit_per_week": 1
+      }
+    ],
+    "daily_rotation_pool": [
+      { "shop_item_id": "shp.g1s1.honey_pinecone", "discount_pct": 20 },
+      { "shop_item_id": "shp.g1s1.berry_cookie", "discount_pct": 20 },
+      { "shop_item_id": "shp.g1s1.acorn_wood_bundle", "discount_pct": 15 },
+      { "shop_item_id": "shp.g1s1.acorn_desk_globe", "discount_pct": 25 }
+    ]
+  }
+}

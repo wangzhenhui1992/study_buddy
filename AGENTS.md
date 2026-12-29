@@ -86,26 +86,29 @@ study_buddy/
 │   ├── SHANGHAI_REFERENCE_SOURCES.md# 上海小学权威参考源（cn-math-taxonomy 沪教映射、CC BY-NC 4.0 合规与转化流）
 │   ├── PEDAGOGY_AND_CURRICULUM.md   # 沪教版2026五四制课标映射、六大场景与教学法标准
 │   ├── QUESTION_AND_GAMEPLAY_SPEC.md# 11种儿童互动题型、3级提示梯、错因诊断标准
+│   ├── STORY_AND_GAME_MODE_SPEC.md  # 《星光群岛》5岛世界观、分支对话剧场、5大轻游戏外壳与互动树屋标准
+│   ├── RPG_PETS_FORGE_SHOP_SPEC.md  # 3阶段进化宠物、5大装备槽位、100%成功铁匠铺与纯星尘星光商城标准
 │   ├── VIDEO_AND_AUDIO_SPEC.md      # 微课视频分镜脚本、TTS语音与离线封装标准
-│   └── schemas/*.schema.json        # Draft 2020-12 JSON Schema 机器校验契约
+│   └── schemas/*.schema.json        # 10份 Draft 2020-12 JSON Schema 机器校验契约
 └── content/
     └── packs/
-        └── sh-2026-g1s1-starter/    # 沪教版2026一年级上册黄金样例内容包
+        └── sh-2026-g1s1-starter/    # 沪教版2026一年级上册黄金样例内容包（含剧情、铁匠铺与商城）
 ```
 
 ---
 
-## 5. 内容 / 题库 / 资料 / 视频生成速查（供三端内容生产）
+## 5. 内容 / 题库 / 资料 / 剧情 / RPG 生成速查（供三端内容生产）
 
-当用户让你生成新年级/单元的**学习资料、题库、副本或微课视频分镜**时（可激活 `study-buddy-content-author` 与 `study-buddy-pack-qa` Skills）：
+当用户让你生成新年级/单元的**学习资料、题库、副本、剧情剧场、装备/铁匠铺/商城或微课视频分镜**时（可激活 `study-buddy-content-author` 与 `study-buddy-pack-qa` Skills）：
 
-1. **先读标准与参考源**：阅读 `content-spec/README.md`、`content-spec/SHANGHAI_REFERENCE_SOURCES.md`（可参考开源知识图谱 `cn-math-taxonomy` 的沪教版五四制映射与先修链，严禁照抄原题、必须儿童游戏化重构）、各子规范及 `.agents/rules/study-buddy-content-authoring.md`。
+1. **先读标准与参考源**：阅读 `content-spec/README.md`、`content-spec/SHANGHAI_REFERENCE_SOURCES.md`（可参考开源知识图谱 `cn-math-taxonomy` 的沪教版五四制映射与先修链，严禁照抄原题、必须儿童游戏化重构）、`content-spec/STORY_AND_GAME_MODE_SPEC.md`、`content-spec/RPG_PETS_FORGE_SHOP_SPEC.md`、各子规范及 `.agents/rules/study-buddy-content-authoring.md`。
 2. **参考黄金样例**：以 `content/packs/sh-2026-g1s1-starter/` 为格式、语气与结构模板。
-3. **严格对齐 Schema**：所有 JSON 必须通过 `content-spec/schemas/*.schema.json` 校验，且所有引用 ID（`kp_id`、`material_id`、`question_id`、`video_id`、`reward_id`）必须闭环存在。
+3. **严格对齐 Schema**：所有 JSON 必须通过 `content-spec/schemas/*.schema.json`（全部 10 份 Schema）及 `node tools/content-kit/bin/content-kit.mjs validate` 校验，所有引用 ID（`kp_id`、`material_id`、`question_id`、`video_id`、`reward_id`、`island_id`、`story_id`、`recipe_id`、`shop_item_id`）必须闭环存在。
 4. **严守教学与安全底线**：
-   - 所有素材路径必须为内容包内相对路径（`assets/...`），禁止出现 `http://` 或 `https://`。
+   - 所有素材路径必须为内容包内相对路径（`assets/...`），禁止出现 `http://`、`https://` 或 `www.`。
    - 作业辅导与练习题的 3 级 `hint_ladder` 前两级严禁泄露答案。
-   - 1–2 年级题干简洁、配拼音/语音朗读脚本（`voice_script`），避免成人化长段文字。
+   - 剧情分支必须构成有向无环图（无死循环）且每条分支可达 `is_ending: true`；铁匠铺强制 `guaranteed_success: true`；星光商城强制纯星尘明码标价（零真钱、零盲盒、零广告解锁）。
+   - 1–2 年级题干与剧情台词简洁、配拼音/慢速语音朗读脚本（`voice_script`），避免成人化长段文字。
 
 ---
 

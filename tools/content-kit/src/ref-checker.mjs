@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isGameplayCompatibleWithMode } from './game-mode-compat.mjs';
 import { makeDiagnostic, readJsonFile, resolveInsideRoot } from './utils.mjs';
 
 function isPlainObject(val) {
@@ -17,6 +18,12 @@ function createEmptyIndex() {
     rewardIds: new Map(),
     companionIds: new Map(),
     questTemplateIds: new Map(),
+    islandIds: new Map(),
+    storyIds: new Map(),
+    recipeIds: new Map(),
+    shopItemIds: new Map(),
+    questionGameplayTypes: new Map(),
+    rewardDetails: new Map(),
   };
 }
 
@@ -61,6 +68,9 @@ export function buildEntityIndex(bundle) {
   for (const doc of bundle.questions || []) {
     for (const q of doc.data?.questions || []) {
       registerId(index.questionIds, q.question_id, doc.file, 'question_id', errors);
+      if (q.question_id && q.gameplay_type && !index.questionGameplayTypes.has(q.question_id)) {
+        index.questionGameplayTypes.set(q.question_id, q.gameplay_type);
+      }
     }
   }
 
@@ -79,12 +89,36 @@ export function buildEntityIndex(bundle) {
   for (const doc of bundle.gamification || []) {
     for (const r of doc.data?.rewards || []) {
       registerId(index.rewardIds, r.reward_id, doc.file, 'reward_id', errors);
+      if (r.reward_id && !index.rewardDetails.has(r.reward_id)) {
+        index.rewardDetails.set(r.reward_id, {
+          category: r.category,
+          equipment_config: r.equipment_config || null,
+        });
+      }
     }
     for (const c of doc.data?.companions || []) {
       registerId(index.companionIds, c.companion_id, doc.file, 'companion_id', errors);
     }
     for (const qt of doc.data?.quest_templates || []) {
       registerId(index.questTemplateIds, qt.template_id, doc.file, 'template_id', errors);
+    }
+  }
+
+  for (const doc of bundle.stories || []) {
+    for (const isl of doc.data?.islands || []) {
+      registerId(index.islandIds, isl.island_id, doc.file, 'island_id', errors);
+    }
+    for (const st of doc.data?.stories || []) {
+      registerId(index.storyIds, st.story_id, doc.file, 'story_id', errors);
+    }
+  }
+
+  for (const doc of bundle.shopForge || []) {
+    for (const rec of doc.data?.forge?.recipes || []) {
+      registerId(index.recipeIds, rec.recipe_id, doc.file, 'recipe_id', errors);
+    }
+    for (const item of doc.data?.shop?.items || []) {
+      registerId(index.shopItemIds, item.shop_item_id, doc.file, 'shop_item_id', errors);
     }
   }
 
@@ -154,6 +188,8 @@ export function loadDependencyIndices(dependencies = [], packsRoot) {
       dungeons: loadList(files.dungeons),
       videos: loadList(files.videos),
       gamification: loadList(files.gamification),
+      stories: loadList(files.stories),
+      shopForge: loadList(files.shop_forge),
     };
 
     const { index: depIndex } = buildEntityIndex(depBundle);
@@ -356,6 +392,10 @@ export function checkReferences(bundle, externalIndex = null) {
   const warnings = [];
 
   const hasId = (bucket, id) => index[bucket].has(id) || Boolean(externalIndex?.[bucket]?.has(id));
+  const getQuestionGameplayType = (qid) =>
+    index.questionGameplayTypes.get(qid) || externalIndex?.questionGameplayTypes?.get(qid) || null;
+  const getRewardDetail = (rid) =>
+    index.rewardDetails.get(rid) || externalIndex?.rewardDetails?.get(rid) || null;
 
   const requireRef = (bucket, id, file, ownerId, field) => {
     if (!id) return;
@@ -431,14 +471,101 @@ export function checkReferences(bundle, externalIndex = null) {
       for (const vid of dg.video_ids || []) {
         requireRef('videoIds', vid, doc.file, dg.dungeon_id, 'video_ids');
       }
+      if (dg.dungeon_type === 'boss_challenge' && dg.game_mode && dg.game_mode.kind !== 'boss_beam_battle') {
+        errors.push(
+          makeDiagnostic(
+            'BOSS_GAME_MODE_REQUIRED',
+            `Boss dungeon "${dg.dungeon_id}" must use game_mode.kind="boss_beam_battle" when game_mode is specified (got "${dg.game_mode.kind}")`,
+            {
+              file: doc.file,
+              entityId: dg.dungeon_id,
+              gameMode: dg.game_mode.kind,
+            },
+          ),
+        );
+      }
       for (const qid of dg.challenge_source?.question_ids || []) {
         requireRef('questionIds', qid, doc.file, dg.dungeon_id, 'challenge_source.question_ids');
+        if (dg.game_mode?.kind) {
+          const gt = getQuestionGameplayType(qid);
+          if (gt && !isGameplayCompatibleWithMode(dg.game_mode.kind, gt)) {
+            errors.push(
+              makeDiagnostic(
+                'GAME_MODE_INCOMPATIBLE_QUESTION',
+                `Dungeon "${dg.dungeon_id}" game_mode "${dg.game_mode.kind}" is incompatible with question "${qid}" gameplay_type "${gt}"`,
+                {
+                  file: doc.file,
+                  entityId: dg.dungeon_id,
+                  gameMode: dg.game_mode.kind,
+                  questionId: qid,
+                  gameplayType: gt,
+                },
+              ),
+            );
+          }
+        }
+      }
+      if (dg.map_node?.island_id) {
+        requireRef('islandIds', dg.map_node.island_id, doc.file, dg.dungeon_id, 'map_node.island_id');
+      }
+      for (const cid of dg.map_node?.connected_dungeon_ids || []) {
+        requireRef('dungeonIds', cid, doc.file, dg.dungeon_id, 'map_node.connected_dungeon_ids');
+      }
+      if (dg.story_triggers?.before_story_id) {
+        requireRef(
+          'storyIds',
+          dg.story_triggers.before_story_id,
+          doc.file,
+          dg.dungeon_id,
+          'story_triggers.before_story_id',
+        );
+      }
+      if (dg.story_triggers?.victory_story_id) {
+        requireRef(
+          'storyIds',
+          dg.story_triggers.victory_story_id,
+          doc.file,
+          dg.dungeon_id,
+          'story_triggers.victory_story_id',
+        );
       }
       for (const rid of dg.rewards?.guaranteed_drops || []) {
         requireRef('rewardIds', rid, doc.file, dg.dungeon_id, 'rewards.guaranteed_drops');
       }
       for (const rid of dg.rewards?.three_star_bonus_drops || []) {
         requireRef('rewardIds', rid, doc.file, dg.dungeon_id, 'rewards.three_star_bonus_drops');
+      }
+      for (const drop of dg.rewards?.material_drops || []) {
+        requireRef('rewardIds', drop.reward_id, doc.file, dg.dungeon_id, 'rewards.material_drops');
+        const detail = getRewardDetail(drop.reward_id);
+        if (detail && detail.category !== 'craft_material') {
+          errors.push(
+            makeDiagnostic(
+              'INVALID_MATERIAL_DROP',
+              `Dungeon "${dg.dungeon_id}" material_drops item "${drop.reward_id}" has category "${detail.category}", expected "craft_material"`,
+              {
+                file: doc.file,
+                entityId: dg.dungeon_id,
+                field: 'rewards.material_drops',
+                targetId: drop.reward_id,
+              },
+            ),
+          );
+        }
+        if (typeof drop.min_qty === 'number' && typeof drop.max_qty === 'number' && drop.min_qty > drop.max_qty) {
+          errors.push(
+            makeDiagnostic(
+              'INVALID_QUANTITY_RANGE',
+              `Dungeon "${dg.dungeon_id}" material_drops "${drop.reward_id}" has min_qty (${drop.min_qty}) > max_qty (${drop.max_qty})`,
+              {
+                file: doc.file,
+                entityId: dg.dungeon_id,
+                field: 'rewards.material_drops',
+                targetId: drop.reward_id,
+              },
+            ),
+          );
+        }
       }
     }
   }
@@ -472,6 +599,129 @@ export function checkReferences(bundle, externalIndex = null) {
     }
   }
 
+  // 7. Stories cross-file references
+  for (const doc of bundle.stories || []) {
+    for (const st of doc.data?.stories || []) {
+      requireRef('islandIds', st.island_id, doc.file, st.story_id, 'island_id');
+      if (st.trigger_target_id) {
+        const tt = st.trigger_type;
+        if (tt === 'unit_intro') {
+          requireRef('unitIds', st.trigger_target_id, doc.file, st.story_id, 'trigger_target_id');
+        } else if (
+          tt === 'onboarding_intro' ||
+          tt === 'dungeon_pre' ||
+          tt === 'dungeon_victory' ||
+          tt === 'boss_victory'
+        ) {
+          requireRef('dungeonIds', st.trigger_target_id, doc.file, st.story_id, 'trigger_target_id');
+        } else if (tt === 'companion_bond') {
+          requireRef('companionIds', st.trigger_target_id, doc.file, st.story_id, 'trigger_target_id');
+        } else if (tt === 'mistake_cleared') {
+          if (st.trigger_target_id.startsWith('dng.')) {
+            requireRef('dungeonIds', st.trigger_target_id, doc.file, st.story_id, 'trigger_target_id');
+          } else if (st.trigger_target_id.startsWith('sh54.')) {
+            requireRef('unitIds', st.trigger_target_id, doc.file, st.story_id, 'trigger_target_id');
+          } else if (!hasId('dungeonIds', st.trigger_target_id) && !hasId('unitIds', st.trigger_target_id)) {
+            errors.push(
+              makeDiagnostic(
+                'DANGLING_REFERENCE',
+                `Dangling reference "${st.trigger_target_id}" in ${st.story_id} (trigger_target_id)`,
+                { file: doc.file, entityId: st.story_id, field: 'trigger_target_id', targetId: st.trigger_target_id },
+              ),
+            );
+          }
+        }
+      }
+      for (const node of st.nodes || []) {
+        if (node.speaker_type === 'companion' && node.speaker_id) {
+          requireRef('companionIds', node.speaker_id, doc.file, st.story_id, `nodes[${node.node_id}].speaker_id`);
+        }
+        for (const rid of node.reward_ids || []) {
+          requireRef('rewardIds', rid, doc.file, st.story_id, `nodes[${node.node_id}].reward_ids`);
+        }
+      }
+    }
+  }
+
+  // 8. Shop & Forge cross-file references + upgrade target checks
+  for (const doc of bundle.shopForge || []) {
+    for (const rec of doc.data?.forge?.recipes || []) {
+      for (const ing of rec.ingredients || []) {
+        requireRef('rewardIds', ing.reward_id, doc.file, rec.recipe_id, 'ingredients.reward_id');
+      }
+      if (rec.output?.reward_id) {
+        requireRef('rewardIds', rec.output.reward_id, doc.file, rec.recipe_id, 'output.reward_id');
+      }
+      if (rec.recipe_type === 'upgrade') {
+        const targetId = rec.output?.reward_id;
+        const detail = targetId ? getRewardDetail(targetId) : null;
+        if (detail && detail.category !== 'equipment') {
+          errors.push(
+            makeDiagnostic(
+              'INVALID_UPGRADE_TARGET',
+              `Upgrade recipe "${rec.recipe_id}" targets "${targetId}" (category="${detail.category}"), expected category="equipment"`,
+              {
+                file: doc.file,
+                entityId: rec.recipe_id,
+                targetId,
+                actualCategory: detail.category,
+              },
+            ),
+          );
+        }
+        const targetLevel = rec.output?.target_level;
+        if (typeof targetLevel !== 'number' || !Number.isInteger(targetLevel) || targetLevel < 2) {
+          errors.push(
+            makeDiagnostic(
+              'INVALID_UPGRADE_LEVEL',
+              `Upgrade recipe "${rec.recipe_id}" requires integer output.target_level >= 2`,
+              { file: doc.file, entityId: rec.recipe_id, targetId },
+            ),
+          );
+        } else if (
+          detail?.equipment_config?.max_upgrade_level != null &&
+          targetLevel > detail.equipment_config.max_upgrade_level
+        ) {
+          errors.push(
+            makeDiagnostic(
+              'UPGRADE_LEVEL_EXCEEDS_MAX',
+              `Upgrade recipe "${rec.recipe_id}" target_level=${targetLevel} exceeds "${targetId}" max_upgrade_level=${detail.equipment_config.max_upgrade_level}`,
+              {
+                file: doc.file,
+                entityId: rec.recipe_id,
+                targetId,
+                targetLevel,
+                maxUpgradeLevel: detail.equipment_config.max_upgrade_level,
+              },
+            ),
+          );
+        }
+      }
+    }
+
+    const localShopItemIds = new Set();
+    for (const item of doc.data?.shop?.items || []) {
+      if (item.shop_item_id) localShopItemIds.add(item.shop_item_id);
+      requireRef('rewardIds', item.reward_id, doc.file, item.shop_item_id, 'reward_id');
+    }
+    for (const rot of doc.data?.shop?.daily_rotation_pool || []) {
+      if (rot?.shop_item_id && !localShopItemIds.has(rot.shop_item_id)) {
+        errors.push(
+          makeDiagnostic(
+            'DANGLING_REFERENCE',
+            `Dangling reference "${rot.shop_item_id}" in shop.daily_rotation_pool (not defined in shop.items)`,
+            {
+              file: doc.file,
+              entityId: 'shop.daily_rotation_pool',
+              field: 'shop.daily_rotation_pool.shop_item_id',
+              targetId: rot.shop_item_id,
+            },
+          ),
+        );
+      }
+    }
+  }
+
   const stats = Object.freeze({
     units: index.unitIds.size,
     kps: index.kpIds.size,
@@ -479,6 +729,10 @@ export function checkReferences(bundle, externalIndex = null) {
     questions: index.questionIds.size,
     dungeons: index.dungeonIds.size,
     videos: index.videoIds.size,
+    islands: index.islandIds.size,
+    stories: index.storyIds.size,
+    forgeRecipes: index.recipeIds.size,
+    shopItems: index.shopItemIds.size,
     rewards: index.rewardIds.size,
     companions: index.companionIds.size,
     questTemplates: index.questTemplateIds.size,

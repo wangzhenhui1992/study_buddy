@@ -136,6 +136,20 @@
             "type": "string",
             "pattern": "^gamification/[a-zA-Z0-9._/-]+\\.json$"
           }
+        },
+        "stories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^stories/[a-zA-Z0-9._/-]+\\.json$"
+          }
+        },
+        "shop_forge": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^shop_forge/[a-zA-Z0-9._/-]+\\.json$"
+          }
         }
       }
     },

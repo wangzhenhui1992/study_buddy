@@ -17,7 +17,7 @@ test('packages starter pack into deterministic .sbp and verifies cleanly while c
     assert.equal(pkg.ok, true, JSON.stringify(pkg.errors));
     assert.equal(fs.existsSync(outFile), true);
     assert.equal(pkg.pack_id, 'sh-2026-g1s1-starter');
-    assert.equal(pkg.fileCount, 7);
+    assert.equal(pkg.fileCount, 9);
 
     // Check checksums file keys are sorted lexicographically
     const keys = Object.keys(pkg.checksums.files);

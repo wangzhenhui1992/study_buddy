@@ -15,6 +15,8 @@ function loadStarterBundle() {
     dungeons: [load('dungeons/g1s1-starter-dungeons.json')],
     videos: [load('videos/g1s1-math-u1-add10-video.json')],
     gamification: [load('gamification/starter-catalog.json')],
+    stories: [load('stories/g1s1-starter-stories.json')],
+    shopForge: [load('shop_forge/g1s1-starter-shop-forge.json')],
   };
 }
 
@@ -27,8 +29,12 @@ test('passes golden starter pack with zero dangling refs and accurate entity sta
   assert.equal(res.stats.questions, 8);
   assert.equal(res.stats.dungeons, 4);
   assert.equal(res.stats.videos, 1);
-  assert.equal(res.stats.rewards, 8);
-  assert.equal(res.stats.companions, 2);
+  assert.equal(res.stats.islands, 1);
+  assert.equal(res.stats.stories, 4);
+  assert.equal(res.stats.forgeRecipes, 5);
+  assert.equal(res.stats.shopItems, 9);
+  assert.equal(res.stats.rewards, 19);
+  assert.equal(res.stats.companions, 3);
 });
 
 test('detects dangling kp_id, question_id, and reward_id references', () => {
