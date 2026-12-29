@@ -1,0 +1,21 @@
+{
+  "name": "@study-buddy/content-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline Draft 2020-12 JSON Schema validator, child-safety & pedagogy auditor, and .sbp packager for Study Buddy content packs.",
+  "type": "module",
+  "bin": {
+    "content-kit": "./bin/content-kit.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "validate:starter": "node bin/content-kit.mjs validate ../../content/packs/sh-2026-g1s1-starter"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "fflate": "^0.8.2"
+  }
+}

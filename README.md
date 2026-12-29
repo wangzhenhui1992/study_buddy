@@ -7,8 +7,8 @@
 
 ## 当前状态
 
-- **架构与规范基线已就绪**：已完成总体框架与技术选型确认（Flutter + Drift SQLite + Riverpod + Node.js `content-kit`）、Claude Code / Antigravity / Codex 三端统一 Harness，以及完整的内容/题库/副本/视频标准与黄金样例包。
-- **当前 OpenSpec 变更**：[m0-content-kit-validator](openspec/changes/m0-content-kit-validator/proposal.md) 已完成规划（`proposal` / `specs` / `design` / `tasks`），待审阅确认后进入 `apply` 实施。
+- **已完成**：总体框架与技术选型基线、三端统一 Harness（Claude Code / Antigravity / Codex）、内容生产标准与黄金样例包，以及 **M0 `tools/content-kit` 离线校验与 `.sbp` 打包工具链**（已合入 `openspec/specs/` 并归档）。
+- **当前 OpenSpec 变更**：[story-and-game-spec](openspec/changes/story-and-game-spec/proposal.md)（补齐《星光群岛》剧情对话树与 5 种轻游戏外壳标准及样例，随后进入 M1 Flutter 可玩游戏原型）。
 
 ---
 

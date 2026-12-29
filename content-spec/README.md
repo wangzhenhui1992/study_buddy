@@ -81,3 +81,16 @@ content/packs/<pack_id>/
 4. **安全红线扫描**：包内任意文本字段不含 `http://`、`https://`、`www.`，无广告/诱导付费/负面羞辱措辞；所有媒体路径均为 `assets/...` 且无 `..`。
 5. **教学防剧透检查**：每道题 `hint_ladder` 中 `level 1`、`level 2` 的 `reveals_final_answer` 必须为 `false`，且正文不直接暴露最终正确选项或得数。
 6. **学科事实抽检**：数学答案经独立算式验算，语文拼音与汉字准确，英语拼写语法自然地道，难度与年级匹配不超纲。
+
+### 官方机器校验与打包命令（`tools/content-kit`）
+
+```bash
+# 全量校验内容包（支持 --json 输出机器可读报告）
+node tools/content-kit/bin/content-kit.mjs validate content/packs/<pack_id>
+
+# 打包为带 SHA-256 清单的确定性离线 .sbp 归档
+node tools/content-kit/bin/content-kit.mjs package content/packs/<pack_id> --out /tmp/<pack_id>.sbp
+
+# 离线验真 .sbp 归档（防 Zip-Slip + SHA-256 核验 + 全量内容校验）
+node tools/content-kit/bin/content-kit.mjs verify-sbp /tmp/<pack_id>.sbp
+```

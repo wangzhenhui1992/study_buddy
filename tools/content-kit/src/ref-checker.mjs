@@ -1,0 +1,488 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { makeDiagnostic, readJsonFile, resolveInsideRoot } from './utils.mjs';
+
+function isPlainObject(val) {
+  return val !== null && typeof val === 'object' && !Array.isArray(val);
+}
+
+function createEmptyIndex() {
+  return {
+    unitIds: new Map(),
+    kpIds: new Map(),
+    materialIds: new Map(),
+    questionIds: new Map(),
+    dungeonIds: new Map(),
+    videoIds: new Map(),
+    rewardIds: new Map(),
+    companionIds: new Map(),
+    questTemplateIds: new Map(),
+  };
+}
+
+function registerId(map, id, file, entityType, errors) {
+  if (!id) return;
+  if (map.has(id)) {
+    errors.push(
+      makeDiagnostic(
+        'DUPLICATE_ENTITY_ID',
+        `Duplicate ${entityType} "${id}" (already defined in ${map.get(id)})`,
+        { file, entityType, entityId: id },
+      ),
+    );
+    return;
+  }
+  map.set(id, file);
+}
+
+/**
+ * Extract all entity IDs from a parsed pack bundle into a fresh index.
+ */
+export function buildEntityIndex(bundle) {
+  const index = createEmptyIndex();
+  const errors = [];
+
+  if (bundle.curriculum?.data?.units) {
+    const file = bundle.curriculum.file;
+    for (const unit of bundle.curriculum.data.units) {
+      registerId(index.unitIds, unit.unit_id, file, 'unit_id', errors);
+      for (const kp of unit.knowledge_points || []) {
+        registerId(index.kpIds, kp.kp_id, file, 'kp_id', errors);
+      }
+    }
+  }
+
+  for (const doc of bundle.materials || []) {
+    for (const m of doc.data?.materials || []) {
+      registerId(index.materialIds, m.material_id, doc.file, 'material_id', errors);
+    }
+  }
+
+  for (const doc of bundle.questions || []) {
+    for (const q of doc.data?.questions || []) {
+      registerId(index.questionIds, q.question_id, doc.file, 'question_id', errors);
+    }
+  }
+
+  for (const doc of bundle.dungeons || []) {
+    for (const dg of doc.data?.dungeons || []) {
+      registerId(index.dungeonIds, dg.dungeon_id, doc.file, 'dungeon_id', errors);
+    }
+  }
+
+  for (const doc of bundle.videos || []) {
+    for (const v of doc.data?.videos || []) {
+      registerId(index.videoIds, v.video_id, doc.file, 'video_id', errors);
+    }
+  }
+
+  for (const doc of bundle.gamification || []) {
+    for (const r of doc.data?.rewards || []) {
+      registerId(index.rewardIds, r.reward_id, doc.file, 'reward_id', errors);
+    }
+    for (const c of doc.data?.companions || []) {
+      registerId(index.companionIds, c.companion_id, doc.file, 'companion_id', errors);
+    }
+    for (const qt of doc.data?.quest_templates || []) {
+      registerId(index.questTemplateIds, qt.template_id, doc.file, 'template_id', errors);
+    }
+  }
+
+  return { index, errors };
+}
+
+/**
+ * Load read-only entity IDs from declared `dependencies` packs under `packsRoot`.
+ */
+export function loadDependencyIndices(dependencies = [], packsRoot) {
+  const combined = createEmptyIndex();
+  const errors = [];
+  if (!Array.isArray(dependencies) || dependencies.length === 0) {
+    return { index: combined, errors };
+  }
+
+  for (const depPackId of dependencies) {
+    const depDir = path.join(packsRoot, depPackId);
+    const manifestPath = path.join(depDir, 'pack.manifest.json');
+    if (!fs.existsSync(manifestPath)) {
+      errors.push(
+        makeDiagnostic(
+          'MISSING_DEPENDENCY_PACK',
+          `Declared dependency pack "${depPackId}" not found under ${packsRoot}`,
+          { file: 'pack.manifest.json', entityId: depPackId },
+        ),
+      );
+      continue;
+    }
+
+    const mRead = readJsonFile(manifestPath);
+    if (!mRead.ok) {
+      errors.push(
+        makeDiagnostic(
+          'INVALID_DEPENDENCY_PACK',
+          `Failed to read dependency pack "${depPackId}": ${mRead.error}`,
+          { file: 'pack.manifest.json', entityId: depPackId },
+        ),
+      );
+      continue;
+    }
+
+    const files = mRead.data?.files || {};
+    const loadList = (list) =>
+      (Array.isArray(list) ? list : [])
+        .map((rel) => {
+          const r = resolveInsideRoot(depDir, rel);
+          if (!r.ok || !fs.existsSync(r.absPath)) return null;
+          const j = readJsonFile(r.absPath);
+          return j.ok ? { file: `${depPackId}/${rel}`, data: j.data } : null;
+        })
+        .filter(Boolean);
+
+    let curriculum = null;
+    if (files.curriculum) {
+      const r = resolveInsideRoot(depDir, files.curriculum);
+      if (r.ok && fs.existsSync(r.absPath)) {
+        const j = readJsonFile(r.absPath);
+        if (j.ok) curriculum = { file: `${depPackId}/${files.curriculum}`, data: j.data };
+      }
+    }
+
+    const depBundle = {
+      curriculum,
+      materials: loadList(files.materials),
+      questions: loadList(files.questions),
+      dungeons: loadList(files.dungeons),
+      videos: loadList(files.videos),
+      gamification: loadList(files.gamification),
+    };
+
+    const { index: depIndex } = buildEntityIndex(depBundle);
+    for (const key of Object.keys(combined)) {
+      for (const [id, file] of depIndex[key].entries()) {
+        if (!combined[key].has(id)) combined[key].set(id, file);
+      }
+    }
+  }
+
+  return { index: combined, errors };
+}
+
+function validateQuestionAnswer(q, file, errors, warnings) {
+  const qid = q.question_id;
+  const gt = q.gameplay_type;
+  const inter = q.interaction || {};
+  const ans = q.answer?.value;
+
+  const fail = (message) => {
+    errors.push(
+      makeDiagnostic('ANSWER_MISMATCH', `Question "${qid}" (${gt}): ${message}`, {
+        file,
+        entityId: qid,
+        gameplayType: gt,
+      }),
+    );
+  };
+
+  if (gt === 'single_choice_visual' || gt === 'true_false_visual' || gt === 'audio_listen_pick') {
+    const optIds = new Set((inter.options || []).map((o) => o.id));
+    if (typeof ans !== 'string' || !optIds.has(ans)) {
+      fail(`answer.value "${String(ans)}" is not in interaction.options [${[...optIds].join(', ')}]`);
+    }
+    if (gt === 'true_false_visual' && (!optIds.has('T') || !optIds.has('F'))) {
+      warnings.push(
+        makeDiagnostic(
+          'TRUE_FALSE_CONVENTION',
+          `Question "${qid}": true_false_visual options should use ids "T" and "F"`,
+          { file, entityId: qid },
+        ),
+      );
+    }
+    if (gt === 'audio_listen_pick' && !q.prompt?.listen_audio) {
+      fail('audio_listen_pick requires prompt.listen_audio');
+    }
+    return;
+  }
+
+  if (gt === 'multi_choice_visual') {
+    const optIds = new Set((inter.options || []).map((o) => o.id));
+    if (!Array.isArray(ans) || ans.length === 0) {
+      fail('answer.value must be a non-empty array of option ids');
+      return;
+    }
+    if (new Set(ans).size !== ans.length) {
+      fail('answer.value contains duplicate option ids');
+    }
+    for (const id of ans) {
+      if (typeof id !== 'string' || !optIds.has(id)) {
+        fail(`answer.value item "${String(id)}" is not in interaction.options`);
+      }
+    }
+    return;
+  }
+
+  if (gt === 'matching_pairs') {
+    const expected = {};
+    const leftSeen = new Set();
+    const rightSeen = new Set();
+    for (const p of inter.pairs || []) {
+      if (leftSeen.has(p.left_id) || rightSeen.has(p.right_id)) {
+        fail(`duplicate pair endpoint (${p.left_id} / ${p.right_id})`);
+      }
+      leftSeen.add(p.left_id);
+      rightSeen.add(p.right_id);
+      expected[p.left_id] = p.right_id;
+    }
+    if (!isPlainObject(ans)) {
+      fail('answer.value must be an object mapping left_id -> right_id');
+      return;
+    }
+    const keys = Object.keys(ans);
+    if (keys.length !== Object.keys(expected).length) {
+      fail(`answer.value has ${keys.length} pairs, expected ${Object.keys(expected).length}`);
+      return;
+    }
+    for (const [l, r] of Object.entries(expected)) {
+      if (ans[l] !== r) {
+        fail(`pair mapping mismatch for "${l}": expected "${r}", got "${String(ans[l])}"`);
+      }
+    }
+    return;
+  }
+
+  if (gt === 'sorting_buckets') {
+    const bucketIds = new Set((inter.buckets || []).map((b) => b.bucket_id));
+    const expected = {};
+    for (const it of inter.bucket_items || []) {
+      if (!bucketIds.has(it.target_bucket_id)) {
+        fail(`bucket_item "${it.item_id}" references unknown bucket_id "${it.target_bucket_id}"`);
+      }
+      expected[it.item_id] = it.target_bucket_id;
+    }
+    if (!isPlainObject(ans)) {
+      fail('answer.value must be an object mapping item_id -> bucket_id');
+      return;
+    }
+    if (Object.keys(ans).length !== Object.keys(expected).length) {
+      fail(`answer.value has ${Object.keys(ans).length} entries, expected ${Object.keys(expected).length}`);
+      return;
+    }
+    for (const [itemId, bucketId] of Object.entries(expected)) {
+      if (ans[itemId] !== bucketId) {
+        fail(`bucket mapping mismatch for "${itemId}": expected "${bucketId}", got "${String(ans[itemId])}"`);
+      }
+    }
+    return;
+  }
+
+  if (gt === 'ordering_sequence') {
+    const seqIds = (inter.sequence_items || []).map((s) => s.item_id);
+    const seqSet = new Set(seqIds);
+    if (!Array.isArray(ans) || ans.length !== seqIds.length) {
+      fail(`answer.value must be an ordered array of ${seqIds.length} item_ids`);
+      return;
+    }
+    if (new Set(ans).size !== ans.length || ans.some((id) => !seqSet.has(id))) {
+      fail('answer.value must be an exact permutation of interaction.sequence_items[].item_id');
+    }
+    return;
+  }
+
+  if (gt === 'fill_blank_tiles') {
+    const tileIds = new Set((inter.tile_bank || []).map((t) => t.id));
+    if (!Array.isArray(ans) || ans.length === 0) {
+      fail('answer.value must be a non-empty array of tile ids');
+      return;
+    }
+    for (const tid of ans) {
+      if (typeof tid !== 'string' || !tileIds.has(tid)) {
+        fail(`tile id "${String(tid)}" is not in interaction.tile_bank`);
+      }
+    }
+    const blanks = (String(inter.template_text || '').match(/___/g) || []).length;
+    if (blanks > 0 && ans.length !== blanks) {
+      fail(`template_text contains ${blanks} blanks ("___"), but answer.value has ${ans.length} entries`);
+    }
+    return;
+  }
+
+  if (gt === 'speak_repeat') {
+    const target = inter.target_utterance?.text;
+    if (typeof ans !== 'string' || ans.trim().length === 0) {
+      fail('answer.value must be a non-empty string for speak_repeat');
+    } else if (target && ans.trim() !== target.trim()) {
+      fail(`answer.value "${ans}" does not match target_utterance.text "${target}"`);
+    }
+    return;
+  }
+
+  if (gt === 'step_by_step_guided') {
+    const steps = inter.steps || [];
+    const expected = [];
+    for (const step of steps) {
+      const optIds = new Set((step.options || []).map((o) => o.id));
+      if (!optIds.has(step.correct_option_id)) {
+        fail(`step "${step.step_id}" correct_option_id "${step.correct_option_id}" not in step.options`);
+      }
+      expected.push(step.correct_option_id);
+    }
+    if (!Array.isArray(ans) || ans.length !== expected.length || ans.some((v, i) => v !== expected[i])) {
+      fail(`answer.value ${JSON.stringify(ans)} does not match steps' correct_option_ids ${JSON.stringify(expected)}`);
+    }
+    return;
+  }
+
+  if (gt === 'spot_and_tap') {
+    const hotspotIds = new Set((inter.hotspots || []).map((h) => h.hotspot_id));
+    if (!Array.isArray(ans) || ans.length === 0) {
+      fail('answer.value must be a non-empty array of hotspot_ids');
+      return;
+    }
+    if (new Set(ans).size !== ans.length) {
+      fail('answer.value contains duplicate hotspot_ids');
+    }
+    for (const hid of ans) {
+      if (typeof hid !== 'string' || !hotspotIds.has(hid)) {
+        fail(`hotspot_id "${String(hid)}" not found in interaction.hotspots`);
+      }
+    }
+  }
+}
+
+/**
+ * Verify all cross-file references and 11 gameplay template answer invariants.
+ */
+export function checkReferences(bundle, externalIndex = null) {
+  const { index, errors } = buildEntityIndex(bundle);
+  const warnings = [];
+
+  const hasId = (bucket, id) => index[bucket].has(id) || Boolean(externalIndex?.[bucket]?.has(id));
+
+  const requireRef = (bucket, id, file, ownerId, field) => {
+    if (!id) return;
+    if (!hasId(bucket, id)) {
+      errors.push(
+        makeDiagnostic(
+          'DANGLING_REFERENCE',
+          `Dangling reference "${id}" in ${ownerId} (${field})`,
+          { file, entityId: ownerId, field, targetId: id },
+        ),
+      );
+    }
+  };
+
+  // 1. Curriculum prerequisites & soft_prerequisites
+  if (bundle.curriculum?.data?.units) {
+    const file = bundle.curriculum.file;
+    for (const unit of bundle.curriculum.data.units) {
+      for (const kp of unit.knowledge_points || []) {
+        for (const pre of kp.prerequisites || []) {
+          requireRef('kpIds', pre, file, kp.kp_id, 'prerequisites');
+        }
+        for (const soft of kp.soft_prerequisites || []) {
+          requireRef('kpIds', soft, file, kp.kp_id, 'soft_prerequisites');
+        }
+      }
+    }
+  }
+
+  // 2. Materials
+  for (const doc of bundle.materials || []) {
+    for (const m of doc.data?.materials || []) {
+      for (const k of m.kp_ids || []) requireRef('kpIds', k, doc.file, m.material_id, 'kp_ids');
+      for (const qid of m.quick_check_question_ids || []) {
+        requireRef('questionIds', qid, doc.file, m.material_id, 'quick_check_question_ids');
+      }
+      if (m.related_video_id) {
+        requireRef('videoIds', m.related_video_id, doc.file, m.material_id, 'related_video_id');
+      }
+    }
+  }
+
+  // 3. Questions + 11 gameplay template answer checks
+  for (const doc of bundle.questions || []) {
+    for (const q of doc.data?.questions || []) {
+      for (const k of q.kp_ids || []) requireRef('kpIds', k, doc.file, q.question_id, 'kp_ids');
+      for (const ed of q.error_diagnosis || []) {
+        if (ed.recommended_material_id) {
+          requireRef(
+            'materialIds',
+            ed.recommended_material_id,
+            doc.file,
+            q.question_id,
+            'error_diagnosis.recommended_material_id',
+          );
+        }
+      }
+      validateQuestionAnswer(q, doc.file, errors, warnings);
+    }
+  }
+
+  // 4. Dungeons
+  for (const doc of bundle.dungeons || []) {
+    for (const dg of doc.data?.dungeons || []) {
+      if (dg.unit_id) requireRef('unitIds', dg.unit_id, doc.file, dg.dungeon_id, 'unit_id');
+      for (const k of dg.kp_ids || []) requireRef('kpIds', k, doc.file, dg.dungeon_id, 'kp_ids');
+      for (const reqD of dg.unlock_rule?.required_dungeon_ids || []) {
+        requireRef('dungeonIds', reqD, doc.file, dg.dungeon_id, 'unlock_rule.required_dungeon_ids');
+      }
+      for (const mid of dg.preview_material_ids || []) {
+        requireRef('materialIds', mid, doc.file, dg.dungeon_id, 'preview_material_ids');
+      }
+      for (const vid of dg.video_ids || []) {
+        requireRef('videoIds', vid, doc.file, dg.dungeon_id, 'video_ids');
+      }
+      for (const qid of dg.challenge_source?.question_ids || []) {
+        requireRef('questionIds', qid, doc.file, dg.dungeon_id, 'challenge_source.question_ids');
+      }
+      for (const rid of dg.rewards?.guaranteed_drops || []) {
+        requireRef('rewardIds', rid, doc.file, dg.dungeon_id, 'rewards.guaranteed_drops');
+      }
+      for (const rid of dg.rewards?.three_star_bonus_drops || []) {
+        requireRef('rewardIds', rid, doc.file, dg.dungeon_id, 'rewards.three_star_bonus_drops');
+      }
+    }
+  }
+
+  // 5. Videos
+  for (const doc of bundle.videos || []) {
+    for (const v of doc.data?.videos || []) {
+      for (const k of v.kp_ids || []) requireRef('kpIds', k, doc.file, v.video_id, 'kp_ids');
+      if (v.style_guide?.host_companion_id) {
+        requireRef('companionIds', v.style_guide.host_companion_id, doc.file, v.video_id, 'style_guide.host_companion_id');
+      }
+      for (const sc of v.scenes || []) {
+        if (sc.pause_question_id) {
+          requireRef('questionIds', sc.pause_question_id, doc.file, v.video_id, `scenes[${sc.scene_id}].pause_question_id`);
+        }
+      }
+    }
+  }
+
+  // 6. Gamification catalog internal refs
+  for (const doc of bundle.gamification || []) {
+    for (const c of doc.data?.companions || []) {
+      for (const snack of c.favorite_snacks || []) {
+        requireRef('rewardIds', snack, doc.file, c.companion_id, 'favorite_snacks');
+      }
+    }
+    for (const qt of doc.data?.quest_templates || []) {
+      if (qt.bonus_reward_id) {
+        requireRef('rewardIds', qt.bonus_reward_id, doc.file, qt.template_id, 'bonus_reward_id');
+      }
+    }
+  }
+
+  const stats = Object.freeze({
+    units: index.unitIds.size,
+    kps: index.kpIds.size,
+    materials: index.materialIds.size,
+    questions: index.questionIds.size,
+    dungeons: index.dungeonIds.size,
+    videos: index.videoIds.size,
+    rewards: index.rewardIds.size,
+    companions: index.companionIds.size,
+    questTemplates: index.questTemplateIds.size,
+  });
+
+  return Object.freeze({ stats, errors, warnings });
+}
