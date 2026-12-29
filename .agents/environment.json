@@ -1,3 +1,3 @@
 {
-  "install": "npx -y ecc-universal@2.2.3 install --profile minimal --target antigravity > /tmp/ecc-install.log 2>&1 || (tail -40 /tmp/ecc-install.log; exit 1)"
+  "install": "bash .agents/setup.sh"
 }
