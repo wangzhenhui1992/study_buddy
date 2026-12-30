@@ -91,6 +91,38 @@ class DriftGameStorageBundle implements GameStorageBundle {
   }
 
   @override
+  Future<void> completePreviewTransaction(
+    PreviewCompletionWriteRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      await _profiles.saveProfile(request.updatedProfile);
+
+      if (request.updatedCompanion != null) {
+        await _companionInventory.upsertCompanion(request.updatedCompanion!);
+      }
+
+      for (final kp in request.kpMasteryUpdates) {
+        await _dungeons.upsertKpMastery(kp);
+      }
+
+      await _sessions.insertSessionLog(request.sessionLog);
+
+      for (final mistake in request.mistakeUpdates) {
+        if (mistake.id != null) {
+          await _dungeons.updateMistake(mistake);
+        } else {
+          await _dungeons.upsertMistakeOnWrong(mistake);
+        }
+      }
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
   Future<void> runSettlementTransaction(
     DungeonSettlementWriteRequest request, {
     Future<void> Function()? beforeCommitHook,
@@ -154,8 +186,21 @@ class DriftGameStorageBundle implements GameStorageBundle {
 
       await _sessions.insertSessionLog(request.sessionLog);
 
+      final handledQuestionIds = <String>{};
+      for (final update in request.mistakeUpdates) {
+        handledQuestionIds.add(update.questionId);
+        if (update.id != null) {
+          await _dungeons.updateMistake(update);
+        } else {
+          await _dungeons.upsertMistakeOnWrong(update);
+        }
+      }
+
       for (final mistake in request.mistakes) {
-        await _dungeons.insertMistake(mistake);
+        if (handledQuestionIds.contains(mistake.questionId)) {
+          continue;
+        }
+        await _dungeons.upsertMistakeOnWrong(mistake);
       }
 
       if (beforeCommitHook != null) {
@@ -590,7 +635,45 @@ class DriftDungeonProgressRepository implements DungeonProgressRepository {
   @override
   Future<List<MistakeRecord>> listMistakes(String profileId) async {
     final rows = await (_db.select(_db.mistakeRecordsTable)
-          ..where((t) => t.profileId.equals(profileId)))
+          ..where((t) => t.profileId.equals(profileId))
+          ..orderBy(<OrderingTerm Function($MistakeRecordsTableTable)>[
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+    return List<MistakeRecord>.unmodifiable(rows.map(_mapMistake));
+  }
+
+  @override
+  Future<List<MistakeRecord>> listActiveMistakes(String profileId) async {
+    final rows = await (_db.select(_db.mistakeRecordsTable)
+          ..where((t) => t.profileId.equals(profileId) & t.resolvedAt.isNull())
+          ..orderBy(<OrderingTerm Function($MistakeRecordsTableTable)>[
+            (t) => OrderingTerm.asc(t.nextReviewAt),
+            (t) => OrderingTerm.asc(t.createdAt),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+    return List<MistakeRecord>.unmodifiable(rows.map(_mapMistake));
+  }
+
+  @override
+  Future<List<MistakeRecord>> listDueMistakes(
+    String profileId, {
+    required int nowMs,
+  }) async {
+    final rows = await (_db.select(_db.mistakeRecordsTable)
+          ..where(
+            (t) =>
+                t.profileId.equals(profileId) &
+                t.resolvedAt.isNull() &
+                t.nextReviewAt.isSmallerOrEqualValue(nowMs),
+          )
+          ..orderBy(<OrderingTerm Function($MistakeRecordsTableTable)>[
+            (t) => OrderingTerm.asc(t.nextReviewAt),
+            (t) => OrderingTerm.asc(t.srsStage),
+            (t) => OrderingTerm.asc(t.createdAt),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
         .get();
     return List<MistakeRecord>.unmodifiable(rows.map(_mapMistake));
   }
@@ -610,6 +693,97 @@ class DriftDungeonProgressRepository implements DungeonProgressRepository {
             createdAt: record.createdAt,
           ),
         );
+  }
+
+  @override
+  Future<MistakeRecord> upsertMistakeOnWrong(MistakeRecord record) async {
+    final existingRows = await (_db.select(_db.mistakeRecordsTable)
+          ..where(
+            (t) =>
+                t.profileId.equals(record.profileId) &
+                t.questionId.equals(record.questionId),
+          )
+          ..orderBy(<OrderingTerm Function($MistakeRecordsTableTable)>[
+            (t) => OrderingTerm.desc(t.id),
+          ]))
+        .get();
+
+    MistakeRecordsTableData? targetRow;
+    for (final row in existingRows) {
+      if (row.resolvedAt == null) {
+        targetRow = row;
+        break;
+      }
+    }
+    targetRow ??= existingRows.isEmpty ? null : existingRows.first;
+
+    if (targetRow != null) {
+      final existing = _mapMistake(targetRow);
+      final mergedTags = _mergeUniqueTags(existing.errorTags, record.errorTags);
+      final updated = existing.copyWith(
+        wrongAnswerJson: record.wrongAnswerJson,
+        errorTags: mergedTags,
+        srsStage: 0,
+        nextReviewAt: record.nextReviewAt,
+        clearResolvedAt: true,
+      );
+      await updateMistake(updated);
+      return updated;
+    }
+
+    final clean = record.copyWith(
+      errorTags: _mergeUniqueTags(const <String>[], record.errorTags),
+      srsStage: 0,
+      clearResolvedAt: true,
+    );
+    final insertedId = await insertMistake(clean);
+    return clean.copyWith(id: insertedId);
+  }
+
+  @override
+  Future<void> updateMistake(MistakeRecord record) async {
+    final dedupedTags = _mergeUniqueTags(const <String>[], record.errorTags);
+    if (record.id != null) {
+      await _writeMistakeById(
+        record.id!,
+        record.copyWith(errorTags: dedupedTags),
+      );
+      return;
+    }
+
+    final existingRows = await (_db.select(_db.mistakeRecordsTable)
+          ..where(
+            (t) =>
+                t.profileId.equals(record.profileId) &
+                t.questionId.equals(record.questionId),
+          )
+          ..orderBy(<OrderingTerm Function($MistakeRecordsTableTable)>[
+            (t) => OrderingTerm.desc(t.id),
+          ]))
+        .get();
+    if (existingRows.isEmpty) {
+      await insertMistake(record.copyWith(errorTags: dedupedTags));
+      return;
+    }
+    await _writeMistakeById(
+      existingRows.first.id,
+      record.copyWith(errorTags: dedupedTags),
+    );
+  }
+
+  Future<void> _writeMistakeById(int id, MistakeRecord record) async {
+    await (_db.update(_db.mistakeRecordsTable)
+          ..where((t) => t.id.equals(id)))
+        .write(
+      MistakeRecordsTableCompanion(
+        kpId: Value<String>(record.kpId),
+        wrongAnswerJson: Value<String>(record.wrongAnswerJson),
+        errorTagsJson: Value<String>(jsonEncode(record.errorTags)),
+        srsStage: Value<int>(record.srsStage),
+        nextReviewAt: Value<int>(record.nextReviewAt),
+        resolvedAt: Value<int?>(record.resolvedAt),
+      ),
+    );
   }
 
   DungeonProgressRecord _mapDungeon(DungeonProgressTableData row) {
@@ -777,4 +951,16 @@ List<int> _decodeIntList(String rawJson) {
     }
   } catch (_) {}
   return const <int>[];
+}
+
+List<String> _mergeUniqueTags(List<String> existing, List<String> incoming) {
+  final seen = <String>{};
+  final merged = <String>[];
+  for (final raw in <String>[...existing, ...incoming]) {
+    final tag = raw.trim();
+    if (tag.isNotEmpty && seen.add(tag)) {
+      merged.add(tag);
+    }
+  }
+  return List<String>.unmodifiable(merged);
 }

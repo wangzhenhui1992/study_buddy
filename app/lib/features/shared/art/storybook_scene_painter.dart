@@ -19,8 +19,14 @@ class StorybookScenePainter extends CustomPainter {
       _paintNightScene(canvas, size);
     } else if (key.contains('morning')) {
       _paintMorningScene(canvas, size);
+    } else if (key.contains('split10')) {
+      _paintPineconeSplitTen(canvas, size);
     } else if (key.contains('add4plus3') || key.contains('pinecone_math')) {
       _paintPineconeAddition(canvas, size);
+    } else if (key.contains('wet_bin') || key.contains('wet_waste')) {
+      _paintWetWasteBinScene(canvas, size);
+    } else if (key.contains('recyclable_bin') || key.contains('recyclable')) {
+      _paintRecyclableBinScene(canvas, size);
     } else if (key.contains('boss') || key.contains('pinecone_friends')) {
       _paintBossTreasureScene(canvas, size);
     } else if (key.contains('treehouse') || key.contains('tea')) {
@@ -272,6 +278,241 @@ class StorybookScenePainter extends CustomPainter {
     for (var i = 0; i < 3; i++) {
       drawPinecone(Offset(w * (0.64 + i * 0.105), h * 0.52), r);
     }
+  }
+
+  void _paintPineconeSplitTen(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFFFFF8E5), Color(0xFFE7F5E3)],
+        ).createShader(Offset.zero & size),
+    );
+
+    void drawBasket(Rect rect, Color rimColor) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(18)),
+        Paint()..color = StudyBuddyColors.barkSoft,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(rect.left - 4, rect.top - 4, rect.width + 8, 12),
+          const Radius.circular(8),
+        ),
+        Paint()..color = rimColor,
+      );
+    }
+
+    void drawPinecone(Offset c, double r) {
+      canvas.drawOval(
+        Rect.fromCenter(center: c, width: r * 1.4, height: r * 1.75),
+        Paint()..color = const Color(0xFF9E653B),
+      );
+      canvas.drawCircle(
+        c - Offset(0, r * 0.62),
+        r * 0.30,
+        Paint()..color = StudyBuddyColors.forestLeaf,
+      );
+    }
+
+    final leftBasket = Rect.fromLTWH(w * 0.08, h * 0.54, w * 0.36, h * 0.32);
+    final rightBasket = Rect.fromLTWH(w * 0.56, h * 0.54, w * 0.36, h * 0.32);
+    drawBasket(leftBasket, StudyBuddyColors.barkBrown);
+    drawBasket(rightBasket, StudyBuddyColors.forestEmerald);
+
+    final r = math.min(w / 18, h / 6.5);
+    // 6 pinecones above left basket (2 rows x 3)
+    for (var i = 0; i < 6; i++) {
+      final col = i % 3;
+      final row = i ~/ 3;
+      drawPinecone(
+        Offset(
+          leftBasket.left + leftBasket.width * (0.24 + col * 0.26),
+          h * (0.30 + row * 0.16),
+        ),
+        r,
+      );
+    }
+    // 4 pinecones above right basket (2 rows x 2)
+    for (var i = 0; i < 4; i++) {
+      final col = i % 2;
+      final row = i ~/ 2;
+      drawPinecone(
+        Offset(
+          rightBasket.left + rightBasket.width * (0.34 + col * 0.32),
+          h * (0.30 + row * 0.16),
+        ),
+        r,
+      );
+    }
+    // Center starlink connector
+    _drawMiniStar(
+      canvas,
+      Offset(w * 0.50, h * 0.42),
+      math.min(w, h) * 0.08,
+      StudyBuddyColors.starlightGold,
+    );
+  }
+
+  void _paintWetWasteBinScene(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFFFFF7E6), Color(0xFFF3E6D3)],
+        ).createShader(Offset.zero & size),
+    );
+    // Friendly smiling brown bin
+    final binRect = Rect.fromCenter(
+      center: Offset(w * 0.38, h * 0.58),
+      width: w * 0.30,
+      height: h * 0.50,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(binRect, const Radius.circular(18)),
+      Paint()..color = StudyBuddyColors.barkBrown,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(w * 0.38, binRect.top - 6),
+          width: w * 0.34,
+          height: h * 0.11,
+        ),
+        const Radius.circular(10),
+      ),
+      Paint()..color = StudyBuddyColors.barkDeep,
+    );
+    // Cute smiling face on bin
+    final eyePaint = Paint()..color = Colors.white;
+    canvas.drawCircle(Offset(w * 0.33, h * 0.52), 5, eyePaint);
+    canvas.drawCircle(Offset(w * 0.43, h * 0.52), 5, eyePaint);
+    canvas.drawArc(
+      Rect.fromCenter(center: Offset(w * 0.38, h * 0.60), width: 28, height: 18),
+      0.15,
+      math.pi - 0.3,
+      false,
+      Paint()
+        ..color = StudyBuddyColors.starlightSoft
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round,
+    );
+    // Yellow banana peel & red apple core on the right
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(w * 0.72, h * 0.46),
+        width: w * 0.20,
+        height: h * 0.22,
+      ),
+      0.3,
+      math.pi * 0.85,
+      false,
+      Paint()
+        ..color = StudyBuddyColors.starlightGold
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(
+      Offset(w * 0.74, h * 0.70),
+      math.min(w, h) * 0.10,
+      Paint()..color = StudyBuddyColors.warmCoral,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(w * 0.78, h * 0.59),
+        width: 16,
+        height: 9,
+      ),
+      Paint()..color = StudyBuddyColors.forestLeaf,
+    );
+  }
+
+  void _paintRecyclableBinScene(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFFEAF7FF), Color(0xFFD9F2E4)],
+        ).createShader(Offset.zero & size),
+    );
+    // Friendly smiling blue bin
+    final binRect = Rect.fromCenter(
+      center: Offset(w * 0.38, h * 0.58),
+      width: w * 0.30,
+      height: h * 0.50,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(binRect, const Radius.circular(18)),
+      Paint()..color = StudyBuddyColors.skyDeep,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(w * 0.38, binRect.top - 6),
+          width: w * 0.34,
+          height: h * 0.11,
+        ),
+        const Radius.circular(10),
+      ),
+      Paint()..color = StudyBuddyColors.skyBlue,
+    );
+    final eyePaint = Paint()..color = Colors.white;
+    canvas.drawCircle(Offset(w * 0.33, h * 0.52), 5, eyePaint);
+    canvas.drawCircle(Offset(w * 0.43, h * 0.52), 5, eyePaint);
+    canvas.drawArc(
+      Rect.fromCenter(center: Offset(w * 0.38, h * 0.60), width: 28, height: 18),
+      0.15,
+      math.pi - 0.3,
+      false,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round,
+    );
+    // Clean cardboard box + clear plastic bottle on right
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(w * 0.72, h * 0.68),
+          width: w * 0.22,
+          height: h * 0.24,
+        ),
+        const Radius.circular(8),
+      ),
+      Paint()..color = StudyBuddyColors.barkSoft,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(w * 0.74, h * 0.36),
+          width: w * 0.12,
+          height: h * 0.24,
+        ),
+        const Radius.circular(10),
+      ),
+      Paint()..color = StudyBuddyColors.skyBlue,
+    );
+    _drawMiniStar(
+      canvas,
+      Offset(w * 0.84, h * 0.28),
+      9,
+      StudyBuddyColors.starlightGold,
+    );
   }
 
   void _paintWoodMaterialIcon(Canvas canvas, Size size) {

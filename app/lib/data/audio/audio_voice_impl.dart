@@ -4,6 +4,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../content_engine/pack_asset_source.dart';
 import '../../domain/pack_models/common_models.dart';
+import 'audio_ducking_controller.dart';
 import 'audio_voice_service.dart';
 
 /// Thin driver interfaces allowing deterministic unit testing without native plugins.
@@ -87,26 +88,39 @@ Future<bool> _defaultAssetExists(String assetPath) async {
   }
 }
 
-/// Production dual-track offline voice service (`just_audio` -> `flutter_tts` -> silent fallback).
+/// Production dual-track offline voice service (`just_audio` -> `flutter_tts` -> silent fallback)
+/// integrated with [AudioDuckingController] and a non-blocking dedicated SFX channel.
 class AudioVoiceImpl implements AudioVoiceService {
   AudioVoiceImpl({
     LocalAssetAudioDriver? assetDriver,
+    LocalAssetAudioDriver? sfxDriver,
     OfflineTtsDriver? ttsDriver,
     AssetExistsChecker? assetExists,
+    AudioDuckingController? duckingController,
     this.defaultPackRoot = kBuiltinStarterPackRoot,
   })  : _assetDriver = assetDriver ?? JustAudioAssetDriver(),
+        _sfxDriver = sfxDriver ?? JustAudioAssetDriver(),
         _ttsDriver = ttsDriver ?? FlutterTtsOfflineDriver(),
-        _assetExists = assetExists ?? _defaultAssetExists;
+        _assetExists = assetExists ?? _defaultAssetExists,
+        _duckingController = duckingController ?? AudioDuckingController();
 
   final LocalAssetAudioDriver _assetDriver;
+  final LocalAssetAudioDriver _sfxDriver;
   final OfflineTtsDriver _ttsDriver;
   final AssetExistsChecker _assetExists;
+  final AudioDuckingController _duckingController;
   final String defaultPackRoot;
 
   bool _isSpeaking = false;
 
   @override
   bool get isSpeaking => _isSpeaking;
+
+  @override
+  AudioDuckingController get duckingController => _duckingController;
+
+  @override
+  double get currentBgmVolume => _duckingController.currentBgmVolume;
 
   @override
   Future<VoicePlaybackResult> speak(
@@ -123,55 +137,117 @@ class AudioVoiceImpl implements AudioVoiceService {
 
     await stop();
     _isSpeaking = true;
+    _duckingController.beginVoice();
 
-    // Track 1: Pre-generated bundled offline audio asset if marked ready and present.
-    if (script.hasReadyAudio) {
-      final resolvedPath = _resolveAudioAssetPath(
-        script.audioPath!,
-        packRootPath ?? defaultPackRoot,
-      );
-      try {
-        final exists = await _assetExists(resolvedPath);
-        if (exists) {
-          await _assetDriver.playAsset(resolvedPath);
-          _isSpeaking = false;
-          return VoicePlaybackResult(
-            channel: VoicePlaybackChannel.assetAudio,
-            spokenText: trimmed,
-            resolvedAssetPath: resolvedPath,
-          );
+    try {
+      // Track 1: Pre-generated bundled offline audio asset if marked ready and present.
+      if (script.hasReadyAudio) {
+        final resolvedPath = _resolveAudioAssetPath(
+          script.audioPath!,
+          packRootPath ?? defaultPackRoot,
+        );
+        try {
+          final exists = await _assetExists(resolvedPath);
+          if (exists) {
+            await _assetDriver.playAsset(resolvedPath);
+            return VoicePlaybackResult(
+              channel: VoicePlaybackChannel.assetAudio,
+              spokenText: trimmed,
+              resolvedAssetPath: resolvedPath,
+            );
+          }
+        } catch (_) {
+          // Fall through cleanly to offline device TTS.
         }
-      } catch (_) {
-        // Fall through cleanly to offline device TTS.
       }
+
+      // Track 2: Local device offline TTS with child-friendly speech rate.
+      try {
+        await _ttsDriver.speak(
+          text: trimmed,
+          language: mapTtsLocale(script.locale),
+          speechRate: mapSpeechRate(script.speed),
+        );
+        return VoicePlaybackResult(
+          channel: VoicePlaybackChannel.tts,
+          spokenText: trimmed,
+        );
+      } catch (err) {
+        // Track 3: Safe silent fallback so missing TTS engines never block UI.
+        return VoicePlaybackResult(
+          channel: VoicePlaybackChannel.silentFallback,
+          spokenText: trimmed,
+          errorMessage: err.toString(),
+        );
+      }
+    } finally {
+      _isSpeaking = false;
+      _duckingController.endVoice();
+    }
+  }
+
+  /// Plays a gentle local SFX cue on a dedicated audio driver so it NEVER
+  /// interrupts active voice narration and silently degrades if the SFX asset
+  /// has not been bundled yet.
+  @override
+  Future<SfxPlaybackResult> playSfx(
+    SfxCue cue, {
+    String? packRootPath,
+  }) async {
+    if (!_duckingController.sfxEnabled) {
+      return SfxPlaybackResult(
+        cue: cue,
+        played: false,
+        muted: true,
+      );
     }
 
-    // Track 2: Local device offline TTS with child-friendly speech rate.
+    final resolvedPath = _resolveAudioAssetPath(
+      'assets/sfx/${sfxAssetFileName(cue)}',
+      packRootPath ?? defaultPackRoot,
+    );
+
     try {
-      await _ttsDriver.speak(
-        text: trimmed,
-        language: mapTtsLocale(script.locale),
-        speechRate: mapSpeechRate(script.speed),
-      );
-      _isSpeaking = false;
-      return VoicePlaybackResult(
-        channel: VoicePlaybackChannel.tts,
-        spokenText: trimmed,
+      final exists = await _assetExists(resolvedPath);
+      if (!exists) {
+        return SfxPlaybackResult(
+          cue: cue,
+          played: false,
+          muted: false,
+          resolvedAssetPath: resolvedPath,
+          fallbackReason: 'asset_missing',
+        );
+      }
+      await _sfxDriver.playAsset(resolvedPath);
+      return SfxPlaybackResult(
+        cue: cue,
+        played: true,
+        muted: false,
+        resolvedAssetPath: resolvedPath,
       );
     } catch (err) {
-      // Track 3: Safe silent fallback so missing TTS engines never block UI.
-      _isSpeaking = false;
-      return VoicePlaybackResult(
-        channel: VoicePlaybackChannel.silentFallback,
-        spokenText: trimmed,
-        errorMessage: err.toString(),
+      return SfxPlaybackResult(
+        cue: cue,
+        played: false,
+        muted: false,
+        resolvedAssetPath: resolvedPath,
+        fallbackReason: err.toString(),
       );
     }
   }
 
   @override
+  void setAudioPreferences({bool? bgmEnabled, bool? sfxEnabled}) {
+    _duckingController.syncPreferences(
+      bgmEnabled: bgmEnabled,
+      sfxEnabled: sfxEnabled,
+    );
+  }
+
+  @override
   Future<void> stop() async {
     _isSpeaking = false;
+    _duckingController.resetVoice();
     try {
       await _assetDriver.stop();
     } catch (_) {
@@ -191,6 +267,30 @@ class AudioVoiceImpl implements AudioVoiceService {
       await _assetDriver.dispose();
     } catch (_) {
       // Ignore disposal errors.
+    }
+    try {
+      await _sfxDriver.dispose();
+    } catch (_) {
+      // Ignore disposal errors.
+    }
+  }
+
+  static String sfxAssetFileName(SfxCue cue) {
+    switch (cue) {
+      case SfxCue.tap:
+        return 'sfx_tap.mp3';
+      case SfxCue.correct:
+        return 'sfx_correct.mp3';
+      case SfxCue.gentleRetry:
+        return 'sfx_gentle_retry.mp3';
+      case SfxCue.hint:
+        return 'sfx_hint.mp3';
+      case SfxCue.stageAdvance:
+        return 'sfx_stage_advance.mp3';
+      case SfxCue.beamHit:
+        return 'sfx_beam_hit.mp3';
+      case SfxCue.victory:
+        return 'sfx_victory.mp3';
     }
   }
 

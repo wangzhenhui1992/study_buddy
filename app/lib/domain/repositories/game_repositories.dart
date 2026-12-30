@@ -61,7 +61,22 @@ abstract class DungeonProgressRepository {
   Future<void> upsertKpMastery(KpMasteryRecord record);
 
   Future<List<MistakeRecord>> listMistakes(String profileId);
+  Future<List<MistakeRecord>> listActiveMistakes(String profileId);
+  Future<List<MistakeRecord>> listDueMistakes(
+    String profileId, {
+    required int nowMs,
+  });
   Future<int> insertMistake(MistakeRecord record);
+
+  /// Inserts a new stage-0 mistake or updates an existing record for the same
+  /// `(profileId, questionId)` in place — resetting `srsStage = 0`, clearing
+  /// `resolvedAt`, updating `wrongAnswerJson`/`nextReviewAt`, and merging
+  /// deduplicated `errorTags` to prevent duplicate active rows.
+  Future<MistakeRecord> upsertMistakeOnWrong(MistakeRecord record);
+
+  /// Updates an existing [MistakeRecord] (SRS stage promotion, resolution, or
+  /// reset) in place.
+  Future<void> updateMistake(MistakeRecord record);
 }
 
 abstract class SessionLogRepository {

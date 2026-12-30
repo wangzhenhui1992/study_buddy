@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:study_buddy/data/audio/audio_ducking_controller.dart';
 import 'package:study_buddy/data/audio/audio_voice_impl.dart';
 import 'package:study_buddy/data/audio/audio_voice_service.dart';
 import 'package:study_buddy/data/db/app_database.dart';
@@ -16,13 +18,19 @@ class _StubAssetAudioDriver implements LocalAssetAudioDriver {
   bool shouldThrowOnStop = false;
   int stopCount = 0;
   bool disposed = false;
+  void Function()? onBeforePlay;
+  Completer<void>? pendingPlayCompleter;
 
   @override
   Future<void> playAsset(String assetPath) async {
+    onBeforePlay?.call();
     if (shouldThrowOnPlay) {
       throw StateError('Simulated asset audio error');
     }
     playedPaths.add(assetPath);
+    if (pendingPlayCompleter != null) {
+      await pendingPlayCompleter!.future;
+    }
   }
 
   @override
@@ -44,6 +52,8 @@ class _StubTtsDriver implements OfflineTtsDriver {
       <({String text, String language, double speechRate})>[];
   bool shouldThrow = false;
   int stopCount = 0;
+  void Function()? onDuringSpeak;
+  Completer<void>? pendingSpeakCompleter;
 
   @override
   Future<void> speak({
@@ -51,10 +61,14 @@ class _StubTtsDriver implements OfflineTtsDriver {
     required String language,
     required double speechRate,
   }) async {
+    onDuringSpeak?.call();
     if (shouldThrow) {
       throw StateError('MissingPluginException: TTS engine unavailable');
     }
     calls.add((text: text, language: language, speechRate: speechRate));
+    if (pendingSpeakCompleter != null) {
+      await pendingSpeakCompleter!.future;
+    }
   }
 
   @override
@@ -69,14 +83,75 @@ class _StubTtsDriver implements OfflineTtsDriver {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('AudioVoiceImpl dual-track offline audio', () {
-    test('plays bundled offline audio first when audio_status == ready and exists',
+  group('AudioDuckingController (pure Dart 1.0 <-> 0.25 + mute guard)', () {
+    test('ducks BGM to 0.25 during voice and restores smoothly to 1.0 after', () {
+      final volumeLog = <double>[];
+      final ducking = AudioDuckingController(
+        bgmEnabled: true,
+        sfxEnabled: true,
+        onBgmVolumeChanged: volumeLog.add,
+      );
+
+      expect(ducking.currentBgmVolume, closeTo(1.0, 0.001));
+      expect(ducking.isDucked, isFalse);
+
+      expect(ducking.beginVoice(), closeTo(0.25, 0.001));
+      expect(ducking.isVoiceActive, isTrue);
+      expect(ducking.isDucked, isTrue);
+
+      // Nested voice clip keeps BGM ducked until both finish.
+      expect(ducking.beginVoice(), closeTo(0.25, 0.001));
+      expect(ducking.endVoice(), closeTo(0.25, 0.001));
+      expect(ducking.isDucked, isTrue);
+
+      expect(ducking.endVoice(), closeTo(1.0, 0.001));
+      expect(ducking.isVoiceActive, isFalse);
+      expect(ducking.isDucked, isFalse);
+      expect(volumeLog, <double>[0.25, 1.0]);
+    });
+
+    test('keeps BGM strictly 0.0 when bgmEnabled == false and restores on exception in runWithVoiceDucking',
         () async {
+      final ducking = AudioDuckingController(bgmEnabled: false);
+      expect(ducking.currentBgmVolume, 0.0);
+      expect(ducking.beginVoice(), 0.0);
+      expect(ducking.isDucked, isFalse);
+      expect(ducking.endVoice(), 0.0);
+
+      // Re-enabling BGM restores 1.0 and recovers after error in runWithVoiceDucking.
+      expect(ducking.setBgmEnabled(true), closeTo(1.0, 0.001));
+      double? midVolume;
+      await expectLater(
+        ducking.runWithVoiceDucking(() async {
+          midVolume = ducking.currentBgmVolume;
+          throw StateError('playback boom');
+        }),
+        throwsStateError,
+      );
+      expect(midVolume, closeTo(0.25, 0.001));
+      expect(ducking.currentBgmVolume, closeTo(1.0, 0.001));
+      expect(ducking.isVoiceActive, isFalse);
+    });
+  });
+
+  group('AudioVoiceImpl dual-track offline audio, ducking & SFX', () {
+    test('plays bundled offline audio first, ducks BGM to 0.25 during playback, and restores to 1.0',
+        () async {
+      final ducking = AudioDuckingController();
       final assetDriver = _StubAssetAudioDriver();
+      final sfxDriver = _StubAssetAudioDriver();
       final ttsDriver = _StubTtsDriver();
+
+      double? volumeDuringPlay;
+      assetDriver.onBeforePlay = () {
+        volumeDuringPlay = ducking.currentBgmVolume;
+      };
+
       final service = AudioVoiceImpl(
         assetDriver: assetDriver,
+        sfxDriver: sfxDriver,
         ttsDriver: ttsDriver,
+        duckingController: ducking,
         assetExists: (path) async => true,
       );
 
@@ -90,6 +165,8 @@ void main() {
 
       final result = await service.speak(script);
       expect(result.channel, VoicePlaybackChannel.assetAudio);
+      expect(volumeDuringPlay, closeTo(0.25, 0.001));
+      expect(service.currentBgmVolume, closeTo(1.0, 0.001));
       expect(
         assetDriver.playedPaths,
         <String>[
@@ -101,15 +178,23 @@ void main() {
 
       await service.dispose();
       expect(assetDriver.disposed, isTrue);
+      expect(sfxDriver.disposed, isTrue);
     });
 
-    test('falls back to offline TTS when status is planned/tts_only or asset missing',
+    test('falls back to offline TTS and ducks/restores cleanly when status is planned/tts_only or asset missing',
         () async {
+      final ducking = AudioDuckingController();
       final assetDriver = _StubAssetAudioDriver();
       final ttsDriver = _StubTtsDriver();
+      double? volumeDuringTts;
+      ttsDriver.onDuringSpeak = () {
+        volumeDuringTts = ducking.currentBgmVolume;
+      };
+
       final service = AudioVoiceImpl(
         assetDriver: assetDriver,
         ttsDriver: ttsDriver,
+        duckingController: ducking,
         assetExists: (path) async => false,
       );
 
@@ -122,6 +207,8 @@ void main() {
       );
       final res1 = await service.speak(plannedScript);
       expect(res1.channel, VoicePlaybackChannel.tts);
+      expect(volumeDuringTts, closeTo(0.25, 0.001));
+      expect(service.currentBgmVolume, closeTo(1.0, 0.001));
       expect(assetDriver.playedPaths, isEmpty);
       expect(ttsDriver.calls, hasLength(1));
       expect(ttsDriver.calls.first.language, 'en-US');
@@ -146,10 +233,12 @@ void main() {
       expect(ttsDriver.calls, hasLength(2));
       expect(ttsDriver.calls.last.language, 'zh-CN');
       expect(ttsDriver.calls.last.speechRate, closeTo(0.50, 0.001));
+      expect(service2.currentBgmVolume, closeTo(1.0, 0.001));
     });
 
-    test('degrades safely to silentFallback when TTS and audio drivers throw',
+    test('degrades safely to silentFallback and restores BGM via try/finally when drivers throw',
         () async {
+      final ducking = AudioDuckingController();
       final assetDriver = _StubAssetAudioDriver()
         ..shouldThrowOnPlay = true
         ..shouldThrowOnStop = true;
@@ -158,6 +247,7 @@ void main() {
       final service = AudioVoiceImpl(
         assetDriver: assetDriver,
         ttsDriver: ttsDriver,
+        duckingController: ducking,
         assetExists: (path) async => true,
       );
 
@@ -173,15 +263,102 @@ void main() {
       expect(result.spokenText, '别着急，再试一次哦！');
       expect(result.errorMessage, isNotNull);
       expect(service.isSpeaking, isFalse);
+      expect(service.currentBgmVolume, closeTo(1.0, 0.001));
 
       // stop() and dispose() never throw even when underlying plugins fail.
       await expectLater(service.stop(), completes);
       await expectLater(service.dispose(), completes);
     });
+
+    test('playSfx degrades silently when asset missing, respects sfxEnabled mute, and never interrupts ongoing speech',
+        () async {
+      final ducking = AudioDuckingController();
+      final voiceDriver = _StubAssetAudioDriver();
+      final sfxDriver = _StubAssetAudioDriver();
+      final ttsDriver = _StubTtsDriver()
+        ..pendingSpeakCompleter = Completer<void>();
+
+      // Case 1: Missing SFX assets degrade silently without throwing or touching ongoing speech.
+      final service = AudioVoiceImpl(
+        assetDriver: voiceDriver,
+        sfxDriver: sfxDriver,
+        ttsDriver: ttsDriver,
+        duckingController: ducking,
+        assetExists: (path) async => false,
+      );
+
+      final speakFuture = service.speak(
+        const VoiceScript(
+          text: '正在朗读题目',
+          locale: 'zh-CN',
+          speed: 'slow',
+          audioStatus: 'tts_only',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(service.isSpeaking, isTrue);
+      expect(service.currentBgmVolume, closeTo(0.25, 0.001));
+
+      final missingRes = await service.playSfx(SfxCue.beamHit);
+      expect(missingRes.played, isFalse);
+      expect(missingRes.muted, isFalse);
+      expect(missingRes.fallbackReason, 'asset_missing');
+      // Ongoing voice was NOT interrupted!
+      expect(service.isSpeaking, isTrue);
+      expect(service.currentBgmVolume, closeTo(0.25, 0.001));
+
+      ttsDriver.pendingSpeakCompleter!.complete();
+      await speakFuture;
+      expect(service.isSpeaking, isFalse);
+      expect(service.currentBgmVolume, closeTo(1.0, 0.001));
+
+      // Case 2: Ready SFX asset plays on dedicated sfxDriver; muted skips cleanly.
+      final serviceWithAssets = AudioVoiceImpl(
+        assetDriver: voiceDriver,
+        sfxDriver: sfxDriver,
+        ttsDriver: _StubTtsDriver(),
+        duckingController: ducking,
+        assetExists: (path) async => path.contains('sfx_correct.mp3'),
+      );
+      final playedRes = await serviceWithAssets.playSfx(SfxCue.correct);
+      expect(playedRes.played, isTrue);
+      expect(sfxDriver.playedPaths.last, endsWith('assets/sfx/sfx_correct.mp3'));
+
+      serviceWithAssets.setAudioPreferences(sfxEnabled: false);
+      final mutedRes = await serviceWithAssets.playSfx(SfxCue.victory);
+      expect(mutedRes.played, isFalse);
+      expect(mutedRes.muted, isTrue);
+    });
+
+    test('RecordingAudioVoiceService records SfxCues and transitions ducking state',
+        () async {
+      final recorder = RecordingAudioVoiceService();
+      await recorder.speak(
+        const VoiceScript(
+          text: '你好',
+          locale: 'zh-CN',
+          speed: 'slow',
+          audioStatus: 'tts_only',
+        ),
+      );
+      expect(recorder.bgmVolumesDuringSpeak, <double>[0.25]);
+      expect(recorder.currentBgmVolume, closeTo(1.0, 0.001));
+
+      await recorder.playSfx(SfxCue.tap);
+      await recorder.playSfx(SfxCue.beamHit);
+      expect(recorder.playedSfx, <SfxCue>[SfxCue.tap, SfxCue.beamHit]);
+
+      recorder.setAudioPreferences(bgmEnabled: false, sfxEnabled: false);
+      expect(recorder.currentBgmVolume, 0.0);
+      final muted = await recorder.playSfx(SfxCue.victory);
+      expect(muted.muted, isTrue);
+      expect(recorder.playedSfx, hasLength(2));
+    });
   });
 
-  group('Riverpod GameSessionController integration', () {
-    test('bootstraps pack, creates profile, completes opening story, and settles bridge dungeon',
+  group('Riverpod GameSessionController integration (M1 + M2 preview/homework/SRS)',
+      () {
+    test('bootstraps pack, creates profile, completes story, preview, homework mistake, bridge & mist valley SRS',
         () async {
       final db = AppDatabase(NativeDatabase.memory());
       final bundle = DriftGameStorageBundle(db);
@@ -237,7 +414,38 @@ void main() {
       expect(container.read(activeCompanionStateProvider)?.bondPoints, 15);
       expect(container.read(collectedStorybookPagesProvider), hasLength(1));
 
-      // 4) Clear forest bridge dungeon via PlaySessionFsm and persist atomically.
+      // 4) Complete preview guide material (`mat.g1s1.math.u01_add10_preview`).
+      final previewMat =
+          initialState.pack.materialsById['mat.g1s1.math.u01_add10_preview']!;
+      final previewRes = await controller.completePreviewMaterial(
+        material: previewMat,
+        quickCheckCorrectCount: 2,
+        quickCheckTotalCount: 2,
+      );
+      expect(previewRes.stardustEarned, 10);
+      expect(container.read(profileStateProvider)?.xp, 20);
+      expect(container.read(profileStateProvider)?.stardust, 10);
+      expect(
+        container
+            .read(gameSessionControllerProvider)
+            .value!
+            .isMaterialPreviewed(previewMat.materialId),
+        isTrue,
+      );
+
+      // 5) Record a wrong practice attempt in Homework Lab -> persists immediately to activeMistakes.
+      final q1 = initialState.pack.questionsById['q.g1s1.math.u01_kp01_001']!;
+      final wrongEval = container
+          .read(questionEvaluatorProvider)
+          .evaluate(q1, const <String>['T3']);
+      final savedMistake = await controller.recordPracticeAttempt(
+        question: q1,
+        evaluation: wrongEval,
+      );
+      expect(savedMistake, isNotNull);
+      expect(container.read(activeMistakeCountProvider), 1);
+
+      // 6) Clear forest bridge dungeon via PlaySessionFsm and persist atomically.
       final gameState = container.read(gameSessionControllerProvider).value!;
       final bridge =
           gameState.pack.dungeonsById['dng.g1s1.math.u01_forest_bridge']!;
@@ -286,9 +494,10 @@ void main() {
       );
 
       final updated = container.read(gameSessionControllerProvider).value!;
-      expect(updated.profile!.xp, 60);
-      expect(updated.profile!.stardust, 20);
-      expect(updated.activeCompanionState!.bondPoints, 25); // 15 + 10
+      // 20 (preview) + 60 (bridge) = 80 XP; 10 + 20 = 30 stardust; 15 + 5 + 10 = 30 bond
+      expect(updated.profile!.xp, 80);
+      expect(updated.profile!.stardust, 30);
+      expect(updated.activeCompanionState!.bondPoints, 30);
       expect(
         updated.dungeonProgressById['dng.g1s1.math.u01_forest_bridge']!.bestStars,
         3,
@@ -301,6 +510,42 @@ void main() {
         updated.inventoryByRewardId['rew.mat.acorn_wood']!.quantity,
         greaterThanOrEqualTo(3),
       );
+
+      // 7) Assemble Mist Valley (`dng.g1s1.math.u01_mistake_mist`) dynamically & clear on first try -> promotes SRS stage 0 -> 1!
+      final mistDungeon =
+          updated.pack.dungeonsById['dng.g1s1.math.u01_mistake_mist']!;
+      final assembly = container.read(mistakeDungeonAssemblerProvider).assembleForDungeon(
+            dungeon: mistDungeon,
+            mistakes: updated.activeMistakes,
+            questionsById: updated.pack.questionsById,
+            nowMs: clockMs,
+          );
+      expect(assembly.questions, hasLength(1));
+      expect(assembly.questions.first.questionId, q1.questionId);
+
+      var mistState = playFsm.start(
+        dungeon: mistDungeon,
+        questions: assembly.questions,
+        previousClearCount: 0,
+        activeMistakesByQuestionId: assembly.mistakeRecordsByQuestionId,
+        startedAtMs: clockMs,
+      );
+      mistState = playFsm.submitAnswer(mistState, const <String>['T4']);
+      mistState = playFsm.advanceAfterCorrect(
+        mistState,
+        profileId: updated.profile!.id,
+        existingMasteryByKpId: updated.kpMasteryById,
+        nowMs: clockMs + 5000,
+        random: Random(7),
+      );
+      await controller.settleDungeonSession(
+        dungeon: mistDungeon,
+        settlement: mistState.settlement!,
+      );
+
+      final afterMist = container.read(activeMistakesProvider);
+      expect(afterMist, hasLength(1));
+      expect(afterMist.first.srsStage, 1);
     });
   });
 }

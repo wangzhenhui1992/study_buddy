@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'features/bridge_dungeon/bridge_dungeon_screen.dart';
+import 'features/homework_lab/homework_lab.dart';
 import 'features/island_map/island_map_screen.dart';
+import 'features/literacy_explore/literacy_explore.dart';
+import 'features/mistake_station/mistake_station.dart';
 import 'features/onboarding/boot_splash_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/play_session/play_session.dart';
+import 'features/preview_guide/preview_guide.dart';
 import 'features/providers/providers.dart';
 import 'features/story_theater/story_theater_screen.dart';
 import 'features/treehouse/treehouse_screen.dart';
@@ -15,7 +19,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
 }
 
 /// Application GoRouter implementing the exact boot & onboarding redirect flow
-/// from `design.md` section 5.2.
+/// from `design.md` plus all M2 declarative learning scenario routes.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _RouterRefreshNotifier();
   ref.listen<AsyncValue<AppGameState>>(
@@ -98,8 +102,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/dungeon/:dungeonId',
         builder: (context, state) {
           final dungeonId = state.pathParameters['dungeonId'] ?? '';
-          return BridgeDungeonScreen(dungeonId: dungeonId);
+          return PlaySessionScreen(dungeonId: dungeonId);
         },
+      ),
+      GoRoute(
+        path: '/mistake-session',
+        builder: (context, state) =>
+            const PlaySessionScreen(isAllMistakesStation: true),
+      ),
+      GoRoute(
+        path: '/preview',
+        builder: (context, state) => const PreviewGuideHubScreen(),
+      ),
+      GoRoute(
+        path: '/preview/:materialId',
+        builder: (context, state) {
+          final materialId = state.pathParameters['materialId'] ?? '';
+          final nextDungeonId = state.uri.queryParameters['nextDungeon'];
+          return PreviewGuideScreen(
+            materialId: materialId,
+            nextDungeonId: nextDungeonId,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/homework',
+        builder: (context, state) => HomeworkLabScreen(
+          initialSubject: state.uri.queryParameters['subject'],
+          initialKpId: state.uri.queryParameters['kpId'],
+        ),
+      ),
+      GoRoute(
+        path: '/mistakes',
+        builder: (context, state) => const MistakeStationScreen(),
+      ),
+      GoRoute(
+        path: '/literacy',
+        builder: (context, state) => const LiteracyExploreScreen(),
       ),
     ],
   );

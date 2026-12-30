@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../content_engine/content_engine.dart';
+import '../../data/audio/audio_ducking_controller.dart';
 import '../../data/audio/audio_voice_impl.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../data/storage/storage_factory.dart';
 import '../../domain/avatar/avatar_growth_calculator.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/repositories/repositories.dart';
+import '../../domain/srs/srs.dart';
 import '../../domain/story/story_player_fsm.dart';
 
 /// Clock function provider (epoch milliseconds) for deterministic tests.
@@ -35,9 +37,16 @@ final storageBundleProvider = FutureProvider<GameStorageBundle>((ref) async {
   return bundle;
 });
 
-/// Dual-track offline voice service (`just_audio` -> `flutter_tts` -> silent fallback).
+/// Shared pure-Dart BGM audio ducking controller (`1.0 <-> 0.25`, respects mute).
+final audioDuckingControllerProvider = Provider<AudioDuckingController>(
+  (ref) => AudioDuckingController(),
+);
+
+/// Dual-track offline voice + SFX service (`just_audio` -> `flutter_tts` -> silent fallback).
 final audioVoiceServiceProvider = Provider<AudioVoiceService>((ref) {
-  final service = AudioVoiceImpl();
+  final service = AudioVoiceImpl(
+    duckingController: ref.watch(audioDuckingControllerProvider),
+  );
   ref.onDispose(() {
     service.dispose();
   });
@@ -57,8 +66,31 @@ final questionEvaluatorProvider = Provider<QuestionEvaluator>(
   (ref) => const QuestionEvaluator(),
 );
 
+final bossBattleFsmProvider = Provider<BossBattleFsm>(
+  (ref) => const BossBattleFsm(),
+);
+
+final adaptiveDirectorProvider = Provider<AdaptiveDirector>(
+  (ref) => const AdaptiveDirector(),
+);
+
+final srsSchedulerProvider = Provider<SrsScheduler>(
+  (ref) => const SrsScheduler(),
+);
+
+final mistakeDungeonAssemblerProvider = Provider<MistakeDungeonAssembler>(
+  (ref) => MistakeDungeonAssembler(
+    scheduler: ref.watch(srsSchedulerProvider),
+  ),
+);
+
 final playSessionFsmProvider = Provider<PlaySessionFsm>(
-  (ref) => PlaySessionFsm(evaluator: ref.watch(questionEvaluatorProvider)),
+  (ref) => PlaySessionFsm(
+    evaluator: ref.watch(questionEvaluatorProvider),
+    bossBattleFsm: ref.watch(bossBattleFsmProvider),
+    adaptiveDirector: ref.watch(adaptiveDirectorProvider),
+    srsScheduler: ref.watch(srsSchedulerProvider),
+  ),
 );
 
 final dungeonUnlockEvaluatorProvider = Provider<DungeonUnlockEvaluator>(

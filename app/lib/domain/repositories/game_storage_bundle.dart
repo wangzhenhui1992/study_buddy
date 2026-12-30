@@ -46,6 +46,7 @@ class DungeonSettlementWriteRequest {
     required this.rewardCategoryById,
     required this.sessionLog,
     this.mistakes = const <MistakeRecord>[],
+    this.mistakeUpdates = const <MistakeRecord>[],
     required this.nowMs,
   });
 
@@ -57,7 +58,31 @@ class DungeonSettlementWriteRequest {
   final Map<String, int> itemDrops;
   final Map<String, String> rewardCategoryById;
   final SessionLogRecord sessionLog;
+
+  /// Legacy/new stage-0 mistake inserts (deduplicated via `upsertMistakeOnWrong`).
   final List<MistakeRecord> mistakes;
+
+  /// SRS-scheduled mistake upserts/updates (stage promotions, resolutions, resets,
+  /// and newly recorded mistakes).
+  final List<MistakeRecord> mistakeUpdates;
+  final int nowMs;
+}
+
+class PreviewCompletionWriteRequest {
+  const PreviewCompletionWriteRequest({
+    required this.updatedProfile,
+    this.updatedCompanion,
+    this.kpMasteryUpdates = const <KpMasteryRecord>[],
+    required this.sessionLog,
+    this.mistakeUpdates = const <MistakeRecord>[],
+    required this.nowMs,
+  });
+
+  final ChildProfile updatedProfile;
+  final CompanionStateRecord? updatedCompanion;
+  final List<KpMasteryRecord> kpMasteryUpdates;
+  final SessionLogRecord sessionLog;
+  final List<MistakeRecord> mistakeUpdates;
   final int nowMs;
 }
 
@@ -74,6 +99,11 @@ abstract class GameStorageBundle {
 
   Future<void> completeStoryTransaction(
     StoryCompletionWriteRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  });
+
+  Future<void> completePreviewTransaction(
+    PreviewCompletionWriteRequest request, {
     Future<void> Function()? beforeCommitHook,
   });
 

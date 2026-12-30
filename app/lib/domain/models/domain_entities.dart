@@ -703,23 +703,32 @@ class MistakeRecord {
   final int? resolvedAt;
   final int createdAt;
 
+  bool get isResolved => resolvedAt != null;
+
   MistakeRecord copyWith({
     int? id,
+    String? kpId,
+    String? wrongAnswerJson,
+    List<String>? errorTags,
     int? srsStage,
     int? nextReviewAt,
     int? resolvedAt,
+    bool clearResolvedAt = false,
+    int? createdAt,
   }) {
     return MistakeRecord(
       id: id ?? this.id,
       profileId: profileId,
       questionId: questionId,
-      kpId: kpId,
-      wrongAnswerJson: wrongAnswerJson,
-      errorTags: errorTags,
+      kpId: kpId ?? this.kpId,
+      wrongAnswerJson: wrongAnswerJson ?? this.wrongAnswerJson,
+      errorTags: errorTags == null
+          ? this.errorTags
+          : List<String>.unmodifiable(errorTags),
       srsStage: srsStage ?? this.srsStage,
       nextReviewAt: nextReviewAt ?? this.nextReviewAt,
-      resolvedAt: resolvedAt ?? this.resolvedAt,
-      createdAt: createdAt,
+      resolvedAt: clearResolvedAt ? null : (resolvedAt ?? this.resolvedAt),
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 
@@ -751,6 +760,35 @@ class MistakeRecord {
       createdAt: (json['created_at'] as num).toInt(),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MistakeRecord &&
+          id == other.id &&
+          profileId == other.profileId &&
+          questionId == other.questionId &&
+          kpId == other.kpId &&
+          wrongAnswerJson == other.wrongAnswerJson &&
+          _listEquals(errorTags, other.errorTags) &&
+          srsStage == other.srsStage &&
+          nextReviewAt == other.nextReviewAt &&
+          resolvedAt == other.resolvedAt &&
+          createdAt == other.createdAt;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        profileId,
+        questionId,
+        kpId,
+        wrongAnswerJson,
+        Object.hashAll(errorTags),
+        srsStage,
+        nextReviewAt,
+        resolvedAt,
+        createdAt,
+      );
 }
 
 class DailyQuestRecord {

@@ -1,5 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Offline-only child-safe tablet app: no INTERNET permission in main manifest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Offline-only child-safe tablet app: zero INTERNET/RECORD_AUDIO and strip transitive ACCESS_NETWORK_STATE. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
     <application
         android:label="学伴冒险"
         android:name="${applicationName}"

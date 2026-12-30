@@ -268,6 +268,90 @@ class WebLocalGameStore implements GameStorageBundle {
     }
   }
 
+  MistakeRecord _upsertMistakeInState(
+    _StoreState target,
+    MistakeRecord record,
+  ) {
+    var targetIndex = -1;
+    // Prefer an active record for `(profileId, questionId)`.
+    for (var i = target.mistakes.length - 1; i >= 0; i--) {
+      final m = target.mistakes[i];
+      if (m.profileId == record.profileId &&
+          m.questionId == record.questionId &&
+          m.resolvedAt == null) {
+        targetIndex = i;
+        break;
+      }
+    }
+    // Otherwise reopen the most recent record for `(profileId, questionId)`.
+    if (targetIndex < 0) {
+      for (var i = target.mistakes.length - 1; i >= 0; i--) {
+        final m = target.mistakes[i];
+        if (m.profileId == record.profileId &&
+            m.questionId == record.questionId) {
+          targetIndex = i;
+          break;
+        }
+      }
+    }
+
+    if (targetIndex >= 0) {
+      final existing = target.mistakes[targetIndex];
+      final mergedTags = _mergeUniqueTags(existing.errorTags, record.errorTags);
+      final updated = existing.copyWith(
+        wrongAnswerJson: record.wrongAnswerJson,
+        errorTags: mergedTags,
+        srsStage: 0,
+        nextReviewAt: record.nextReviewAt,
+        clearResolvedAt: true,
+      );
+      target.mistakes[targetIndex] = updated;
+      return updated;
+    }
+
+    final id = target.nextMistakeId++;
+    final inserted = record.copyWith(
+      id: id,
+      errorTags: _mergeUniqueTags(const <String>[], record.errorTags),
+      srsStage: 0,
+      clearResolvedAt: true,
+    );
+    target.mistakes.add(inserted);
+    return inserted;
+  }
+
+  void _updateMistakeInState(_StoreState target, MistakeRecord record) {
+    final dedupedTags = _mergeUniqueTags(const <String>[], record.errorTags);
+    final clean = record.copyWith(errorTags: dedupedTags);
+
+    var targetIndex = -1;
+    if (clean.id != null) {
+      targetIndex = target.mistakes.indexWhere((m) => m.id == clean.id);
+    }
+    if (targetIndex < 0) {
+      for (var i = target.mistakes.length - 1; i >= 0; i--) {
+        final m = target.mistakes[i];
+        if (m.profileId == clean.profileId &&
+            m.questionId == clean.questionId) {
+          targetIndex = i;
+          break;
+        }
+      }
+    }
+
+    if (targetIndex >= 0) {
+      final existingId = target.mistakes[targetIndex].id;
+      final existingCreatedAt = target.mistakes[targetIndex].createdAt;
+      target.mistakes[targetIndex] = clean.copyWith(
+        id: existingId,
+        createdAt: existingCreatedAt,
+      );
+    } else {
+      final id = target.nextMistakeId++;
+      target.mistakes.add(clean.copyWith(id: id));
+    }
+  }
+
   @override
   Future<void> createProfileTransaction(CreateProfileRequest request) {
     return _runAtomic((draft) async {
@@ -319,6 +403,40 @@ class WebLocalGameStore implements GameStorageBundle {
             delta: 1,
             nowMs: request.nowMs,
           );
+        }
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> completePreviewTransaction(
+    PreviewCompletionWriteRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        final profileId = request.updatedProfile.id;
+        draft.profiles[profileId] = request.updatedProfile;
+
+        if (request.updatedCompanion != null) {
+          final c = request.updatedCompanion!;
+          draft.companions[_pairKey(c.profileId, c.companionId)] = c;
+        }
+
+        for (final kp in request.kpMasteryUpdates) {
+          draft.kpMastery[_pairKey(kp.profileId, kp.kpId)] = kp;
+        }
+
+        final logId = draft.nextSessionLogId++;
+        draft.sessionLogs.add(request.sessionLog.copyWith(id: logId));
+
+        for (final mistake in request.mistakeUpdates) {
+          if (mistake.id != null) {
+            _updateMistakeInState(draft, mistake);
+          } else {
+            _upsertMistakeInState(draft, mistake);
+          }
         }
       },
       beforeCommitHook: beforeCommitHook,
@@ -387,9 +505,21 @@ class WebLocalGameStore implements GameStorageBundle {
         final logId = draft.nextSessionLogId++;
         draft.sessionLogs.add(request.sessionLog.copyWith(id: logId));
 
+        final handledQuestionIds = <String>{};
+        for (final update in request.mistakeUpdates) {
+          handledQuestionIds.add(update.questionId);
+          if (update.id != null) {
+            _updateMistakeInState(draft, update);
+          } else {
+            _upsertMistakeInState(draft, update);
+          }
+        }
+
         for (final mistake in request.mistakes) {
-          final mId = draft.nextMistakeId++;
-          draft.mistakes.add(mistake.copyWith(id: mId));
+          if (handledQuestionIds.contains(mistake.questionId)) {
+            continue;
+          }
+          _upsertMistakeInState(draft, mistake);
         }
       },
       beforeCommitHook: beforeCommitHook,
@@ -607,10 +737,63 @@ class _WebDungeonProgressRepository implements DungeonProgressRepository {
   }
 
   @override
-  Future<List<MistakeRecord>> listMistakes(String profileId) async =>
-      List<MistakeRecord>.unmodifiable(
-        _store._state.mistakes.where((m) => m.profileId == profileId),
-      );
+  Future<List<MistakeRecord>> listMistakes(String profileId) async {
+    final items = _store._state.mistakes
+        .where((m) => m.profileId == profileId)
+        .toList()
+      ..sort((a, b) => (a.id ?? 0).compareTo(b.id ?? 0));
+    return List<MistakeRecord>.unmodifiable(items);
+  }
+
+  @override
+  Future<List<MistakeRecord>> listActiveMistakes(String profileId) async {
+    final items = _store._state.mistakes
+        .where((m) => m.profileId == profileId && m.resolvedAt == null)
+        .toList()
+      ..sort((a, b) {
+        final byReview = a.nextReviewAt.compareTo(b.nextReviewAt);
+        if (byReview != 0) {
+          return byReview;
+        }
+        final byCreated = a.createdAt.compareTo(b.createdAt);
+        if (byCreated != 0) {
+          return byCreated;
+        }
+        return (a.id ?? 0).compareTo(b.id ?? 0);
+      });
+    return List<MistakeRecord>.unmodifiable(items);
+  }
+
+  @override
+  Future<List<MistakeRecord>> listDueMistakes(
+    String profileId, {
+    required int nowMs,
+  }) async {
+    final items = _store._state.mistakes
+        .where(
+          (m) =>
+              m.profileId == profileId &&
+              m.resolvedAt == null &&
+              m.nextReviewAt <= nowMs,
+        )
+        .toList()
+      ..sort((a, b) {
+        final byReview = a.nextReviewAt.compareTo(b.nextReviewAt);
+        if (byReview != 0) {
+          return byReview;
+        }
+        final byStage = a.srsStage.compareTo(b.srsStage);
+        if (byStage != 0) {
+          return byStage;
+        }
+        final byCreated = a.createdAt.compareTo(b.createdAt);
+        if (byCreated != 0) {
+          return byCreated;
+        }
+        return (a.id ?? 0).compareTo(b.id ?? 0);
+      });
+    return List<MistakeRecord>.unmodifiable(items);
+  }
 
   @override
   Future<int> insertMistake(MistakeRecord record) async {
@@ -618,6 +801,19 @@ class _WebDungeonProgressRepository implements DungeonProgressRepository {
     _store._state.mistakes.add(record.copyWith(id: id));
     _store._persist();
     return id;
+  }
+
+  @override
+  Future<MistakeRecord> upsertMistakeOnWrong(MistakeRecord record) async {
+    final saved = _store._upsertMistakeInState(_store._state, record);
+    _store._persist();
+    return saved;
+  }
+
+  @override
+  Future<void> updateMistake(MistakeRecord record) async {
+    _store._updateMistakeInState(_store._state, record);
+    _store._persist();
   }
 }
 
@@ -667,4 +863,16 @@ class _WebSessionLogRepository implements SessionLogRepository {
     _store._state.dailyQuests[quest.id] = quest;
     _store._persist();
   }
+}
+
+List<String> _mergeUniqueTags(List<String> existing, List<String> incoming) {
+  final seen = <String>{};
+  final merged = <String>[];
+  for (final raw in <String>[...existing, ...incoming]) {
+    final tag = raw.trim();
+    if (tag.isNotEmpty && seen.add(tag)) {
+      merged.add(tag);
+    }
+  }
+  return List<String>.unmodifiable(merged);
 }

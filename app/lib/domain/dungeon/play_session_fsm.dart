@@ -3,6 +3,9 @@ import 'dart:math';
 
 import '../models/domain_entities.dart';
 import '../pack_models/pack_models.dart';
+import '../srs/srs_scheduler.dart';
+import 'adaptive_director.dart';
+import 'boss_battle_fsm.dart';
 import 'question_evaluator.dart';
 
 enum PlaySessionPhase {
@@ -66,7 +69,7 @@ class QuestionAttemptRecord {
   }
 }
 
-/// Captures an initial wrong attempt for M1->M2 `mistake_records` persistence.
+/// Captures an initial wrong attempt for `mistake_records` persistence.
 class MistakeDraft {
   const MistakeDraft({
     required this.questionId,
@@ -97,6 +100,7 @@ class DungeonSettlementResult {
     required this.itemDrops,
     required this.updatedKpMastery,
     required this.recordedMistakes,
+    this.mistakeSrsUpdates = const <MistakeRecord>[],
     required this.durationSec,
     required this.victoryStoryId,
   });
@@ -118,8 +122,12 @@ class DungeonSettlementResult {
   /// Updated [KpMasteryRecord] entries keyed by `kp_id`.
   final Map<String, KpMasteryRecord> updatedKpMastery;
 
-  /// Initial mistakes recorded during the session (for SRS in M2).
+  /// Initial mistake drafts recorded during the session.
   final List<MistakeDraft> recordedMistakes;
+
+  /// Full SRS-scheduled [MistakeRecord] upserts/updates (new stage-0 mistakes,
+  /// promoted review stages `+1/+3/+7/+14/+30 -> resolved`, or stage-0 resets).
+  final List<MistakeRecord> mistakeSrsUpdates;
   final int durationSec;
   final String? victoryStoryId;
 }
@@ -135,8 +143,14 @@ class PlaySessionState {
     required this.currentIndex,
     required this.phase,
     required this.attemptsByQuestionId,
+    this.activeMistakesByQuestionId = const <String, MistakeRecord>{},
     this.lastEvaluation,
+    this.lastGuidedStepEvaluation,
+    this.currentGuidedStepAnswers = const <String>[],
     this.revealedHintLevel = 0,
+    this.consecutiveWrongOnCurrentQuestion = 0,
+    this.directorSuggestion = AdaptiveDirectorSuggestion.none,
+    this.bossState,
     this.settlement,
   });
 
@@ -148,16 +162,30 @@ class PlaySessionState {
   final int currentIndex;
   final PlaySessionPhase phase;
   final Map<String, QuestionAttemptRecord> attemptsByQuestionId;
+  final Map<String, MistakeRecord> activeMistakesByQuestionId;
   final AnswerEvaluation? lastEvaluation;
+  final GuidedStepEvaluation? lastGuidedStepEvaluation;
+  final List<String> currentGuidedStepAnswers;
   final int revealedHintLevel;
+  final int consecutiveWrongOnCurrentQuestion;
+  final AdaptiveDirectorSuggestion directorSuggestion;
+  final BossBattleState? bossState;
   final DungeonSettlementResult? settlement;
 
   int get totalQuestions => questions.length;
   QuestionItem get currentQuestion => questions[currentIndex];
   bool get isCompleted => phase == PlaySessionPhase.completed;
+  bool get isBossBattle => bossState != null;
+
+  bool get isMistakeReviewSession =>
+      dungeon.dungeonType == 'mistake_dungeon_template' ||
+      dungeon.challengeSource.mode == 'dynamic_mistakes';
 
   int get planksBuiltCount =>
       attemptsByQuestionId.values.where((a) => a.solved).length;
+
+  /// Semantic alias for non-bridge game modes (kitchen, bubbles, boss, treasure).
+  int get solvedCount => planksBuiltCount;
 
   double get progressFraction =>
       totalQuestions == 0 ? 0.0 : planksBuiltCount / totalQuestions;
@@ -173,6 +201,22 @@ class PlaySessionState {
     }
     return null;
   }
+
+  /// All hints revealed so far for the current question (`1..revealedHintLevel`).
+  List<HintStep> get revealedHints {
+    if (revealedHintLevel <= 0) {
+      return const <HintStep>[];
+    }
+    final hints = currentQuestion.hintLadder
+        .where((h) => h.level <= revealedHintLevel)
+        .toList()
+      ..sort((a, b) => a.level.compareTo(b.level));
+    return List<HintStep>.unmodifiable(hints);
+  }
+
+  /// Whether at least one higher-level hint remains in `currentQuestion.hintLadder`.
+  bool get hasMoreHints =>
+      currentQuestion.hintLadder.any((h) => h.level > revealedHintLevel);
 
   CompanionExpression get companionExpression {
     switch (phase) {
@@ -192,21 +236,54 @@ class PlaySessionState {
   }
 }
 
-/// Pure-Dart dungeon play session state machine & settlement calculator.
+/// Pure-Dart dungeon play session state machine & settlement calculator
+/// integrating all 11 gameplay types, [BossBattleFsm], [AdaptiveDirector],
+/// hint-ladder mastery coefficients, and [SrsScheduler].
 class PlaySessionFsm {
   const PlaySessionFsm({
     this.evaluator = const QuestionEvaluator(),
+    this.bossBattleFsm = const BossBattleFsm(),
+    this.adaptiveDirector = const AdaptiveDirector(),
+    this.srsScheduler = const SrsScheduler(),
   });
 
   static const int kDungeonClearBondBonus = 10;
 
+  /// Mastery gain base deltas aligned with `docs/GAME_DESIGN_AND_PRODUCTION.md`.
+  static const double kNormalFirstTryMasteryDelta = 15.0;
+  static const double kNormalRetryMasteryDelta = 6.0;
+  static const double kMistakeClearFirstTryMasteryDelta = 20.0;
+  static const double kMistakeClearRetryMasteryDelta = 8.0;
+  static const double kUnsolvedMasteryDelta = -8.0;
+
+  /// Hint-ladder mastery retention coefficients:
+  /// - Independent (`0`): `1.0`
+  /// - L1 free hint (`1`): `0.95` (almost zero deduction, ZERO 3-star penalty)
+  /// - L2/L3 hints (`>=2`): `0.70`
+  static double hintMasteryCoefficient(int maxHintLevelUsed) {
+    if (maxHintLevelUsed <= 0) {
+      return 1.0;
+    }
+    if (maxHintLevelUsed == 1) {
+      return 0.95;
+    }
+    return 0.70;
+  }
+
   final QuestionEvaluator evaluator;
+  final BossBattleFsm bossBattleFsm;
+  final AdaptiveDirector adaptiveDirector;
+  final SrsScheduler srsScheduler;
 
   PlaySessionState start({
     required Dungeon dungeon,
     required List<QuestionItem> questions,
     required int previousClearCount,
     bool activeCompanionHasMaterialBoost = false,
+    bool hasLeafShieldSkill = false,
+    int bossMaxHearts = BossBattleFsm.kDefaultMaxHearts,
+    Map<String, MistakeRecord> activeMistakesByQuestionId =
+        const <String, MistakeRecord>{},
     int startedAtMs = 0,
   }) {
     if (questions.isEmpty) {
@@ -226,6 +303,30 @@ class PlaySessionFsm {
         ),
     };
 
+    BossBattleState? initialBoss;
+    if (dungeon.bossConfig != null) {
+      initialBoss = bossBattleFsm.start(
+        bossConfig: dungeon.bossConfig!,
+        hasLeafShieldSkill: hasLeafShieldSkill,
+        maxHearts: bossMaxHearts,
+      );
+    } else if (dungeon.gameMode?.kind == 'boss_beam_battle') {
+      initialBoss = bossBattleFsm.start(
+        bossConfig: BossConfig(
+          bossName: dungeon.title,
+          bossVisual: const MediaRef(
+            path: 'assets/images/boss_default.webp',
+            altText: '趣味守关大王',
+            status: 'planned',
+          ),
+          shieldPoints: questions.length,
+          helperSkillAllowed: true,
+        ),
+        hasLeafShieldSkill: hasLeafShieldSkill,
+        maxHearts: bossMaxHearts,
+      );
+    }
+
     return PlaySessionState(
       dungeon: dungeon,
       questions: List<QuestionItem>.unmodifiable(questions),
@@ -236,11 +337,15 @@ class PlaySessionFsm {
       phase: PlaySessionPhase.presenting,
       attemptsByQuestionId:
           Map<String, QuestionAttemptRecord>.unmodifiable(attempts),
+      activeMistakesByQuestionId:
+          Map<String, MistakeRecord>.unmodifiable(activeMistakesByQuestionId),
+      bossState: initialBoss,
     );
   }
 
   /// Evaluates a submitted answer for the current question immutably.
-  /// Wrong answers gently enter `feedbackRetry` so the child can try again.
+  /// Wrong answers gently enter `feedbackRetry` so the child can try again,
+  /// updating [BossBattleFsm] and [AdaptiveDirector] automatically.
   PlaySessionState submitAnswer(PlaySessionState state, Object? submittedAnswer) {
     if (state.isCompleted || state.phase == PlaySessionPhase.feedbackCorrect) {
       return state;
@@ -279,6 +384,23 @@ class PlaySessionFsm {
       state.attemptsByQuestionId,
     )..[question.questionId] = updatedRecord;
 
+    final nextBossState = state.bossState == null
+        ? null
+        : (evaluation.isCorrect
+            ? bossBattleFsm.onCorrectAnswer(state.bossState!)
+            : bossBattleFsm.onWrongAnswer(state.bossState!));
+
+    final nextConsecutiveWrong =
+        evaluation.isCorrect ? 0 : state.consecutiveWrongOnCurrentQuestion + 1;
+    final nextSuggestion = evaluation.isCorrect
+        ? AdaptiveDirectorSuggestion.none
+        : adaptiveDirector.evaluate(
+            question: question,
+            consecutiveWrongCount: nextConsecutiveWrong,
+            revealedHintLevel: state.revealedHintLevel,
+            lastDiagnosis: evaluation.matchedDiagnosis,
+          );
+
     return PlaySessionState(
       dungeon: state.dungeon,
       questions: state.questions,
@@ -291,13 +413,152 @@ class PlaySessionFsm {
           : PlaySessionPhase.feedbackRetry,
       attemptsByQuestionId:
           Map<String, QuestionAttemptRecord>.unmodifiable(updatedMap),
+      activeMistakesByQuestionId: state.activeMistakesByQuestionId,
       lastEvaluation: evaluation,
+      lastGuidedStepEvaluation: null,
+      currentGuidedStepAnswers: state.currentGuidedStepAnswers,
       revealedHintLevel: state.revealedHintLevel,
+      consecutiveWrongOnCurrentQuestion: nextConsecutiveWrong,
+      directorSuggestion: nextSuggestion,
+      bossState: nextBossState,
     );
   }
 
-  /// Reveals the next hint step in `currentQuestion.hintLadder`.
-  /// L1 hints NEVER penalize 3-star ratings (`hint_l1_penalty == false`).
+  /// Evaluates a single step inside a `step_by_step_guided` question without
+  /// resetting already-locked prior steps. When the final step succeeds,
+  /// completes the question via [submitAnswer] preserving attempt accuracy.
+  PlaySessionState submitGuidedStep(
+    PlaySessionState state, {
+    required int stepIndex,
+    required String selectedOptionId,
+  }) {
+    if (state.isCompleted || state.phase == PlaySessionPhase.feedbackCorrect) {
+      return state;
+    }
+
+    final question = state.currentQuestion;
+    final stepEval = evaluator.evaluateGuidedStep(
+      question,
+      stepIndex: stepIndex,
+      selectedOptionId: selectedOptionId,
+    );
+
+    if (!stepEval.isCorrect) {
+      final prevRecord = state.attemptsByQuestionId[question.questionId]!;
+      final nextAttemptCount = prevRecord.attemptCount + 1;
+      final isFirstAttempt = prevRecord.attemptCount == 0;
+      final updatedRecord = prevRecord.copyWith(
+        attemptCount: nextAttemptCount,
+        firstAttemptCorrect:
+            isFirstAttempt ? false : prevRecord.firstAttemptCorrect,
+        wrongAnswers: <Object?>[
+          ...prevRecord.wrongAnswers,
+          stepEval.submittedOptionId,
+        ],
+        matchedErrorTags: stepEval.matchedDiagnosis == null
+            ? prevRecord.matchedErrorTags
+            : <String>{
+                ...prevRecord.matchedErrorTags,
+                stepEval.matchedDiagnosis!.errorTag,
+              }.toList(),
+      );
+      final updatedMap = Map<String, QuestionAttemptRecord>.from(
+        state.attemptsByQuestionId,
+      )..[question.questionId] = updatedRecord;
+
+      final nextBossState = state.bossState == null
+          ? null
+          : bossBattleFsm.onWrongAnswer(state.bossState!);
+      final nextConsecutiveWrong = state.consecutiveWrongOnCurrentQuestion + 1;
+      final nextSuggestion = adaptiveDirector.evaluate(
+        question: question,
+        consecutiveWrongCount: nextConsecutiveWrong,
+        revealedHintLevel: state.revealedHintLevel,
+        lastDiagnosis: stepEval.matchedDiagnosis,
+      );
+
+      return PlaySessionState(
+        dungeon: state.dungeon,
+        questions: state.questions,
+        previousClearCount: state.previousClearCount,
+        activeCompanionHasMaterialBoost: state.activeCompanionHasMaterialBoost,
+        startedAtMs: state.startedAtMs,
+        currentIndex: state.currentIndex,
+        phase: PlaySessionPhase.feedbackRetry,
+        attemptsByQuestionId:
+            Map<String, QuestionAttemptRecord>.unmodifiable(updatedMap),
+        activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+        lastEvaluation: AnswerEvaluation(
+          questionId: question.questionId,
+          isCorrect: false,
+          submittedAnswer: stepEval.submittedOptionId,
+          feedbackText: stepEval.feedbackText,
+          feedbackVoice: stepEval.feedbackVoice,
+          matchedDiagnosis: stepEval.matchedDiagnosis,
+        ),
+        lastGuidedStepEvaluation: stepEval,
+        currentGuidedStepAnswers: state.currentGuidedStepAnswers,
+        revealedHintLevel: state.revealedHintLevel,
+        consecutiveWrongOnCurrentQuestion: nextConsecutiveWrong,
+        directorSuggestion: nextSuggestion,
+        bossState: nextBossState,
+      );
+    }
+
+    // Lock the solved step without resetting earlier steps.
+    final nextStepAnswers = List<String>.from(state.currentGuidedStepAnswers);
+    if (stepIndex < nextStepAnswers.length) {
+      nextStepAnswers[stepIndex] = stepEval.submittedOptionId;
+    } else {
+      nextStepAnswers.add(stepEval.submittedOptionId);
+    }
+    final frozenStepAnswers = List<String>.unmodifiable(nextStepAnswers);
+
+    if (!stepEval.isLastStep) {
+      return PlaySessionState(
+        dungeon: state.dungeon,
+        questions: state.questions,
+        previousClearCount: state.previousClearCount,
+        activeCompanionHasMaterialBoost: state.activeCompanionHasMaterialBoost,
+        startedAtMs: state.startedAtMs,
+        currentIndex: state.currentIndex,
+        phase: PlaySessionPhase.presenting,
+        attemptsByQuestionId: state.attemptsByQuestionId,
+        activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+        lastEvaluation: null,
+        lastGuidedStepEvaluation: stepEval,
+        currentGuidedStepAnswers: frozenStepAnswers,
+        revealedHintLevel: state.revealedHintLevel,
+        consecutiveWrongOnCurrentQuestion: 0,
+        directorSuggestion: AdaptiveDirectorSuggestion.none,
+        bossState: state.bossState,
+      );
+    }
+
+    // Final step solved -> submit full ordered step array cleanly.
+    final stateWithLockedSteps = PlaySessionState(
+      dungeon: state.dungeon,
+      questions: state.questions,
+      previousClearCount: state.previousClearCount,
+      activeCompanionHasMaterialBoost: state.activeCompanionHasMaterialBoost,
+      startedAtMs: state.startedAtMs,
+      currentIndex: state.currentIndex,
+      phase: PlaySessionPhase.presenting,
+      attemptsByQuestionId: state.attemptsByQuestionId,
+      activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+      lastEvaluation: state.lastEvaluation,
+      lastGuidedStepEvaluation: stepEval,
+      currentGuidedStepAnswers: frozenStepAnswers,
+      revealedHintLevel: state.revealedHintLevel,
+      consecutiveWrongOnCurrentQuestion: 0,
+      directorSuggestion: AdaptiveDirectorSuggestion.none,
+      bossState: state.bossState,
+    );
+    return submitAnswer(stateWithLockedSteps, frozenStepAnswers);
+  }
+
+  /// Reveals the next hint step in `currentQuestion.hintLadder` strictly in
+  /// L1 -> L2 -> L3 order. L1 hints NEVER penalize 3-star ratings.
   PlaySessionState requestHint(PlaySessionState state) {
     if (state.isCompleted || state.phase == PlaySessionPhase.feedbackCorrect) {
       return state;
@@ -342,8 +603,42 @@ class PlaySessionFsm {
       phase: PlaySessionPhase.presenting,
       attemptsByQuestionId:
           Map<String, QuestionAttemptRecord>.unmodifiable(updatedMap),
+      activeMistakesByQuestionId: state.activeMistakesByQuestionId,
       lastEvaluation: state.lastEvaluation,
+      lastGuidedStepEvaluation: state.lastGuidedStepEvaluation,
+      currentGuidedStepAnswers: state.currentGuidedStepAnswers,
       revealedHintLevel: nextHint.level,
+      consecutiveWrongOnCurrentQuestion:
+          state.consecutiveWrongOnCurrentQuestion,
+      directorSuggestion: AdaptiveDirectorSuggestion.none,
+      bossState: state.bossState,
+    );
+  }
+
+  /// Dismisses the active companion L1 hint invitation bubble without revealing a hint.
+  PlaySessionState dismissDirectorSuggestion(PlaySessionState state) {
+    if (!state.directorSuggestion.hasSuggestion) {
+      return state;
+    }
+    return PlaySessionState(
+      dungeon: state.dungeon,
+      questions: state.questions,
+      previousClearCount: state.previousClearCount,
+      activeCompanionHasMaterialBoost: state.activeCompanionHasMaterialBoost,
+      startedAtMs: state.startedAtMs,
+      currentIndex: state.currentIndex,
+      phase: state.phase,
+      attemptsByQuestionId: state.attemptsByQuestionId,
+      activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+      lastEvaluation: state.lastEvaluation,
+      lastGuidedStepEvaluation: state.lastGuidedStepEvaluation,
+      currentGuidedStepAnswers: state.currentGuidedStepAnswers,
+      revealedHintLevel: state.revealedHintLevel,
+      consecutiveWrongOnCurrentQuestion:
+          state.consecutiveWrongOnCurrentQuestion,
+      directorSuggestion: AdaptiveDirectorSuggestion.none,
+      bossState: state.bossState,
+      settlement: state.settlement,
     );
   }
 
@@ -352,6 +647,7 @@ class PlaySessionFsm {
     PlaySessionState state, {
     required String profileId,
     required Map<String, KpMasteryRecord> existingMasteryByKpId,
+    Map<String, MistakeRecord>? existingMistakesByQuestionId,
     int? nowMs,
     Random? random,
   }) {
@@ -370,6 +666,8 @@ class PlaySessionFsm {
         currentIndex: nextIndex,
         phase: PlaySessionPhase.presenting,
         attemptsByQuestionId: state.attemptsByQuestionId,
+        activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+        bossState: state.bossState,
       );
     }
 
@@ -377,6 +675,8 @@ class PlaySessionFsm {
       state: state,
       profileId: profileId,
       existingMasteryByKpId: existingMasteryByKpId,
+      existingMistakesByQuestionId:
+          existingMistakesByQuestionId ?? state.activeMistakesByQuestionId,
       nowMs: nowMs ?? state.startedAtMs,
       random: random,
     );
@@ -390,18 +690,26 @@ class PlaySessionFsm {
       currentIndex: state.currentIndex,
       phase: PlaySessionPhase.completed,
       attemptsByQuestionId: state.attemptsByQuestionId,
+      activeMistakesByQuestionId: state.activeMistakesByQuestionId,
       lastEvaluation: state.lastEvaluation,
+      lastGuidedStepEvaluation: state.lastGuidedStepEvaluation,
+      currentGuidedStepAnswers: state.currentGuidedStepAnswers,
       revealedHintLevel: state.revealedHintLevel,
+      consecutiveWrongOnCurrentQuestion: 0,
+      directorSuggestion: AdaptiveDirectorSuggestion.none,
+      bossState: state.bossState,
       settlement: settlement,
     );
   }
 
-  /// Calculates final stars, XP, stardust, item/material drops, mastery updates,
-  /// and recorded mistakes deterministically.
+  /// Calculates final stars, XP, stardust, item/material drops, mastery updates
+  /// (with hint-ladder coefficient & mistake-clearing bonus), recorded mistake
+  /// drafts, and SRS updates (`mistakeSrsUpdates`) deterministically.
   DungeonSettlementResult calculateSettlement({
     required PlaySessionState state,
     required String profileId,
     required Map<String, KpMasteryRecord> existingMasteryByKpId,
+    Map<String, MistakeRecord>? existingMistakesByQuestionId,
     required int nowMs,
     Random? random,
   }) {
@@ -410,6 +718,10 @@ class PlaySessionFsm {
     var firstCorrect = 0;
     var hintsUsedTotal = 0;
     final mistakes = <MistakeDraft>[];
+    final mistakeSrsUpdates = <MistakeRecord>[];
+    final activeMistakes =
+        existingMistakesByQuestionId ?? state.activeMistakesByQuestionId;
+    final isMistakeReview = state.isMistakeReviewSession;
 
     final workingMastery = Map<String, KpMasteryRecord>.from(
       existingMasteryByKpId,
@@ -422,13 +734,20 @@ class PlaySessionFsm {
       }
       hintsUsedTotal += attempt.hintsUsedCount;
 
+      final hintCoeff = hintMasteryCoefficient(attempt.maxHintLevelUsed);
       final double masteryDelta;
       if (attempt.firstAttemptCorrect) {
-        masteryDelta = 15.0 * attempt.masteryWeight;
+        final base = isMistakeReview
+            ? kMistakeClearFirstTryMasteryDelta
+            : kNormalFirstTryMasteryDelta;
+        masteryDelta = base * attempt.masteryWeight * hintCoeff;
       } else if (attempt.solved) {
-        masteryDelta = 6.0 * attempt.masteryWeight;
+        final base = isMistakeReview
+            ? kMistakeClearRetryMasteryDelta
+            : kNormalRetryMasteryDelta;
+        masteryDelta = base * attempt.masteryWeight * hintCoeff;
       } else {
-        masteryDelta = -8.0;
+        masteryDelta = kUnsolvedMasteryDelta;
       }
 
       for (final kpId in question.kpIds) {
@@ -450,17 +769,54 @@ class PlaySessionFsm {
         );
       }
 
+      final existingMistake = activeMistakes[question.questionId];
+
       if (!attempt.firstAttemptCorrect && attempt.wrongAnswers.isNotEmpty) {
+        final wrongJson = jsonEncode(attempt.wrongAnswers.first);
         for (final kpId in question.kpIds) {
           mistakes.add(
             MistakeDraft(
               questionId: question.questionId,
               kpId: kpId,
-              wrongAnswerJson: jsonEncode(attempt.wrongAnswers.first),
+              wrongAnswerJson: wrongJson,
               errorTags: attempt.matchedErrorTags,
             ),
           );
         }
+
+        if (existingMistake != null) {
+          mistakeSrsUpdates.add(
+            srsScheduler.onReviewWrong(
+              existing: existingMistake,
+              wrongAnswerJson: wrongJson,
+              newErrorTags: attempt.matchedErrorTags,
+              nowMs: nowMs,
+            ),
+          );
+        } else {
+          final primaryKpId =
+              question.kpIds.isNotEmpty ? question.kpIds.first : '';
+          mistakeSrsUpdates.add(
+            srsScheduler.createOnWrong(
+              profileId: profileId,
+              questionId: question.questionId,
+              kpId: primaryKpId,
+              wrongAnswerJson: wrongJson,
+              errorTags: attempt.matchedErrorTags,
+              nowMs: nowMs,
+            ),
+          );
+        }
+      } else if (attempt.firstAttemptCorrect &&
+          isMistakeReview &&
+          existingMistake != null &&
+          !srsScheduler.isResolved(existingMistake)) {
+        mistakeSrsUpdates.add(
+          srsScheduler.onReviewCorrect(
+            existing: existingMistake,
+            nowMs: nowMs,
+          ),
+        );
       }
     }
 
@@ -528,6 +884,7 @@ class PlaySessionFsm {
         updatedKpMastery,
       ),
       recordedMistakes: List<MistakeDraft>.unmodifiable(mistakes),
+      mistakeSrsUpdates: List<MistakeRecord>.unmodifiable(mistakeSrsUpdates),
       durationSec: durationSec,
       victoryStoryId: state.dungeon.storyTriggers?.victoryStoryId,
     );

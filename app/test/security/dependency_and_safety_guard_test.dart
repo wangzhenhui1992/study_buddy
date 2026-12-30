@@ -176,7 +176,7 @@ void main() {
     });
 
     test(
-        'Android main manifest enforces sensorLandscape and zero network permissions',
+        'Android main manifest enforces sensorLandscape, zero active network/audio permissions, and strips ACCESS_NETWORK_STATE',
         () {
       final manifestFile =
           File('${appRoot.path}/android/app/src/main/AndroidManifest.xml');
@@ -184,10 +184,50 @@ void main() {
 
       final content = manifestFile.readAsStringSync();
       expect(content, contains('android:screenOrientation="sensorLandscape"'));
-      expect(content, isNot(contains('android.permission.INTERNET')));
       expect(
         content,
-        isNot(contains('android.permission.ACCESS_NETWORK_STATE')),
+        contains('xmlns:tools="http://schemas.android.com/tools"'),
+      );
+      expect(content, isNot(contains('android.permission.INTERNET')));
+      expect(content, isNot(contains('android.permission.RECORD_AUDIO')));
+
+      final permissionTagPattern = RegExp(
+        r'<uses-permission\b[^>]*>',
+        dotAll: true,
+      );
+      final permissionTags = permissionTagPattern
+          .allMatches(content)
+          .map((match) => match.group(0)!)
+          .toList();
+
+      final networkStateTags = permissionTags
+          .where((tag) => tag.contains('android.permission.ACCESS_NETWORK_STATE'))
+          .toList();
+      expect(
+        networkStateTags,
+        isNotEmpty,
+        reason:
+            'Main manifest must explicitly strip transitive ACCESS_NETWORK_STATE via tools:node="remove"',
+      );
+
+      final toolsRemovePattern = RegExp(r'''tools:node\s*=\s*["']remove["']''');
+      for (final tag in networkStateTags) {
+        expect(
+          toolsRemovePattern.hasMatch(tag),
+          isTrue,
+          reason:
+              'Every ACCESS_NETWORK_STATE declaration in AndroidManifest.xml must carry tools:node="remove": $tag',
+        );
+      }
+
+      // Ensure no stray ACCESS_NETWORK_STATE reference exists outside validated removal tags.
+      final totalOccurrences =
+          'android.permission.ACCESS_NETWORK_STATE'.allMatches(content).length;
+      expect(
+        totalOccurrences,
+        networkStateTags.length,
+        reason:
+            'Unexpected ACCESS_NETWORK_STATE occurrence outside <uses-permission ... tools:node="remove">',
       );
     });
   });

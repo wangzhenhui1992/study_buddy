@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/audio/audio_voice_service.dart';
 import '../../domain/pack_models/pack_models.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
@@ -37,6 +38,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _selectedCompanionId;
   bool _isSubmitting = false;
   String? _validationHint;
+  String? _submitErrorMessage;
 
   @override
   void dispose() {
@@ -48,6 +50,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() {
       _nicknameController.text = nickname;
       _validationHint = null;
+      _submitErrorMessage = null;
     });
   }
 
@@ -57,6 +60,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   ) {
     setState(() {
       _selectedCompanionId = companion.companionId;
+      _submitErrorMessage = null;
     });
     unawaited(
       ref.read(audioVoiceServiceProvider).speak(
@@ -88,6 +92,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() {
       _isSubmitting = true;
       _validationHint = null;
+      _submitErrorMessage = null;
     });
 
     try {
@@ -97,6 +102,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             grade: _selectedGrade,
             companionId: companionId,
           );
+    } catch (_) {
+      unawaited(
+        ref.read(audioVoiceServiceProvider).playSfx(
+              SfxCue.gentleRetry,
+              packRootPath: gameState.pack.packRoot,
+            ),
+      );
+      if (mounted) {
+        setState(() {
+          _submitErrorMessage = '准备树叶小船时遇到一点小波动，请再点一次「开启冒险」试试哦！';
+        });
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -268,8 +285,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               controller: _nicknameController,
               maxLength: 12,
               onChanged: (_) {
-                if (_validationHint != null) {
-                  setState(() => _validationHint = null);
+                if (_validationHint != null || _submitErrorMessage != null) {
+                  setState(() {
+                    _validationHint = null;
+                    _submitErrorMessage = null;
+                  });
                 }
               },
               decoration: const InputDecoration(
@@ -593,6 +613,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           const SizedBox(height: 10),
           ?previewCard,
+          if (_submitErrorMessage != null) ...<Widget>[
+            const SizedBox(height: 8),
+            _buildSubmitErrorBanner(_submitErrorMessage!),
+          ],
           const SizedBox(height: 12),
           TactileGameButton(
             key: const ValueKey<String>('onboarding_start_adventure_btn'),
@@ -613,6 +637,38 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubmitErrorBanner(String message) {
+    return Container(
+      key: const ValueKey<String>('onboarding_submit_error_banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: StudyBuddyColors.coralSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: StudyBuddyColors.warmCoral, width: 2),
+      ),
+      child: Row(
+        children: <Widget>[
+          const Icon(
+            Icons.refresh_rounded,
+            color: StudyBuddyColors.coralDeep,
+            size: 22,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: StudyBuddyColors.coralDeep,
+              ),
             ),
           ),
         ],

@@ -1,0 +1,72 @@
+# island-map-and-bridge-dungeon Delta Specification
+
+## MODIFIED Requirements
+
+### Requirement: 数据驱动的橡果森林岛 2D 绘本迷雾地图
+冒险主界面 SHALL 从内容包读取 `stories.islands` 与 `dungeons[].map_node`（对齐 `story-chapter.schema.json` 与 `dungeon.schema.json`），在横屏 2D 绘本画布按坐标、路径、`unlock_rule` 与迷雾半径渲染节点；启航包全部 4 个地图节点 MUST 100% 可玩（仅对未注册的未来扩展外壳展示温和预告），并配备 >= `56dp` 底部探索坞直达预习、学伴实验室、错题清雾站与素养探索。
+
+#### Scenario: 岛屿地图按内容包坐标渲染全部节点并动态评估解锁规则
+- **GIVEN** 角色已进入橡果森林岛（`isl.g1.acorn_forest`）且尚未通关任何副本
+- **WHEN** 地图页面渲染 `g1s1-starter-dungeons.json` 中全部 4 个 `map_node` 与底部儿童探索坞
+- **THEN** 「森林数字桥」「错题迷雾山谷」「绿色家园分类大冒险」均显示为开放可玩节点，需前置 1 星的「顽皮松果大王」显示为锁定迷雾节点，无硬编码坐标且全部节点与探索坞按钮热区均 >= `56dp`
+
+#### Scenario: 点击暂未开放的 M2 游戏外壳节点展示友好语音预告
+- **GIVEN** 测试夹具或未来扩展包中存在声明未注册 `game_mode.kind` 或未支持题型的节点（沿用 M1 能力降级预告契约，而启航包全部 4 个节点均已开放可玩）
+- **WHEN** 儿童在地图上点击该未注册扩展节点
+- **THEN** `DungeonCapabilityChecker` 优雅弹出伙伴温和预告卡片（带语音朗读与「去森林数字桥」等推荐可玩引导按钮），绝不崩溃或白屏
+
+#### Scenario: 通过主岛底部探索坞一键进入预习、作业辅导、错题清雾站与素养探索
+- **GIVEN** 角色位于橡果森林岛主地图且本地存在 1 道未解决错题
+- **WHEN** 儿童依次查看并点击底部探索坞中的「预习侦察」「学伴实验室」「错题清雾站」「素养探索」大按钮
+- **THEN** 错题清雾站按钮展示待清雾角标，全部 4 个入口均准确跳转至对应离线场景页面且横屏布局零溢出
+
+### Requirement: 副本答题与结算领域引擎（PlaySessionFsm）
+纯 Dart 领域层 SHALL 扩展 `PlaySessionFsm` 与 `QuestionEvaluator`（对齐 `question-item.schema.json` 与 `dungeon.schema.json`），支持全部 11 种互动题型判题、L1 启发提示零扣星（`hint_l1_penalty == false`）、1–3 星评定、首通/重玩 XP、星尘、亲密度与确定性区间 `material_drops` 计算，并在结算时同步输出错题 SRS 新增/复习推进变更与 `kp_mastery` 更新。
+
+#### Scenario: 首通森林数字桥 3 题全对结算 3 星、掉落与掌握度
+- **GIVEN** 角色首次进入 `dng.g1s1.math.u01_forest_bridge`（依次含 `fill_blank_tiles`、`single_choice_visual`、`true_false_visual` 3 题）
+- **WHEN** 依次提交正确答案 `["T4"]`、`"B"`、`"F"` 完成结算
+- **THEN** 引擎评定 3 星，发放 `first_clear_xp = 60`、`stardust = 20`、固定与满星掉落、区间的 `rew.mat.acorn_wood`/`rew.mat.star_ore` 材料，并将关联 2 个 `kp_id` 掌握度正向提升
+
+#### Scenario: 重玩已通关副本发放递减经验并保留最高星级
+- **GIVEN** 角色已以 3 星通关过 `dng.g1s1.math.u01_forest_bridge`
+- **WHEN** 再次游玩该副本并以 2 星成绩结算
+- **THEN** 引擎发放 `repeat_clear_xp = 25`（而非首通 60 XP），同时 `dungeon_progress.best_stars` 保持最高记录 3 星且 `clear_count` 加 1
+
+#### Scenario: 英语听音选图题型判题与错因反馈匹配
+- **GIVEN** 引擎加载 `q.g1s1.english.u01_kp01_001`（`audio_listen_pick`）
+- **WHEN** 提交错误选项 `"B"` 后再提交正确选项 `"A"`
+- **THEN** 首次提交命中 `error_diagnosis` 中 `trigger_value == "B"` 的温和鼓励反馈，再次提交 `"A"` 判定正确并推进流程
+
+#### Scenario: 错题副本首答清雾显著提升掌握度并输出 SRS 晋级变更
+- **GIVEN** 角色进入 `dng.g1s1.math.u01_mistake_mist` 复习 2 道到期错题并均首答正确
+- **WHEN** `PlaySessionFsm` 执行结算计算
+- **THEN** 结算结果包含对应 `mistakeSrsUpdates` 晋级记录，且关联 `kp_mastery` 获得高于普通重试的显著正向掌握度增幅
+
+### Requirement: 通关结算页、胜利剧情衔接与双轨离线语音
+副本完成 SHALL 在单次本地事务中原子落库角色升级、星尘、掉落、亲密度、副本进度、`kp_mastery`、错题 SRS 变更与 `session_logs`；建档、剧情与副本结算异步提交 MUST 以 `try/catch/finally` 防止异常卡死；语音服务支持本地音频优先、TTS 降级、Audio Ducking 与 SFX 钩子；`AndroidManifest.xml` MUST 用 `tools:node="remove"` 剥离传递依赖 `ACCESS_NETWORK_STATE`。
+
+#### Scenario: 结算页落库后重启应用全部进度完整保留
+- **GIVEN** 儿童在副本或错题清雾结算页领取星级、XP、星尘、锻造材料与错题 SRS 进展后返回地图
+- **WHEN** 杀进程并重新启动应用
+- **THEN** 角色等级/经验、星尘、背包材料、副本迷雾解锁状态及 `mistake_records` 的 `srs_stage` 与 `next_review_at` 与重启前完全一致
+
+#### Scenario: 配置了胜利剧情的副本在结算后顺利触发胜利剧场
+- **GIVEN** 任意通关副本配置了有效的 `story_triggers.victory_story_id`（如 `sty.g1s1.pinecone_boss_victory`）
+- **WHEN** 儿童在结算页点击观看胜利故事按钮
+- **THEN** 应用自动衔接进入对应胜利分支剧情剧场并在完成后收藏其故事绘本页（如 `pg.g1s1.pinecone_king_friends`）
+
+#### Scenario: 离线音频缺失时语音服务自动降级不中断交互
+- **GIVEN** 当前台词或 `audio_listen_pick` 题目的 `audio_status` 为 `"tts_only"` 或 `"planned"`（本地音频文件尚未生成）
+- **WHEN** 页面自动朗读或儿童点击小喇叭按钮
+- **THEN** `AudioVoiceService` 触发 BGM 闪避至 `0.25` 并自动降级调用本地 TTS（缺失引擎则安全降级无异常），结束后在 `finally` 中恢复 BGM 音量至 `1.0`
+
+#### Scenario: 异步持久化抛出异常时界面温和提示且提交按钮自动恢复可点
+- **GIVEN** 自动化测试注入存储写入失败异常，模拟建档、剧情完成、预习结算或副本结算保存出错
+- **WHEN** 儿童点击提交按钮触发异步持久化
+- **THEN** 加载态在 `finally` 块安全复位并显示温和重试提示，提交按钮绝不永久灰置卡死
+
+#### Scenario: AndroidManifest 剥离传递依赖网络状态权限且保持零网络权限
+- **GIVEN** 静态安全守卫测试扫描 `app/android/app/src/main/AndroidManifest.xml`
+- **WHEN** 核验权限声明与合并约束
+- **THEN** 主清单不含 `android.permission.INTERNET`，且 `android.permission.ACCESS_NETWORK_STATE` 明确带有 `tools:node="remove"` 属性

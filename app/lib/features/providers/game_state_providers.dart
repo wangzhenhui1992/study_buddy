@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,6 +24,7 @@ class AppGameState {
     this.storyProgressById = const <String, StoryProgressRecord>{},
     this.dungeonProgressById = const <String, DungeonProgressRecord>{},
     this.kpMasteryById = const <String, KpMasteryRecord>{},
+    this.mistakes = const <MistakeRecord>[],
     this.recentSessions = const <SessionLogRecord>[],
   });
 
@@ -33,6 +36,7 @@ class AppGameState {
   final Map<String, StoryProgressRecord> storyProgressById;
   final Map<String, DungeonProgressRecord> dungeonProgressById;
   final Map<String, KpMasteryRecord> kpMasteryById;
+  final List<MistakeRecord> mistakes;
   final List<SessionLogRecord> recentSessions;
 
   bool get hasProfile => profile != null;
@@ -57,6 +61,52 @@ class AppGameState {
 
   bool get activeCompanionHasMaterialBoost =>
       activeCompanionDef?.petSkill?.skillCode == 'material_drop_boost';
+
+  /// True if the child owns `rew.skill.leaf_shield` or has an active companion
+  /// with the `boss_shield_plus_one` skill.
+  bool get hasBossLeafShield =>
+      (inventoryByRewardId[BossBattleFsm.kLeafShieldRewardId]?.quantity ?? 0) >
+          0 ||
+      activeCompanionDef?.petSkill?.skillCode ==
+          BossBattleFsm.kBossShieldPetSkillCode;
+
+  /// All unresolved mistakes sorted by earliest review time first.
+  List<MistakeRecord> get activeMistakes {
+    final list = mistakes.where((m) => m.resolvedAt == null).toList()
+      ..sort((a, b) {
+        final byDue = a.nextReviewAt.compareTo(b.nextReviewAt);
+        if (byDue != 0) {
+          return byDue;
+        }
+        return a.createdAt.compareTo(b.createdAt);
+      });
+    return List<MistakeRecord>.unmodifiable(list);
+  }
+
+  /// All mastered/resolved mistakes sorted by most recently resolved first.
+  List<MistakeRecord> get resolvedMistakes {
+    final list = mistakes.where((m) => m.resolvedAt != null).toList()
+      ..sort((a, b) => (b.resolvedAt ?? 0).compareTo(a.resolvedAt ?? 0));
+    return List<MistakeRecord>.unmodifiable(list);
+  }
+
+  int get activeMistakeCount => activeMistakes.length;
+
+  /// Active unresolved mistakes due at or before [nowMs].
+  List<MistakeRecord> dueMistakesAt(int nowMs) =>
+      List<MistakeRecord>.unmodifiable(
+        activeMistakes.where((m) => m.nextReviewAt <= nowMs),
+      );
+
+  /// Active mistakes indexed by `questionId` for quick O(1) lookup.
+  Map<String, MistakeRecord> get activeMistakesByQuestionId =>
+      Map<String, MistakeRecord>.unmodifiable(<String, MistakeRecord>{
+        for (final m in activeMistakes) m.questionId: m,
+      });
+
+  bool isMaterialPreviewed(String materialId) => recentSessions.any(
+        (s) => s.scenarioType == 'preview' && s.dungeonId == materialId,
+      );
 
   GrowthStage? get currentGrowthStage {
     final level = profile?.level ?? 1;
@@ -147,6 +197,24 @@ class DungeonSettlementPersistenceResult {
   final List<String> newlyUnlockedDungeonIds;
 }
 
+class PreviewCompletionPersistenceResult {
+  const PreviewCompletionPersistenceResult({
+    required this.materialId,
+    required this.xpUpdate,
+    required this.stardustEarned,
+    this.bondUpdate,
+    required this.quickCheckCorrectCount,
+    required this.quickCheckTotalCount,
+  });
+
+  final String materialId;
+  final AvatarXpUpdate xpUpdate;
+  final int stardustEarned;
+  final CompanionBondUpdate? bondUpdate;
+  final int quickCheckCorrectCount;
+  final int quickCheckTotalCount;
+}
+
 /// Global Riverpod AsyncNotifier coordinating content pack bootstrap, profile
 /// creation, branching story completion, and atomic dungeon settlements.
 class GameSessionController extends AsyncNotifier<AppGameState> {
@@ -190,7 +258,8 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     final stories = await storage.stories.listStoryProgress(profile.id);
     final dungeons = await storage.dungeons.listDungeonProgress(profile.id);
     final mastery = await storage.dungeons.getKpMasteryMap(profile.id);
-    final logs = await storage.sessions.listSessionLogs(profile.id, limit: 20);
+    final mistakes = await storage.dungeons.listMistakes(profile.id);
+    final logs = await storage.sessions.listSessionLogs(profile.id, limit: 50);
 
     return AppGameState(
       pack: pack,
@@ -217,6 +286,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         },
       ),
       kpMasteryById: mastery,
+      mistakes: mistakes,
       recentSessions: logs,
     );
   }
@@ -484,19 +554,21 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       createdAt: nowMs,
     );
 
-    final mistakes = <MistakeRecord>[
-      for (final draft in settlement.recordedMistakes)
-        MistakeRecord(
-          profileId: profile.id,
-          questionId: draft.questionId,
-          kpId: draft.kpId,
-          wrongAnswerJson: draft.wrongAnswerJson,
-          errorTags: draft.errorTags,
-          srsStage: 0,
-          nextReviewAt: nowMs + _oneDayMs,
-          createdAt: nowMs,
-        ),
-    ];
+    final fallbackMistakes = settlement.mistakeSrsUpdates.isNotEmpty
+        ? const <MistakeRecord>[]
+        : <MistakeRecord>[
+            for (final draft in settlement.recordedMistakes)
+              MistakeRecord(
+                profileId: profile.id,
+                questionId: draft.questionId,
+                kpId: draft.kpId,
+                wrongAnswerJson: draft.wrongAnswerJson,
+                errorTags: draft.errorTags,
+                srsStage: 0,
+                nextReviewAt: nowMs + _oneDayMs,
+                createdAt: nowMs,
+              ),
+          ];
 
     await storage.runSettlementTransaction(
       DungeonSettlementWriteRequest(
@@ -508,7 +580,8 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         itemDrops: settlement.itemDrops,
         rewardCategoryById: rewardCategoryById,
         sessionLog: sessionLog,
-        mistakes: mistakes,
+        mistakes: fallbackMistakes,
+        mistakeUpdates: settlement.mistakeSrsUpdates,
         nowMs: nowMs,
       ),
     );
@@ -520,6 +593,202 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       bondUpdate: bondUpdate,
       newlyUnlockedDungeonIds: List<String>.unmodifiable(newlyUnlocked),
     );
+  }
+
+  /// Atomically persists completion of an offline preview guide material
+  /// (`learning-material`), awarding light exploration XP/stardust/bond,
+  /// nudging associated `kp_mastery`, recording a `preview` session log, and
+  /// storing any wrong quick-check attempts in `mistake_records`.
+  Future<PreviewCompletionPersistenceResult> completePreviewMaterial({
+    required LearningMaterial material,
+    int quickCheckCorrectCount = 0,
+    int quickCheckTotalCount = 0,
+    int durationSec = 60,
+    List<MistakeDraft> quickCheckMistakes = const <MistakeDraft>[],
+    int xpReward = 20,
+    int stardustReward = 10,
+    int companionBondReward = 5,
+  }) async {
+    final current = state.valueOrNull ?? await future;
+    final profile = current.profile;
+    if (profile == null) {
+      throw StateError('Cannot complete preview before a child profile exists');
+    }
+
+    final storage = await ref.read(storageBundleProvider.future);
+    final calculator = ref.read(avatarGrowthCalculatorProvider);
+    final srs = ref.read(srsSchedulerProvider);
+    final nowMs = ref.read(clockProvider)();
+
+    final xpUpdate = calculator.applyXp(
+      profile: profile,
+      xpDelta: xpReward,
+      growthStages: current.pack.growthStages,
+      nowMs: nowMs,
+    );
+    final updatedProfile = calculator.applyStardust(
+      profile: xpUpdate.profile,
+      delta: stardustReward,
+      nowMs: nowMs,
+    );
+
+    CompanionBondUpdate? bondUpdate;
+    final activeCompanion = current.activeCompanionState;
+    final activeCompDef = current.activeCompanionDef;
+    if (activeCompanion != null &&
+        activeCompDef != null &&
+        companionBondReward > 0) {
+      bondUpdate = calculator.applyCompanionBond(
+        state: activeCompanion,
+        bondDelta: companionBondReward,
+        companion: activeCompDef,
+        nowMs: nowMs,
+      );
+    }
+
+    final kpUpdates = <KpMasteryRecord>[];
+    for (final kpId in material.kpIds) {
+      final prev = current.kpMasteryById[kpId] ??
+          KpMasteryRecord(
+            profileId: profile.id,
+            kpId: kpId,
+            masteryScore: 0.0,
+            attempts: 0,
+            correctCount: 0,
+            lastPracticedAt: nowMs,
+          );
+      kpUpdates.add(
+        prev.copyWith(
+          masteryScore: (prev.masteryScore + 5.0).clamp(0.0, 100.0),
+          attempts: prev.attempts + 1,
+          correctCount: prev.correctCount + 1,
+          lastPracticedAt: nowMs,
+        ),
+      );
+    }
+
+    final safeTotal = quickCheckTotalCount < 0 ? 0 : quickCheckTotalCount;
+    final safeCorrect = quickCheckCorrectCount.clamp(0, safeTotal);
+    final rate = safeTotal == 0 ? 1.0 : safeCorrect / safeTotal;
+
+    final sessionLog = SessionLogRecord(
+      profileId: profile.id,
+      dungeonId: material.materialId,
+      scenarioType: 'preview',
+      subject: material.subject,
+      durationSec: durationSec < 1 ? 1 : durationSec,
+      correctCount: safeCorrect,
+      totalCount: safeTotal,
+      correctRate: rate,
+      hintsUsed: 0,
+      starsEarned: 3,
+      xpEarned: xpReward,
+      stardustEarned: stardustReward,
+      createdAt: nowMs,
+    );
+
+    final mistakeUpdates = <MistakeRecord>[
+      for (final draft in quickCheckMistakes)
+        srs.createOnWrong(
+          profileId: profile.id,
+          questionId: draft.questionId,
+          kpId: draft.kpId,
+          wrongAnswerJson: draft.wrongAnswerJson,
+          errorTags: draft.errorTags,
+          nowMs: nowMs,
+        ),
+    ];
+
+    await storage.completePreviewTransaction(
+      PreviewCompletionWriteRequest(
+        updatedProfile: updatedProfile,
+        updatedCompanion: bondUpdate?.state,
+        kpMasteryUpdates: kpUpdates,
+        sessionLog: sessionLog,
+        mistakeUpdates: mistakeUpdates,
+        nowMs: nowMs,
+      ),
+    );
+
+    await reload();
+    return PreviewCompletionPersistenceResult(
+      materialId: material.materialId,
+      xpUpdate: xpUpdate,
+      stardustEarned: stardustReward,
+      bondUpdate: bondUpdate,
+      quickCheckCorrectCount: safeCorrect,
+      quickCheckTotalCount: safeTotal,
+    );
+  }
+
+  /// Persists a single practice attempt from Homework Lab (`/homework`).
+  /// Wrong answers are deduplicated into `mistake_records` at `srsStage = 0`
+  /// (`+1` day) immediately so they appear in Mistake Station and Mist Valley.
+  Future<MistakeRecord?> recordPracticeAttempt({
+    required QuestionItem question,
+    required AnswerEvaluation evaluation,
+    int maxHintLevelUsed = 0,
+    bool updateMastery = true,
+  }) async {
+    final current = state.valueOrNull ?? await future;
+    final profile = current.profile;
+    if (profile == null) {
+      throw StateError(
+        'Cannot record practice attempt before a child profile exists',
+      );
+    }
+
+    final storage = await ref.read(storageBundleProvider.future);
+    final srs = ref.read(srsSchedulerProvider);
+    final nowMs = ref.read(clockProvider)();
+
+    MistakeRecord? persistedMistake;
+    if (!evaluation.isCorrect) {
+      final primaryKpId =
+          question.kpIds.isNotEmpty ? question.kpIds.first : '';
+      final draftRecord = srs.createOnWrong(
+        profileId: profile.id,
+        questionId: question.questionId,
+        kpId: primaryKpId,
+        wrongAnswerJson: jsonEncode(evaluation.submittedAnswer),
+        errorTags: evaluation.matchedDiagnosis == null
+            ? const <String>[]
+            : <String>[evaluation.matchedDiagnosis!.errorTag],
+        nowMs: nowMs,
+      );
+      persistedMistake =
+          await storage.dungeons.upsertMistakeOnWrong(draftRecord);
+    }
+
+    if (updateMastery) {
+      final hintCoeff =
+          PlaySessionFsm.hintMasteryCoefficient(maxHintLevelUsed);
+      final delta = evaluation.isCorrect
+          ? 8.0 * question.rewards.masteryWeight * hintCoeff
+          : 0.0;
+      for (final kpId in question.kpIds) {
+        final prev = current.kpMasteryById[kpId] ??
+            KpMasteryRecord(
+              profileId: profile.id,
+              kpId: kpId,
+              masteryScore: 0.0,
+              attempts: 0,
+              correctCount: 0,
+              lastPracticedAt: nowMs,
+            );
+        await storage.dungeons.upsertKpMastery(
+          prev.copyWith(
+            masteryScore: (prev.masteryScore + delta).clamp(0.0, 100.0),
+            attempts: prev.attempts + 1,
+            correctCount: prev.correctCount + (evaluation.isCorrect ? 1 : 0),
+            lastPracticedAt: nowMs,
+          ),
+        );
+      }
+    }
+
+    await reload();
+    return persistedMistake;
   }
 
   String _scenarioForDungeonType(String dungeonType) {
@@ -589,4 +858,40 @@ final inventoryMapProvider = Provider<Map<String, InventoryItemRecord>>(
           .valueOrNull
           ?.inventoryByRewardId ??
       const <String, InventoryItemRecord>{},
+);
+
+final allMistakesProvider = Provider<List<MistakeRecord>>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.mistakes ??
+      const <MistakeRecord>[],
+);
+
+final activeMistakesProvider = Provider<List<MistakeRecord>>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.activeMistakes ??
+      const <MistakeRecord>[],
+);
+
+final resolvedMistakesProvider = Provider<List<MistakeRecord>>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.resolvedMistakes ??
+      const <MistakeRecord>[],
+);
+
+final activeMistakeCountProvider = Provider<int>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.activeMistakeCount ??
+      0,
+);
+
+final kpMasteryMapProvider = Provider<Map<String, KpMasteryRecord>>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.kpMasteryById ??
+      const <String, KpMasteryRecord>{},
+);
+
+final recentSessionsProvider = Provider<List<SessionLogRecord>>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.recentSessions ??
+      const <SessionLogRecord>[],
 );

@@ -2,18 +2,51 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_buddy/app.dart';
+import 'package:study_buddy/content_engine/content_engine.dart';
 import 'package:study_buddy/data/audio/audio_voice_service.dart';
+import 'package:study_buddy/domain/models/models.dart';
+import 'package:study_buddy/features/providers/providers.dart';
 
 import 'test_harness.dart';
 
+class _FutureModeFixturePackSource implements PackAssetSource {
+  _FutureModeFixturePackSource(this._delegate);
+
+  final PackAssetSource _delegate;
+
+  @override
+  String get rootPath => _delegate.rootPath;
+
+  @override
+  String resolveAssetKey(String packRelativePath) =>
+      _delegate.resolveAssetKey(packRelativePath);
+
+  @override
+  Future<bool> assetExists(String packRelativePath) =>
+      _delegate.assetExists(packRelativePath);
+
+  @override
+  Future<String> readString(String packRelativePath) async {
+    final content = await _delegate.readString(packRelativePath);
+    if (packRelativePath.endsWith('g1s1-starter-dungeons.json')) {
+      return content.replaceFirst(
+        '"kind": "bubble_sorting"',
+        '"kind": "future_rhythm_stage"',
+      );
+    }
+    return content;
+  }
+}
+
 void main() {
-  group('Task 6.1 - Acorn Forest Island 2D Fog-of-War Map', () {
+  group('Task 5.3 - Acorn Forest Island Map, 4 Playable Nodes & Exploration Dock',
+      () {
     for (final viewport in <Size>[
       const Size(1024, 600),
       const Size(1280, 800),
     ]) {
       testWidgets(
-        'renders all 4 pack map nodes with >=56dp targets and zero overflow at ${viewport.width.toInt()}x${viewport.height.toInt()}',
+        'renders all 4 map nodes and 4 bottom >=56dp dock entries (with dynamic mistake badge) with zero overflow at ${viewport.width.toInt()}x${viewport.height.toInt()}',
         (tester) async {
           setTabletViewport(tester, size: viewport);
           final storage = createMemoryDriftBundle();
@@ -24,6 +57,18 @@ void main() {
             storage,
             nickname: '果果',
             stardust: 25,
+          );
+          await storage.dungeons.upsertMistakeOnWrong(
+            const MistakeRecord(
+              profileId: 'profile_primary',
+              questionId: 'q.g1s1.math.u01_kp01_001',
+              kpId: 'sh54.g1.s1.math.u01.kp01',
+              wrongAnswerJson: '["T3"]',
+              errorTags: <String>['counting_off_by_one'],
+              srsStage: 0,
+              nextReviewAt: 1700086400000,
+              createdAt: 1700000000000,
+            ),
           );
 
           await tester.pumpWidget(
@@ -57,8 +102,8 @@ void main() {
             expect(size.height, greaterThanOrEqualTo(56));
           }
 
-          // Forest bridge is open & playable; Pinecone boss is locked behind fog
-          expect(find.text('可挑战'), findsOneWidget);
+          // All 3 open starter nodes are playable; Pinecone boss is locked behind fog
+          expect(find.text('可挑战'), findsNWidgets(3));
           expect(find.text('待解锁'), findsOneWidget);
           expect(
             find.byKey(
@@ -68,12 +113,155 @@ void main() {
             ),
             findsOneWidget,
           );
+
+          // Bottom Exploration Dock with 4 >= 56dp buttons + dynamic mistake count badge
+          expect(
+            find.byKey(const ValueKey<String>('island_exploration_dock')),
+            findsOneWidget,
+          );
+          const dockKeys = <String>[
+            'island_dock_preview_btn',
+            'island_dock_homework_btn',
+            'island_dock_mistakes_btn',
+            'island_dock_literacy_btn',
+          ];
+          for (final key in dockKeys) {
+            final btn = find.byKey(ValueKey<String>(key));
+            expect(btn, findsOneWidget);
+            final size = tester.getSize(btn);
+            expect(size.height, greaterThanOrEqualTo(56));
+          }
+          expect(
+            find.byKey(const ValueKey<String>('island_dock_mistakes_badge')),
+            findsOneWidget,
+          );
+          expect(find.text('1'), findsOneWidget);
         },
       );
     }
 
     testWidgets(
-      'tapping locked boss shows locked notice and tapping M2 node shows data-driven companion teaser with voice',
+      'navigates through all 4 Exploration Dock entries (/preview, /homework, /mistakes, /literacy) and returns cleanly to map at 1024x600',
+      (tester) async {
+        setTabletViewport(tester, size: const Size(1024, 600));
+        final storage = createMemoryDriftBundle();
+        final voice = RecordingAudioVoiceService();
+        addTearDown(storage.close);
+        await seedCompletedOnboardingProfile(storage);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: buildTestOverrides(
+              storage: storage,
+              voiceService: voice,
+            ),
+            child: const StudyBuddyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // No mistakes yet -> badge hidden
+        expect(
+          find.byKey(const ValueKey<String>('island_dock_mistakes_badge')),
+          findsNothing,
+        );
+
+        // 1. Preview Guide Hub
+        await tester.tap(
+          find.byKey(const ValueKey<String>('island_dock_preview_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('预习侦察 · 绘本导学卡'), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('preview_hub_back_map_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        // 2. Homework Lab
+        await tester.tap(
+          find.byKey(const ValueKey<String>('island_dock_homework_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('学伴实验室 · 作业辅导'), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('homework_back_map_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        // 3. Mistake Station
+        await tester.tap(
+          find.byKey(const ValueKey<String>('island_dock_mistakes_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('错题清雾站 · SRS 智能间隔复习'), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('mistake_station_back_map_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        // 4. Literacy Explore Island
+        await tester.tap(
+          find.byKey(const ValueKey<String>('island_dock_literacy_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('综合素养探索岛 · 七大成长领域'), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('literacy_back_map_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('橡果森林岛'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'all 4 starter pack nodes are playable once boss prereq is met (Forest Bridge pre-story, Pinecone Boss, Mist Valley, Green Island)',
+      (tester) async {
+        setTabletViewport(tester, size: const Size(1024, 600));
+        final storage = createMemoryDriftBundle();
+        final voice = RecordingAudioVoiceService();
+        addTearDown(storage.close);
+        await seedCompletedOnboardingProfile(
+          storage,
+          initialDungeons: const <DungeonProgressRecord>[
+            DungeonProgressRecord(
+              profileId: 'profile_primary',
+              dungeonId: 'dng.g1s1.math.u01_forest_bridge',
+              bestStars: 3,
+              clearCount: 1,
+              unlocked: true,
+              lastClearedAt: 1700000005000,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: buildTestOverrides(
+              storage: storage,
+              voiceService: voice,
+            ),
+            child: const StudyBuddyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // All 4 nodes unlocked & playable!
+        expect(find.text('待解锁'), findsNothing);
+        expect(find.text('新玩法预告'), findsNothing);
+
+        // Tap Pinecone Boss node -> enters boss battle directly!
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>('map_node_dng.g1s1.math.u01_pinecone_boss'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('顽皮松果大王的考场'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping locked boss shows locked notice and tapping unknown future mode node shows data-driven companion teaser with voice',
       (tester) async {
         setTabletViewport(tester, size: const Size(1024, 600));
         final storage = createMemoryDriftBundle();
@@ -84,10 +272,15 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
-            overrides: buildTestOverrides(
-              storage: storage,
-              voiceService: voice,
-            ),
+            overrides: <Override>[
+              ...buildTestOverrides(
+                storage: storage,
+                voiceService: voice,
+              ),
+              packAssetSourceProvider.overrideWithValue(
+                _FutureModeFixturePackSource(createSyncedStarterPackSource()),
+              ),
+            ],
             child: const StudyBuddyApp(),
           ),
         );
@@ -111,7 +304,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 2. Tap M2 upcoming mode node (bubble_sorting) -> gentle teaser with dynamic CTA
+        // 2. Tap unregistered future game_mode node -> gentle teaser with dynamic CTA
         final spokenBeforeTeaser = voice.spokenScripts.length;
         await tester.tap(
           find.byKey(

@@ -7,8 +7,8 @@
 
 ## 当前状态
 
-- **已完成**：总体框架与技术选型基线、三端统一 Harness、**M0 `tools/content-kit` 校验/打包工具链**、**M0.5 `story-and-game-spec`（剧情/游戏外壳/宠物/铁匠铺/商城 10 份 Schema 与 46 项测试）**、**M1 `m1-app-core-rpg-mvp`（Flutter 安卓平板 + Web 可玩核心 RPG MVP、11 表 Drift SQLite、60 秒开场剧场、橡果森林岛迷雾地图、魔法修桥副本、秘密树屋初版、56 项全绿测试与 Debug APK）**（均已合入 `openspec/specs/` 并归档）。
-- **当前推进**：进入 **M2 `m2-gameplay-scenarios-mistakes`**（全 11 种互动题型、5 大轻游戏外壳、预习导学卡、作业 3 级渐进提示梯 + 错因诊断、错题 SRS 与动态错题迷雾副本）。
+- **已完成**：总体框架与技术选型基线、三端统一 Harness、**M0 `tools/content-kit` 校验/打包工具链**、**M0.5 `story-and-game-spec`**、**M1 `m1-app-core-rpg-mvp`**、**M2 `m2-gameplay-scenarios-mistakes`（全 11 种互动题型、5 大轻游戏外壳、预习侦察、学伴实验室 3 级不剧透提示梯、5 阶 SRS 错题清雾副本、综合素养探索岛、音频闪避与本地自适应导演、125 项全绿测试与 APK/Web 双端构建）**（均已合入 `openspec/specs/` 并归档）。
+- **当前推进**：进入 **M3 `m3-rpg-camp-forge-shop-parent`**（互动树屋宠物 3 阶段进化与装扮、叮当熊 100% 成功铁匠铺、松鼠阿栗纯星尘星光商城、日/周任务与温和打卡、20 分钟护眼与时长上限、家长门禁/配置/学情报告/`.sbk` 备份与 30 天虚拟玩家跑测机器人）。
 
 ---
 

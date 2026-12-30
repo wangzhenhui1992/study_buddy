@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/audio/audio_voice_service.dart';
 import '../../domain/pack_models/pack_models.dart';
 import '../../domain/story/story_player_fsm.dart';
 import '../providers/providers.dart';
@@ -38,6 +39,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
   String? _initializedStoryId;
   bool? _showPinyinOverride;
   bool _isSavingCompletion = false;
+  String? _saveErrorMessage;
   StoryCompletionPersistenceResult? _completionResult;
   int _sparkleNonce = 0;
 
@@ -55,6 +57,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
     _storyState = initial;
     _completionResult = null;
     _isSavingCompletion = false;
+    _saveErrorMessage = null;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
@@ -102,38 +105,61 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
   ) async {
     if (next.isCompleted && next.completionSummary != null) {
       setState(() {
-        _storyState = next;
         _isSavingCompletion = true;
+        _saveErrorMessage = null;
       });
-      final result = await ref
-          .read(gameSessionControllerProvider.notifier)
-          .completeStory(summary: next.completionSummary!);
-      if (!mounted) {
-        return;
-      }
-      if (result.unlockedPage != null) {
-        setState(() {
-          _isSavingCompletion = false;
-          _completionResult = result;
-          _sparkleNonce += 1;
-        });
+      try {
+        final result = await ref
+            .read(gameSessionControllerProvider.notifier)
+            .completeStory(summary: next.completionSummary!);
+        if (!mounted) {
+          return;
+        }
+        if (result.unlockedPage != null) {
+          setState(() {
+            _storyState = next;
+            _completionResult = result;
+            _saveErrorMessage = null;
+            _sparkleNonce += 1;
+          });
+          unawaited(
+            ref.read(audioVoiceServiceProvider).speak(
+                  result.unlockedPage!.voiceScript,
+                  packRootPath: gameState.pack.packRoot,
+                ),
+          );
+        } else {
+          setState(() {
+            _storyState = next;
+            _saveErrorMessage = null;
+          });
+          _navigateAfterStory(next.chapter);
+        }
+      } catch (_) {
         unawaited(
-          ref.read(audioVoiceServiceProvider).speak(
-                result.unlockedPage!.voiceScript,
+          ref.read(audioVoiceServiceProvider).playSfx(
+                SfxCue.gentleRetry,
                 packRootPath: gameState.pack.packRoot,
               ),
         );
-      } else {
-        setState(() {
-          _isSavingCompletion = false;
-        });
-        _navigateAfterStory(next.chapter);
+        if (mounted) {
+          setState(() {
+            _saveErrorMessage = '保存冒险绘本时遇到一点小波动，请再点一次「完成故事」试试哦！';
+          });
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isSavingCompletion = false;
+          });
+        }
       }
       return;
     }
 
     setState(() {
       _storyState = next;
+      _saveErrorMessage = null;
       if (next.currentNode.expression == CompanionExpression.celebrate) {
         _sparkleNonce += 1;
       }
@@ -521,6 +547,10 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
               ),
             ),
           ),
+          if (_saveErrorMessage != null) ...<Widget>[
+            SizedBox(height: compact ? 6 : 8),
+            _buildSaveErrorBanner(_saveErrorMessage!),
+          ],
           SizedBox(height: compact ? 8 : 12),
           if (node.hasChoices)
             Row(
@@ -605,7 +635,9 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      node.isEnding ? '完成故事' : '继续',
+                      _isSavingCompletion
+                          ? '正在保存故事…'
+                          : (node.isEnding ? '完成故事' : '继续'),
                       style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w900,
@@ -622,6 +654,38 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSaveErrorBanner(String message) {
+    return Container(
+      key: const ValueKey<String>('story_save_error_banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: StudyBuddyColors.coralSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: StudyBuddyColors.warmCoral, width: 2),
+      ),
+      child: Row(
+        children: <Widget>[
+          const Icon(
+            Icons.refresh_rounded,
+            color: StudyBuddyColors.coralDeep,
+            size: 22,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: StudyBuddyColors.coralDeep,
+              ),
+            ),
+          ),
         ],
       ),
     );

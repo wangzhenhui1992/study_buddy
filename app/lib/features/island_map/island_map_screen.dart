@@ -66,6 +66,12 @@ class IslandMapScreen extends ConsumerWidget {
                       compact: compact,
                     ),
                   ),
+                  SizedBox(height: compact ? 8 : 10),
+                  _buildBottomExplorationDock(
+                    context: context,
+                    gameState: gameState,
+                    compact: compact,
+                  ),
                 ],
               ),
             );
@@ -237,6 +243,175 @@ class IslandMapScreen extends ConsumerWidget {
                 Text('秘密树屋'),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomExplorationDock({
+    required BuildContext context,
+    required AppGameState gameState,
+    required bool compact,
+  }) {
+    final activeMistakes = gameState.activeMistakeCount;
+    final badgeText = activeMistakes > 99 ? '99+' : '$activeMistakes';
+
+    Widget buildDockItem({
+      required Key buttonKey,
+      required String title,
+      required String subtitle,
+      required IconData icon,
+      required Color bgColor,
+      required Color shadowColor,
+      required Color fgColor,
+      required VoidCallback onPressed,
+      String? badge,
+      Key? badgeKey,
+    }) {
+      return Expanded(
+        child: TactileGameButton(
+          key: buttonKey,
+          onPressed: onPressed,
+          minHeight: StudyBuddyColors.minButtonHeight,
+          backgroundColor: bgColor,
+          shadowColor: shadowColor,
+          foregroundColor: fgColor,
+          borderRadius: 20,
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 10 : 14,
+            vertical: compact ? 6 : 8,
+          ),
+          semanticLabel: badge == null ? title : '$title，待清雾 $badge 题',
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, size: compact ? 22 : 24, color: fgColor),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 15 : 16.5,
+                        fontWeight: FontWeight.w900,
+                        color: fgColor,
+                        height: 1.15,
+                      ),
+                    ),
+                    if (!compact)
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: fgColor.withAlpha(210),
+                          height: 1.1,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (badge != null) ...<Widget>[
+                const SizedBox(width: 6),
+                Container(
+                  key: badgeKey,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: StudyBuddyColors.warmCoral,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white, width: 1.8),
+                  ),
+                  child: Text(
+                    badge,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      key: const ValueKey<String>('island_exploration_dock'),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 12,
+        vertical: compact ? 6 : 8,
+      ),
+      decoration: BoxDecoration(
+        color: StudyBuddyColors.warmPaper,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: StudyBuddyColors.outlineWarm, width: 2.5),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: StudyBuddyColors.warmSand,
+            offset: Offset(0, 3),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Row(
+        children: <Widget>[
+          buildDockItem(
+            buttonKey: const ValueKey<String>('island_dock_preview_btn'),
+            title: '预习侦察',
+            subtitle: '绘本导学卡',
+            icon: Icons.menu_book_rounded,
+            bgColor: StudyBuddyColors.skySoft,
+            shadowColor: StudyBuddyColors.skyDeep,
+            fgColor: StudyBuddyColors.inkPrimary,
+            onPressed: () => context.go('/preview'),
+          ),
+          const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+          buildDockItem(
+            buttonKey: const ValueKey<String>('island_dock_homework_btn'),
+            title: '学伴实验室',
+            subtitle: '3级启发辅导',
+            icon: Icons.science_rounded,
+            bgColor: StudyBuddyColors.starlightSoft,
+            shadowColor: StudyBuddyColors.starlightGold,
+            fgColor: StudyBuddyColors.inkPrimary,
+            onPressed: () => context.go('/homework'),
+          ),
+          const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+          buildDockItem(
+            buttonKey: const ValueKey<String>('island_dock_mistakes_btn'),
+            title: '错题清雾站',
+            subtitle: 'SRS 智能清雾',
+            icon: Icons.auto_fix_high_rounded,
+            bgColor: StudyBuddyColors.lavenderTint,
+            shadowColor: StudyBuddyColors.lavenderSoft,
+            fgColor: StudyBuddyColors.lavenderDeep,
+            badge: activeMistakes > 0 ? badgeText : null,
+            badgeKey: const ValueKey<String>('island_dock_mistakes_badge'),
+            onPressed: () => context.go('/mistakes'),
+          ),
+          const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+          buildDockItem(
+            buttonKey: const ValueKey<String>('island_dock_literacy_btn'),
+            title: '素养探索',
+            subtitle: '七大成长岛',
+            icon: Icons.eco_rounded,
+            bgColor: StudyBuddyColors.forestSoft,
+            shadowColor: StudyBuddyColors.forestLeaf,
+            fgColor: StudyBuddyColors.forestDeep,
+            onPressed: () => context.go('/literacy'),
           ),
         ],
       ),

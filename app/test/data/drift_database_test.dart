@@ -306,5 +306,117 @@ void main() {
           .getInventoryItem('p_reopen', 'rew.pet_snack.honey_pinecone');
       expect(snack!.quantity, 1);
     });
+
+    test(
+        'persists M2 SRS mistake progression, dedup, and preview logs across SQLite reopen with schemaVersion=1',
+        () async {
+      final tempDir = Directory.systemTemp.createTempSync('study_buddy_m2_db_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+      final dbFile = File('${tempDir.path}/study_buddy_m2.sqlite');
+
+      const dayMs = 86400000;
+      const t0 = 1000 * dayMs;
+
+      final db1 = AppDatabase(NativeDatabase(dbFile));
+      final bundle1 = DriftGameStorageBundle(db1);
+      expect(db1.schemaVersion, 1);
+
+      const profile = ChildProfile(
+        id: 'p_m2_disk',
+        nickname: '小侦探',
+        avatarId: 'av_1',
+        grade: 1,
+        semester: 's1',
+        activeCompanionId: 'cmp.mili_fox',
+        onboardingCompleted: true,
+        createdAt: t0,
+        updatedAt: t0,
+      );
+      await bundle1.createProfileTransaction(
+        const CreateProfileRequest(
+          profile: profile,
+          starterCompanion: CompanionStateRecord(
+            profileId: 'p_m2_disk',
+            companionId: 'cmp.mili_fox',
+            bondPoints: 10,
+            evolutionStage: 1,
+            unlockedAt: t0,
+            updatedAt: t0,
+          ),
+          initialSettings: ParentSettingsRecord(
+            profileId: 'p_m2_disk',
+            updatedAt: t0,
+          ),
+        ),
+      );
+
+      // Insert mistake then promote to stage 1 (+3 days)
+      final inserted = await bundle1.dungeons.upsertMistakeOnWrong(
+        const MistakeRecord(
+          profileId: 'p_m2_disk',
+          questionId: 'q.g1s1.math.u01_kp01_001',
+          kpId: 'sh54.g1.s1.math.u01.kp01',
+          wrongAnswerJson: '["T3"]',
+          errorTags: <String>['counting_off_by_one'],
+          srsStage: 0,
+          nextReviewAt: t0 + dayMs,
+          createdAt: t0,
+        ),
+      );
+      await bundle1.dungeons.updateMistake(
+        inserted.copyWith(
+          srsStage: 1,
+          nextReviewAt: t0 + 4 * dayMs,
+        ),
+      );
+
+      await bundle1.completePreviewTransaction(
+        PreviewCompletionWriteRequest(
+          updatedProfile: profile.copyWith(
+            xp: 20,
+            stardust: 10,
+            updatedAt: t0 + 1000,
+          ),
+          sessionLog: const SessionLogRecord(
+            profileId: 'p_m2_disk',
+            dungeonId: 'mat.g1s1.math.u01_add10_preview',
+            scenarioType: 'preview',
+            subject: 'math',
+            durationSec: 50,
+            correctCount: 2,
+            totalCount: 2,
+            correctRate: 1.0,
+            hintsUsed: 0,
+            starsEarned: 3,
+            xpEarned: 20,
+            stardustEarned: 10,
+            createdAt: t0 + 1000,
+          ),
+          nowMs: t0 + 1000,
+        ),
+      );
+      await bundle1.close();
+
+      // Cold reopen from disk
+      final db2 = AppDatabase(NativeDatabase(dbFile));
+      final bundle2 = DriftGameStorageBundle(db2);
+      addTearDown(bundle2.close);
+
+      expect(db2.schemaVersion, 1);
+      final active = await bundle2.dungeons.listActiveMistakes('p_m2_disk');
+      expect(active, hasLength(1));
+      expect(active.first.srsStage, 1);
+      expect(active.first.nextReviewAt, t0 + 4 * dayMs);
+      expect(active.first.errorTags, <String>['counting_off_by_one']);
+
+      final logs = await bundle2.sessions.listSessionLogs('p_m2_disk');
+      expect(logs, hasLength(1));
+      expect(logs.first.scenarioType, 'preview');
+      expect(logs.first.dungeonId, 'mat.g1s1.math.u01_add10_preview');
+    });
   });
 }
