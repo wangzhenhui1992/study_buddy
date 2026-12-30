@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "materials": [
+    {
+      "material_id": "mat.g1s1.math.u01_add10_preview",
+      "kp_ids": [
+        "sh54.g1.s1.math.u01.kp01",
+        "sh54.g1.s1.math.u01.kp02"
+      ],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "material_type": "preview_guide",
+      "scenarios": ["preview"],
+      "title": "过桥前侦察：松果分合与合起来",
+      "estimated_minutes": 3,
+      "companion_intro": {
+        "text": "小冒险家你好！过森林数字桥之前，我们先花三分钟看看松果怎么凑成 10，怎么合起来！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      },
+      "slides": [
+        {
+          "slide_id": "s01",
+          "heading": "10 颗松果装两篮",
+          "body_text": "一共有 10 颗松果。左边放 6 颗，右边放 4 颗，6 和 4 合起来正好是 10！",
+          "pinyin_text": "liù hé sì hé qǐ lái zhèng hǎo shì shí",
+          "voice_script": {
+            "text": "一共有 10 颗松果。左边放 6 颗，右边放 4 颗，6 和 4 是一对凑十好朋友！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "visual": {
+            "path": "assets/images/math_g1s1_u01_split10.webp",
+            "alt_text": "左边篮子 6 颗松果，右边篮子 4 颗松果，合起来 10 颗松果的温暖手绘插画",
+            "status": "planned",
+            "generation_prompt": "Warm children picture book illustration, cute red fox holding two woven baskets with 6 pinecones on left and 4 pinecones on right, clean soft cream background, high clarity for counting, no clutter"
+          },
+          "interactive_action": {
+            "kind": "count_tap",
+            "label": "点一点松果数到 10",
+            "feedback_text": "数得真仔细！6 和 4 合起来就是 10！"
+          },
+          "key_takeaway": "6 和 4 合起来是 10"
+        },
+        {
+          "slide_id": "s02",
+          "heading": "“又来了”就是加法",
+          "body_text": "篮子里原来有 4 颗松果，又捡来 3 颗。把两部分合起来，用加法：4 + 3 = 7。",
+          "pinyin_text": "bǎ liǎng bù fèn hé qǐ lái yòng jiā fǎ",
+          "voice_script": {
+            "text": "原来有 4 颗松果，又捡来 3 颗。想知道一共有几颗，就把它们合起来，用加法 4 加 3 等于 7！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "visual": {
+            "path": "assets/images/math_g1s1_u01_add4plus3.webp",
+            "alt_text": "4 颗松果与新捡的 3 颗松果汇聚到一起变成 7 颗的图画",
+            "status": "planned",
+            "generation_prompt": "Warm children book flat vector illustration showing 4 pinecones in a wooden bowl and 3 pinecones hopping in with a friendly plus sign, soft forest palette, large clear shapes"
+          },
+          "interactive_action": {
+            "kind": "tap_reveal",
+            "label": "点开看看一共有几颗",
+            "feedback_text": "4 往后数 3 下：5、6、7！一共有 7 颗松果！"
+          },
+          "key_takeaway": "合起来用加法（+）"
+        }
+      ],
+      "quick_check_question_ids": [
+        "q.g1s1.math.u01_kp01_001",
+        "q.g1s1.math.u01_kp02_001"
+      ],
+      "related_video_id": "vid.g1s1.math.u01_add10_story",
+      "tags": ["预习导学", "10以内加法", "分与合"]
+    },
+    {
+      "material_id": "mat.g1s1.literacy.u01_sorting_story",
+      "kp_ids": ["sh54.g1.s1.literacy.u01.kp01"],
+      "grade": 1,
+      "semester": "s1",
+      "subject": "literacy",
+      "literacy_domain": "daily_habits",
+      "material_type": "safety_story",
+      "scenarios": ["literacy_explore", "daily_habit"],
+      "title": "绿色小岛：湿垃圾和可回收物怎么分？",
+      "estimated_minutes": 2,
+      "companion_intro": {
+        "text": "在上海，每天扔垃圾前先给它们找对家，城市会变得更干净漂亮哦！",
+        "locale": "zh-CN",
+        "speed": "slow",
+        "audio_status": "tts_only"
+      },
+      "slides": [
+        {
+          "slide_id": "s01",
+          "heading": "棕色桶：湿垃圾（会烂掉的食物）",
+          "body_text": "香蕉皮、苹果核、剩菜叶都是植物或食物，放进棕色湿垃圾桶，它们还能变成肥料呢！",
+          "pinyin_text": "xiāng jiāo pí píng guǒ hé shì shī lā jī",
+          "voice_script": {
+            "text": "记住一个小口诀：水果皮、菜叶、苹果核，这些吃的剩下的，都去棕色湿垃圾桶。",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "visual": {
+            "path": "assets/images/lit_g1s1_wet_bin.webp",
+            "alt_text": "笑脸棕色湿垃圾桶旁有香蕉皮和苹果核的可爱插画",
+            "status": "planned",
+            "generation_prompt": "Cute friendly brown recycling bin character smiling beside banana peel and apple core, children educational book style, soft pastel colors"
+          },
+          "key_takeaway": "果皮菜叶 → 湿垃圾"
+        },
+        {
+          "slide_id": "s02",
+          "heading": "蓝色桶：可回收物（能再变新宝贝）",
+          "body_text": "喝完倒空的塑料水瓶、干净的废纸箱，放进蓝色可回收物桶，就能重新做成新物品！",
+          "pinyin_text": "gān jìng zhǐ xiāng sù liào píng kě huí shōu",
+          "voice_script": {
+            "text": "干净的空水瓶和废纸箱，放进蓝色可回收物桶，工厂叔叔阿姨可以把它们变成新的本子和文具哦！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "visual": {
+            "path": "assets/images/lit_g1s1_recyclable_bin.webp",
+            "alt_text": "笑脸蓝色可回收物桶旁有干净纸箱和空塑料瓶的可爱插画",
+            "status": "planned",
+            "generation_prompt": "Cute friendly blue recycling bin character smiling beside clean cardboard box and empty clear plastic bottle, children picture book vector art"
+          },
+          "key_takeaway": "干净瓶子与纸箱 → 可回收物"
+        }
+      ],
+      "quick_check_question_ids": ["q.g1s1.literacy.u01_kp01_001"],
+      "tags": ["上海垃圾分类", "生活习惯", "环保"]
+    }
+  ]
+}

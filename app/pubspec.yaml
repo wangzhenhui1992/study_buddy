@@ -1,0 +1,41 @@
+name: study_buddy
+description: "Study Buddy (学伴冒险) - 100% offline child-safe gamified learning RPG for Shanghai elementary school grades 1-5."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+  drift: ^2.22.1
+  sqlite3_flutter_libs: ^0.5.28
+  path_provider: ^2.1.5
+  path: ^1.9.0
+  just_audio: ^0.9.42
+  flutter_tts: ^4.2.2
+  collection: ^1.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.22.1
+  build_runner: ^2.4.14
+  sqlite3: ^2.6.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/packs/sh-2026-g1s1-starter/
+    - assets/packs/sh-2026-g1s1-starter/materials/
+    - assets/packs/sh-2026-g1s1-starter/questions/
+    - assets/packs/sh-2026-g1s1-starter/dungeons/
+    - assets/packs/sh-2026-g1s1-starter/videos/
+    - assets/packs/sh-2026-g1s1-starter/gamification/
+    - assets/packs/sh-2026-g1s1-starter/stories/
+    - assets/packs/sh-2026-g1s1-starter/shop_forge/

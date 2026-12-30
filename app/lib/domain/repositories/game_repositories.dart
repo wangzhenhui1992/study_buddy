@@ -1,0 +1,79 @@
+import '../models/domain_entities.dart';
+
+abstract class ProfileRepository {
+  Future<ChildProfile?> getPrimaryProfile();
+  Future<ChildProfile?> getProfileById(String profileId);
+  Future<void> saveProfile(ChildProfile profile);
+
+  Future<ParentSettingsRecord?> getParentSettings(String profileId);
+  Future<void> saveParentSettings(ParentSettingsRecord settings);
+
+  Future<List<InstalledPackRecord>> listInstalledPacks();
+  Future<void> upsertInstalledPack(InstalledPackRecord pack);
+}
+
+abstract class CompanionInventoryRepository {
+  Future<List<CompanionStateRecord>> listCompanions(String profileId);
+  Future<CompanionStateRecord?> getCompanion(
+    String profileId,
+    String companionId,
+  );
+  Future<void> upsertCompanion(CompanionStateRecord state);
+
+  Future<List<InventoryItemRecord>> listInventory(String profileId);
+  Future<InventoryItemRecord?> getInventoryItem(
+    String profileId,
+    String rewardId,
+  );
+  Future<void> upsertInventoryItem(InventoryItemRecord item);
+
+  Future<void> addInventoryQuantity({
+    required String profileId,
+    required String rewardId,
+    required String category,
+    required int delta,
+    required int nowMs,
+  });
+}
+
+abstract class StoryProgressRepository {
+  Future<List<StoryProgressRecord>> listStoryProgress(String profileId);
+  Future<StoryProgressRecord?> getStoryProgress(
+    String profileId,
+    String storyId,
+  );
+  Future<void> upsertStoryProgress(StoryProgressRecord progress);
+  Future<List<StoryProgressRecord>> listCollectedStorybookPages(
+    String profileId,
+  );
+}
+
+abstract class DungeonProgressRepository {
+  Future<List<DungeonProgressRecord>> listDungeonProgress(String profileId);
+  Future<DungeonProgressRecord?> getDungeonProgress(
+    String profileId,
+    String dungeonId,
+  );
+  Future<void> upsertDungeonProgress(DungeonProgressRecord progress);
+
+  Future<List<KpMasteryRecord>> listKpMastery(String profileId);
+  Future<Map<String, KpMasteryRecord>> getKpMasteryMap(String profileId);
+  Future<void> upsertKpMastery(KpMasteryRecord record);
+
+  Future<List<MistakeRecord>> listMistakes(String profileId);
+  Future<int> insertMistake(MistakeRecord record);
+}
+
+abstract class SessionLogRepository {
+  Future<List<SessionLogRecord>> listSessionLogs(
+    String profileId, {
+    int? limit,
+  });
+  Future<int> insertSessionLog(SessionLogRecord log);
+
+  Future<List<DailyQuestRecord>> listDailyQuests(
+    String profileId, {
+    String? dateKey,
+  });
+  Future<void> upsertDailyQuest(DailyQuestRecord quest);
+}

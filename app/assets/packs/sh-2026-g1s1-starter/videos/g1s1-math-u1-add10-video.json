@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "sh-2026-g1s1-starter",
+  "videos": [
+    {
+      "video_id": "vid.g1s1.math.u01_add10_story",
+      "title": "小狐狸米粒的松果加法秘密",
+      "grade": 1,
+      "semester": "s1",
+      "subject": "math",
+      "kp_ids": [
+        "sh54.g1.s1.math.u01.kp01",
+        "sh54.g1.s1.math.u01.kp02"
+      ],
+      "scenarios": ["preview", "mistake_review"],
+      "production_status": "storyboard_ready",
+      "target_duration_sec": 95,
+      "aspect_ratio": "16:9",
+      "style_guide": {
+        "art_style": "温暖绘本扁平插画风，低饱和森林奶油配色，大号圆体数字，高对比护眼",
+        "host_companion_id": "cmp.mili_fox",
+        "voice_persona": "温柔亲切、语速偏慢的儿童绘本姐姐音",
+        "max_on_screen_chars_per_scene": 14
+      },
+      "media_output": {
+        "video_path": "assets/video/vid_g1s1_math_u01_add10.mp4",
+        "poster_path": "assets/images/vid_g1s1_math_u01_poster.webp",
+        "subtitle_vtt_path": "assets/subtitles/vid_g1s1_math_u01_add10.vtt",
+        "encoding_profile": {
+          "codec": "h264",
+          "audio_codec": "aac",
+          "resolution": "1280x720",
+          "fps": 30,
+          "max_size_mb": 12
+        }
+      },
+      "fallback_slideshow_ready": true,
+      "scenes": [
+        {
+          "scene_id": "sc01",
+          "beat_type": "hook",
+          "start_sec": 0,
+          "duration_sec": 18,
+          "on_screen_text": "一共有几颗松果？",
+          "narration": {
+            "text": "森林的早晨，小狐狸米粒提着篮子出门啦！篮子里原来有 4 颗松果，路上又捡到 3 颗。咦，现在一共有几颗呢？",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "visual_direction": "米粒在阳光森林小径上蹦跳，左边篮子里清晰排成一行的 4 颗松果，右侧草地闪出 3 颗新松果。",
+          "image_generation_prompt": "16:9 warm children picture book illustration, cute smiling little red fox carrying a basket with 4 clear pinecones on left and 3 glowing pinecones on forest grass on right, soft morning sunlight, simple uncluttered composition",
+          "companion_expression": "curious",
+          "sfx_cue": "sparkle"
+        },
+        {
+          "scene_id": "sc02",
+          "beat_type": "concept_demo",
+          "start_sec": 18,
+          "duration_sec": 35,
+          "on_screen_text": "合起来用加法（+）",
+          "narration": {
+            "text": "把原来的 4 颗和新捡来的 3 颗合起来，我们请出好朋友“加号”帮忙！记住一个超快的方法：把大的数 4 记在心里，再往后接着数 3 下：5、6、7！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "visual_direction": "画面中央出现大号圆润加号，4 颗松果归入一个高亮光圈，接着 3 颗松果依次跳入并依次点亮数字 5、6、7。",
+          "image_generation_prompt": "16:9 educational animation keyframe for 6-year-olds, 4 pinecones inside a soft golden circle plus 3 pinecones hopping in with big friendly numbers 5 6 7 floating above, cream background",
+          "companion_expression": "thinking",
+          "sfx_cue": "pop"
+        },
+        {
+          "scene_id": "sc03",
+          "beat_type": "pause_check",
+          "start_sec": 53,
+          "duration_sec": 24,
+          "on_screen_text": "轮到你来算一算！",
+          "narration": {
+            "text": "小冒险家，暂停一下，轮到你帮米粒选出 4 加 3 的结果啦！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "visual_direction": "米粒举着小问号木牌微笑等待，视频自动暂停并弹出互动大按钮题目。",
+          "image_generation_prompt": "16:9 cute red fox holding a cheerful wooden sign with a question mark, waiting encouragingly in a cozy forest clearing, pastel illustration",
+          "companion_expression": "encourage",
+          "sfx_cue": "chime",
+          "pause_question_id": "q.g1s1.math.u01_kp02_001"
+        },
+        {
+          "scene_id": "sc04",
+          "beat_type": "summary_chant",
+          "start_sec": 77,
+          "duration_sec": 18,
+          "on_screen_text": "合起来，记大数，接着数！",
+          "narration": {
+            "text": "记住米粒的魔法口诀：合起来用加法，心里记大数，往后接着数！快去森林数字桥闯关吧！",
+            "locale": "zh-CN",
+            "speed": "slow",
+            "audio_status": "tts_only"
+          },
+          "visual_direction": "桥上的 7 盏小灯笼依次亮起，米粒开心鼓掌并指向森林数字桥入口。",
+          "image_generation_prompt": "16:9 cute red fox celebrating happily next to a wooden forest bridge lit by 7 warm glowing lanterns, festive sparkles, warm storybook art",
+          "companion_expression": "celebrate",
+          "sfx_cue": "fanfare"
+        }
+      ]
+    }
+  ]
+}

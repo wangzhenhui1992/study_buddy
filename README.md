@@ -7,8 +7,8 @@
 
 ## 当前状态
 
-- **已完成**：总体框架与技术选型基线、三端统一 Harness（Claude Code / Antigravity / Codex）、**M0 `tools/content-kit` 离线校验与 `.sbp` 打包工具链**、**M0.5 `story-and-game-spec`（《星光群岛》分支剧情剧场、5 大轻游戏外壳、3 阶段进化宠物、5 槽位装备、100% 成功铁匠铺、纯星尘星光商城标准、10 份 Schema 与 46 项自动化校验测试）**（均已合入 `openspec/specs/` 并归档）。
-- **当前推进**：进入 M1–M4 Flutter 安卓平板应用本体开发（通过 OpenSpec 多 Agent 团队分里程碑提案、实现、验证与归档）。
+- **已完成**：总体框架与技术选型基线、三端统一 Harness、**M0 `tools/content-kit` 校验/打包工具链**、**M0.5 `story-and-game-spec`（剧情/游戏外壳/宠物/铁匠铺/商城 10 份 Schema 与 46 项测试）**、**M1 `m1-app-core-rpg-mvp`（Flutter 安卓平板 + Web 可玩核心 RPG MVP、11 表 Drift SQLite、60 秒开场剧场、橡果森林岛迷雾地图、魔法修桥副本、秘密树屋初版、56 项全绿测试与 Debug APK）**（均已合入 `openspec/specs/` 并归档）。
+- **当前推进**：进入 **M2 `m2-gameplay-scenarios-mistakes`**（全 11 种互动题型、5 大轻游戏外壳、预习导学卡、作业 3 级渐进提示梯 + 错因诊断、错题 SRS 与动态错题迷雾副本）。
 
 ---
 

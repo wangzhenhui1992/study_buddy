@@ -1,0 +1,759 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/dungeon/dungeon.dart';
+import '../../domain/models/models.dart';
+import '../../domain/pack_models/pack_models.dart';
+import '../providers/providers.dart';
+import '../shared/art/art.dart';
+import '../shared/theme/theme.dart';
+
+/// Data-driven 2D picture-book fog-of-war map for the active island
+/// (e.g. Acorn Forest Island). Renders all map nodes strictly from
+/// `LoadedContentPack`, evaluates unlock rules & M1 capability dynamically,
+/// and smoothly links to Secret Treehouse, pre-dungeon stories, and dungeons.
+class IslandMapScreen extends ConsumerWidget {
+  const IslandMapScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncState = ref.watch(gameSessionControllerProvider);
+    final gameState = asyncState.valueOrNull;
+    final profile = gameState?.profile;
+
+    if (gameState == null || profile == null) {
+      return const Scaffold(
+        backgroundColor: StudyBuddyColors.creamCanvas,
+        body: Center(child: Text('正在展开星光群岛大地图……')),
+      );
+    }
+
+    final island = gameState.currentIsland;
+    final dungeons = island == null
+        ? const <Dungeon>[]
+        : gameState.pack.dungeonsOnIsland(island.islandId);
+
+    return Scaffold(
+      backgroundColor: StudyBuddyColors.creamCanvas,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 650;
+            return Padding(
+              padding: EdgeInsets.all(compact ? 10 : 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _buildTopHudBar(
+                    context: context,
+                    gameState: gameState,
+                    profile: profile,
+                    compact: compact,
+                  ),
+                  SizedBox(height: compact ? 8 : 12),
+                  Expanded(
+                    child: _buildIslandMapCanvas(
+                      context: context,
+                      ref: ref,
+                      gameState: gameState,
+                      island: island,
+                      dungeons: dungeons,
+                      compact: compact,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopHudBar({
+    required BuildContext context,
+    required AppGameState gameState,
+    required ChildProfile profile,
+    required bool compact,
+  }) {
+    final stageTitle = gameState.currentGrowthStage?.title ?? '见习小芽';
+    final xpTarget = gameState.xpToNextLevel;
+    final xpFraction =
+        xpTarget <= 0 ? 0.0 : (profile.xp / xpTarget).clamp(0.0, 1.0);
+    final companionId = profile.activeCompanionId;
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 16,
+        vertical: compact ? 8 : 10,
+      ),
+      decoration: BoxDecoration(
+        color: StudyBuddyColors.warmPaper,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: StudyBuddyColors.outlineWarm, width: 2.5),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: StudyBuddyColors.warmSand,
+            offset: Offset(0, 3),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Row(
+        children: <Widget>[
+          ExplorerAvatarIllustration(
+            avatarId: profile.avatarId,
+            size: compact ? 44 : 52,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 4,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        profile.nickname,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: compact ? 17 : 19,
+                          fontWeight: FontWeight.w900,
+                          color: StudyBuddyColors.inkPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: StudyBuddyColors.forestSoft,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$stageTitle · Lv.${profile.level}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: StudyBuddyColors.forestDeep,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(
+                          value: xpFraction,
+                          minHeight: 10,
+                          backgroundColor: StudyBuddyColors.softParchment,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            StudyBuddyColors.forestLeaf,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'XP ${profile.xp}/$xpTarget',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: StudyBuddyColors.inkSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            key: const ValueKey<String>('hud_stardust_badge'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: StudyBuddyColors.starlightSoft,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: StudyBuddyColors.starlightGold,
+                width: 2,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: StudyBuddyColors.starlightDeep,
+                  size: 20,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  '星尘 ${profile.stardust}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: StudyBuddyColors.inkPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          CompanionIllustration(
+            companionId: companionId,
+            expression: CompanionExpression.happy,
+            evolutionStage: gameState.activeCompanionState?.evolutionStage ?? 1,
+            size: compact ? 42 : 48,
+          ),
+          const SizedBox(width: 10),
+          TactileGameButton(
+            key: const ValueKey<String>('island_treehouse_btn'),
+            onPressed: () => context.go('/treehouse'),
+            minHeight: StudyBuddyColors.minButtonHeight,
+            backgroundColor: StudyBuddyColors.warmCoral,
+            shadowColor: StudyBuddyColors.coralDeep,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(Icons.cabin_rounded, size: 22),
+                SizedBox(width: 6),
+                Text('秘密树屋'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIslandMapCanvas({
+    required BuildContext context,
+    required WidgetRef ref,
+    required AppGameState gameState,
+    required IslandDefinition? island,
+    required List<Dungeon> dungeons,
+    required bool compact,
+  }) {
+    final byId = <String, Dungeon>{
+      for (final d in dungeons) d.dungeonId: d,
+    };
+    final trailSegments = <(Offset, Offset)>[];
+    for (final d in dungeons) {
+      final node = d.mapNode;
+      if (node == null) {
+        continue;
+      }
+      final from = Offset(node.xPct / 100.0, node.yPct / 100.0);
+      for (final targetId in node.connectedDungeonIds) {
+        final targetNode = byId[targetId]?.mapNode;
+        if (targetNode != null) {
+          trailSegments.add(
+            (from, Offset(targetNode.xPct / 100.0, targetNode.yPct / 100.0)),
+          );
+        }
+      }
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: StudyBuddyColors.outlineWarm, width: 3),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(25),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final h = constraints.maxHeight;
+            final shortest = math.min(w, h);
+
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                if (island != null && island.backgroundVisual.isReady)
+                  PackArtworkView(
+                    mediaRef: island.backgroundVisual,
+                    fallbackKey: island.islandId,
+                    packRootPath: gameState.pack.packRoot,
+                    borderRadius: 0,
+                  )
+                else
+                  CustomPaint(
+                    painter: IslandMapBackdropPainter(
+                      trailSegments: trailSegments,
+                    ),
+                  ),
+                // Soft fog-of-war cloud patches over uncleared nodes
+                for (final dungeon in dungeons)
+                  if (dungeon.mapNode != null &&
+                      !(gameState.dungeonProgressById[dungeon.dungeonId]
+                              ?.isCleared ??
+                          false))
+                    _buildFogPatch(
+                      dungeon: dungeon,
+                      canvasWidth: w,
+                      canvasHeight: h,
+                      shortestSide: shortest,
+                    ),
+                // Island title ribbon
+                if (island != null)
+                  Positioned(
+                    top: 12,
+                    left: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: StudyBuddyColors.warmPaper.withAlpha(235),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: StudyBuddyColors.outlineWarm,
+                          width: 2,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(
+                            Icons.park_rounded,
+                            color: StudyBuddyColors.forestEmerald,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 6),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(
+                                island.title,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  color: StudyBuddyColors.inkPrimary,
+                                ),
+                              ),
+                              if (!compact)
+                                Text(
+                                  island.subtitle,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: StudyBuddyColors.inkSecondary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                // Declarative interactive dungeon map nodes
+                for (final dungeon in dungeons)
+                  if (dungeon.mapNode != null)
+                    _buildMapNodeMarker(
+                      context: context,
+                      ref: ref,
+                      gameState: gameState,
+                      allDungeons: dungeons,
+                      dungeon: dungeon,
+                      canvasWidth: w,
+                      canvasHeight: h,
+                      compact: compact,
+                    ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFogPatch({
+    required Dungeon dungeon,
+    required double canvasWidth,
+    required double canvasHeight,
+    required double shortestSide,
+  }) {
+    final node = dungeon.mapNode!;
+    final fogPct = (node.fogRadiusPct ?? 16.0).clamp(10.0, 28.0);
+    final diameter = shortestSide * (fogPct / 100.0) * 1.45;
+    final cx = canvasWidth * (node.xPct / 100.0);
+    final cy = canvasHeight * (node.yPct / 100.0);
+
+    return Positioned(
+      left: cx - diameter * 0.5,
+      top: cy - diameter * 0.5,
+      width: diameter,
+      height: diameter,
+      child: IgnorePointer(
+        child: Container(
+          key: ValueKey<String>('map_fog_${dungeon.dungeonId}'),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: <Color>[
+                StudyBuddyColors.creamCanvas.withAlpha(180),
+                StudyBuddyColors.creamCanvas.withAlpha(115),
+                StudyBuddyColors.creamCanvas.withAlpha(0),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMapNodeMarker({
+    required BuildContext context,
+    required WidgetRef ref,
+    required AppGameState gameState,
+    required List<Dungeon> allDungeons,
+    required Dungeon dungeon,
+    required double canvasWidth,
+    required double canvasHeight,
+    required bool compact,
+  }) {
+    final node = dungeon.mapNode!;
+    final unlock = gameState.unlockStatusFor(dungeon.dungeonId);
+    final capability = gameState.capabilityFor(dungeon.dungeonId);
+    final progress = gameState.dungeonProgressById[dungeon.dungeonId];
+    final bestStars = progress?.bestStars ?? 0;
+    final isCleared = progress?.isCleared ?? false;
+
+    final markerWidth = compact ? 156.0 : 176.0;
+    final markerHeight = compact ? 114.0 : 124.0;
+    final targetLeft = (canvasWidth * (node.xPct / 100.0) - markerWidth * 0.5)
+        .clamp(8.0, math.max(8.0, canvasWidth - markerWidth - 8.0))
+        .toDouble();
+    final targetTop = (canvasHeight * (node.yPct / 100.0) - markerHeight * 0.45)
+        .clamp(compact ? 48.0 : 58.0, math.max(48.0, canvasHeight - markerHeight - 8.0))
+        .toDouble();
+
+    final Color beaconColor;
+    final Color beaconShadow;
+    final IconData beaconIcon;
+    final String statusTag;
+
+    if (!unlock.isUnlocked) {
+      beaconColor = const Color(0xFFB5ADA3);
+      beaconShadow = const Color(0xFF8C847A);
+      beaconIcon = Icons.lock_rounded;
+      statusTag = '待解锁';
+    } else if (!capability.isPlayable) {
+      beaconColor = StudyBuddyColors.lavenderSoft;
+      beaconShadow = StudyBuddyColors.lavenderDeep;
+      beaconIcon = Icons.auto_awesome_rounded;
+      statusTag = '新玩法预告';
+    } else if (isCleared) {
+      beaconColor = StudyBuddyColors.starlightGold;
+      beaconShadow = StudyBuddyColors.starlightDeep;
+      beaconIcon = Icons.emoji_events_rounded;
+      statusTag = '已通关';
+    } else {
+      beaconColor = StudyBuddyColors.forestEmerald;
+      beaconShadow = StudyBuddyColors.forestDeep;
+      beaconIcon = Icons.play_arrow_rounded;
+      statusTag = '可挑战';
+    }
+
+    return Positioned(
+      left: targetLeft,
+      top: targetTop,
+      width: markerWidth,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          TactileGameButton(
+            key: ValueKey<String>('map_node_${dungeon.dungeonId}'),
+            onPressed: () => _handleNodeTap(
+              context: context,
+              ref: ref,
+              gameState: gameState,
+              allDungeons: allDungeons,
+              dungeon: dungeon,
+              unlock: unlock,
+              capability: capability,
+            ),
+            minHeight: 62,
+            minWidth: 62,
+            borderRadius: 31,
+            padding: const EdgeInsets.all(10),
+            backgroundColor: beaconColor,
+            shadowColor: beaconShadow,
+            foregroundColor:
+                isCleared ? StudyBuddyColors.inkPrimary : Colors.white,
+            semanticLabel: '${dungeon.title}，$statusTag',
+            child: Icon(beaconIcon, size: 30),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: StudyBuddyColors.warmPaper.withAlpha(245),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: unlock.isUnlocked
+                    ? beaconColor
+                    : StudyBuddyColors.outlineWarm,
+                width: 2,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  dungeon.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                    color: StudyBuddyColors.inkPrimary,
+                  ),
+                ),
+                if (bestStars > 0)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      for (var s = 1; s <= 3; s++)
+                        Icon(
+                          s <= bestStars
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          size: 16,
+                          color: s <= bestStars
+                              ? StudyBuddyColors.starlightGold
+                              : StudyBuddyColors.outlineWarm,
+                        ),
+                    ],
+                  )
+                else
+                  Text(
+                    statusTag,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: unlock.isUnlocked
+                          ? beaconShadow
+                          : StudyBuddyColors.inkSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleNodeTap({
+    required BuildContext context,
+    required WidgetRef ref,
+    required AppGameState gameState,
+    required List<Dungeon> allDungeons,
+    required Dungeon dungeon,
+    required DungeonUnlockStatus unlock,
+    required DungeonCapabilityResult capability,
+  }) async {
+    if (!unlock.isUnlocked) {
+      await _showCompanionNoticeDialog(
+        context: context,
+        ref: ref,
+        gameState: gameState,
+        dialogKey: const ValueKey<String>('map_locked_dialog'),
+        title: '${dungeon.title} 还在云雾中',
+        message: unlock.reason ?? '先完成前面的冒险，云雾就会散开啦！',
+        expression: CompanionExpression.thinking,
+      );
+      return;
+    }
+
+    if (!capability.isPlayable) {
+      final firstPlayable = allDungeons.firstWhereOrNull((candidate) {
+        final cUnlock = gameState.unlockStatusFor(candidate.dungeonId);
+        final cCap = gameState.capabilityFor(candidate.dungeonId);
+        return cUnlock.isUnlocked && cCap.isPlayable;
+      });
+      await _showCompanionNoticeDialog(
+        context: context,
+        ref: ref,
+        gameState: gameState,
+        dialogKey: const ValueKey<String>('map_teaser_dialog'),
+        title: '${dungeon.title} · 即将开放',
+        message: capability.previewMessage ??
+            '这片新玩法舞台正在精心搭建中，先去已经开放的景点玩吧！',
+        expression: CompanionExpression.curious,
+        recommendedDungeon: firstPlayable,
+      );
+      return;
+    }
+
+    _enterPlayableDungeon(context, gameState, dungeon);
+  }
+
+  void _enterPlayableDungeon(
+    BuildContext context,
+    AppGameState gameState,
+    Dungeon dungeon,
+  ) {
+    final preStoryId = dungeon.storyTriggers?.beforeStoryId;
+    if (preStoryId != null &&
+        gameState.pack.storiesById.containsKey(preStoryId) &&
+        !gameState.isStoryCompleted(preStoryId)) {
+      context.go('/story/$preStoryId?next=/dungeon/${dungeon.dungeonId}');
+      return;
+    }
+    context.go('/dungeon/${dungeon.dungeonId}');
+  }
+
+  Future<void> _showCompanionNoticeDialog({
+    required BuildContext context,
+    required WidgetRef ref,
+    required AppGameState gameState,
+    required Key dialogKey,
+    required String title,
+    required String message,
+    required CompanionExpression expression,
+    Dungeon? recommendedDungeon,
+  }) async {
+    final voiceScript = VoiceScript(
+      text: message,
+      locale: 'zh-CN',
+      speed: 'slow',
+      audioStatus: 'tts_only',
+    );
+    unawaited(
+      ref.read(audioVoiceServiceProvider).speak(
+            voiceScript,
+            packRootPath: gameState.pack.packRoot,
+          ),
+    );
+
+    final companionId = gameState.profile?.activeCompanionId ??
+        gameState.pack.starterCompanions.first.companionId;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          key: dialogKey,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      CompanionIllustration(
+                        companionId: companionId,
+                        expression: expression,
+                        evolutionStage:
+                            gameState.activeCompanionState?.evolutionStage ?? 1,
+                        size: 96,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                color: StudyBuddyColors.inkPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              message,
+                              style: const TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
+                                color: StudyBuddyColors.inkSecondary,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: <Widget>[
+                      VoiceSpeakerButton(
+                        onPressed: () {
+                          unawaited(
+                            ref.read(audioVoiceServiceProvider).speak(
+                                  voiceScript,
+                                  packRootPath: gameState.pack.packRoot,
+                                ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 10),
+                      if (recommendedDungeon != null) ...<Widget>[
+                        Expanded(
+                          child: TactileGameButton(
+                            key: const ValueKey<String>(
+                              'map_teaser_go_playable_btn',
+                            ),
+                            onPressed: () {
+                              Navigator.of(dialogContext).pop();
+                              _enterPlayableDungeon(
+                                context,
+                                gameState,
+                                recommendedDungeon,
+                              );
+                            },
+                            backgroundColor: StudyBuddyColors.forestEmerald,
+                            shadowColor: StudyBuddyColors.forestDeep,
+                            child: Text('去${recommendedDungeon.title}'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ] else
+                        const Spacer(),
+                      TactileGameButton(
+                        key: const ValueKey<String>('map_dialog_close_btn'),
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        backgroundColor: StudyBuddyColors.softParchment,
+                        shadowColor: StudyBuddyColors.warmSand,
+                        foregroundColor: StudyBuddyColors.inkPrimary,
+                        child: const Text('知道啦'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
