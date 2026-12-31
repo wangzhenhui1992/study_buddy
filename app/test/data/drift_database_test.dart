@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw_sqlite;
@@ -234,6 +235,19 @@ void _seedAuthenticV1DatabaseOnDisk(
 }
 
 void main() {
+  late bool previousDontWarnAboutMultipleDatabases;
+
+  setUpAll(() {
+    previousDontWarnAboutMultipleDatabases =
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  });
+
+  tearDownAll(() {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases =
+        previousDontWarnAboutMultipleDatabases;
+  });
+
   group('Drift AppDatabase (schemaVersion = 2, 14 tables, migration & transactions)',
       () {
     test('creates all 14 schemaVersion=2 tables with exact names', () async {

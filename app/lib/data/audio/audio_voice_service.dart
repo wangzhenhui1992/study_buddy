@@ -1,8 +1,10 @@
+import '../../content_engine/pack_asset_source.dart';
 import '../../domain/pack_models/common_models.dart';
 import 'audio_ducking_controller.dart';
 
 enum VoicePlaybackChannel {
   assetAudio,
+  localFileAudio,
   tts,
   silentFallback,
 }
@@ -49,7 +51,8 @@ class SfxPlaybackResult {
 }
 
 /// Dual-track offline voice + SFX service contract:
-/// 1. Prefer bundled offline audio assets (`just_audio`) when `audioStatus == 'ready'`
+/// 1. Prefer bundled offline audio assets or extracted local `.sbp` audio files
+///    (`just_audio`) when `audioStatus == 'ready'`
 /// 2. Fall back to offline device TTS (`flutter_tts`)
 /// 3. Automatically duck BGM via [AudioDuckingController] during speech and
 ///    restore in `finally`
@@ -65,11 +68,13 @@ abstract class AudioVoiceService {
   Future<VoicePlaybackResult> speak(
     VoiceScript script, {
     String? packRootPath,
+    PackLocation? packLocation,
   });
 
   Future<SfxPlaybackResult> playSfx(
     SfxCue cue, {
     String? packRootPath,
+    PackLocation? packLocation,
   });
 
   void setAudioPreferences({
@@ -92,7 +97,9 @@ class RecordingAudioVoiceService implements AudioVoiceService {
   final AudioDuckingController duckingController;
 
   final List<VoiceScript> spokenScripts = <VoiceScript>[];
+  final List<PackLocation?> spokenPackLocations = <PackLocation?>[];
   final List<SfxCue> playedSfx = <SfxCue>[];
+  final List<PackLocation?> playedSfxPackLocations = <PackLocation?>[];
   final List<double> bgmVolumesDuringSpeak = <double>[];
   int stopCount = 0;
   bool _speaking = false;
@@ -107,12 +114,14 @@ class RecordingAudioVoiceService implements AudioVoiceService {
   Future<VoicePlaybackResult> speak(
     VoiceScript script, {
     String? packRootPath,
+    PackLocation? packLocation,
   }) async {
     _speaking = true;
     duckingController.beginVoice();
     try {
       bgmVolumesDuringSpeak.add(duckingController.currentBgmVolume);
       spokenScripts.add(script);
+      spokenPackLocations.add(packLocation);
       return VoicePlaybackResult(
         channel: VoicePlaybackChannel.silentFallback,
         spokenText: script.text,
@@ -127,6 +136,7 @@ class RecordingAudioVoiceService implements AudioVoiceService {
   Future<SfxPlaybackResult> playSfx(
     SfxCue cue, {
     String? packRootPath,
+    PackLocation? packLocation,
   }) async {
     if (!duckingController.sfxEnabled) {
       return SfxPlaybackResult(
@@ -136,6 +146,7 @@ class RecordingAudioVoiceService implements AudioVoiceService {
       );
     }
     playedSfx.add(cue);
+    playedSfxPackLocations.add(packLocation);
     return SfxPlaybackResult(
       cue: cue,
       played: true,

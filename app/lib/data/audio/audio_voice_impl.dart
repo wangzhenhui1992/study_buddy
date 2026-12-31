@@ -10,6 +10,7 @@ import 'audio_voice_service.dart';
 /// Thin driver interfaces allowing deterministic unit testing without native plugins.
 abstract class LocalAssetAudioDriver {
   Future<void> playAsset(String assetPath);
+  Future<void> playFile(String filePath);
   Future<void> stop();
   Future<void> dispose();
 }
@@ -35,6 +36,14 @@ class JustAudioAssetDriver implements LocalAssetAudioDriver {
     final player = _ensurePlayer();
     await player.stop();
     await player.setAsset(assetPath);
+    await player.play();
+  }
+
+  @override
+  Future<void> playFile(String filePath) async {
+    final player = _ensurePlayer();
+    await player.stop();
+    await player.setFilePath(filePath);
     await player.play();
   }
 
@@ -96,6 +105,7 @@ class AudioVoiceImpl implements AudioVoiceService {
     LocalAssetAudioDriver? sfxDriver,
     OfflineTtsDriver? ttsDriver,
     AssetExistsChecker? assetExists,
+    this.fileExists,
     AudioDuckingController? duckingController,
     this.defaultPackRoot = kBuiltinStarterPackRoot,
   })  : _assetDriver = assetDriver ?? JustAudioAssetDriver(),
@@ -108,6 +118,7 @@ class AudioVoiceImpl implements AudioVoiceService {
   final LocalAssetAudioDriver _sfxDriver;
   final OfflineTtsDriver _ttsDriver;
   final AssetExistsChecker _assetExists;
+  final AssetExistsChecker? fileExists;
   final AudioDuckingController _duckingController;
   final String defaultPackRoot;
 
@@ -126,6 +137,7 @@ class AudioVoiceImpl implements AudioVoiceService {
   Future<VoicePlaybackResult> speak(
     VoiceScript script, {
     String? packRootPath,
+    PackLocation? packLocation,
   }) async {
     final trimmed = script.text.trim();
     if (trimmed.isEmpty) {
@@ -140,24 +152,64 @@ class AudioVoiceImpl implements AudioVoiceService {
     _duckingController.beginVoice();
 
     try {
-      // Track 1: Pre-generated bundled offline audio asset if marked ready and present.
+      // Track 1: Pre-generated offline audio (local external `.sbp` file or
+      // bundled Flutter asset) if marked ready and present.
       if (script.hasReadyAudio) {
-        final resolvedPath = _resolveAudioAssetPath(
-          script.audioPath!,
-          packRootPath ?? defaultPackRoot,
-        );
-        try {
-          final exists = await _assetExists(resolvedPath);
-          if (exists) {
-            await _assetDriver.playAsset(resolvedPath);
-            return VoicePlaybackResult(
-              channel: VoicePlaybackChannel.assetAudio,
-              spokenText: trimmed,
-              resolvedAssetPath: resolvedPath,
-            );
+        final rawAudioPath = script.audioPath!;
+        if (packLocation != null) {
+          try {
+            switch (packLocation.kind) {
+              case PackLocationKind.localDirectory:
+                final resolvedFilePath = packLocation.resolvePath(rawAudioPath);
+                final exists = fileExists != null
+                    ? await fileExists!(resolvedFilePath)
+                    : await packLocation.exists(rawAudioPath);
+                if (exists) {
+                  await _assetDriver.playFile(resolvedFilePath);
+                  return VoicePlaybackResult(
+                    channel: VoicePlaybackChannel.localFileAudio,
+                    spokenText: trimmed,
+                    resolvedAssetPath: resolvedFilePath,
+                  );
+                }
+              case PackLocationKind.builtinAsset:
+                final resolvedAssetPath =
+                    packLocation.resolvePath(rawAudioPath);
+                final exists = await _assetExists(resolvedAssetPath);
+                if (exists) {
+                  await _assetDriver.playAsset(resolvedAssetPath);
+                  return VoicePlaybackResult(
+                    channel: VoicePlaybackChannel.assetAudio,
+                    spokenText: trimmed,
+                    resolvedAssetPath: resolvedAssetPath,
+                  );
+                }
+              case PackLocationKind.inMemoryBytes:
+                // Web / in-memory external packs have no local disk path for
+                // `just_audio.setFilePath`; fall through cleanly to offline TTS.
+                break;
+            }
+          } catch (_) {
+            // Fall through cleanly to offline device TTS.
           }
-        } catch (_) {
-          // Fall through cleanly to offline device TTS.
+        } else {
+          final resolvedPath = _resolveAudioAssetPath(
+            rawAudioPath,
+            packRootPath ?? defaultPackRoot,
+          );
+          try {
+            final exists = await _assetExists(resolvedPath);
+            if (exists) {
+              await _assetDriver.playAsset(resolvedPath);
+              return VoicePlaybackResult(
+                channel: VoicePlaybackChannel.assetAudio,
+                spokenText: trimmed,
+                resolvedAssetPath: resolvedPath,
+              );
+            }
+          } catch (_) {
+            // Fall through cleanly to offline device TTS.
+          }
         }
       }
 
@@ -193,6 +245,7 @@ class AudioVoiceImpl implements AudioVoiceService {
   Future<SfxPlaybackResult> playSfx(
     SfxCue cue, {
     String? packRootPath,
+    PackLocation? packLocation,
   }) async {
     if (!_duckingController.sfxEnabled) {
       return SfxPlaybackResult(
@@ -202,10 +255,36 @@ class AudioVoiceImpl implements AudioVoiceService {
       );
     }
 
-    final resolvedPath = _resolveAudioAssetPath(
-      'assets/sfx/${sfxAssetFileName(cue)}',
-      packRootPath ?? defaultPackRoot,
-    );
+    final relPath = 'assets/sfx/${sfxAssetFileName(cue)}';
+
+    if (packLocation != null &&
+        packLocation.kind == PackLocationKind.localDirectory) {
+      try {
+        final resolvedFilePath = packLocation.resolvePath(relPath);
+        final exists = fileExists != null
+            ? await fileExists!(resolvedFilePath)
+            : await packLocation.exists(relPath);
+        if (exists) {
+          await _sfxDriver.playFile(resolvedFilePath);
+          return SfxPlaybackResult(
+            cue: cue,
+            played: true,
+            muted: false,
+            resolvedAssetPath: resolvedFilePath,
+          );
+        }
+      } catch (_) {
+        // Fall through to bundled default SFX asset.
+      }
+    }
+
+    final resolvedPath =
+        packLocation != null && packLocation.kind == PackLocationKind.builtinAsset
+            ? packLocation.resolvePath(relPath)
+            : _resolveAudioAssetPath(
+                relPath,
+                packRootPath ?? defaultPackRoot,
+              );
 
     try {
       final exists = await _assetExists(resolvedPath);

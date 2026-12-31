@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../content_engine/content_engine.dart';
 import '../../data/backup/backup_service.dart';
+import '../../data/packs/external_pack_store.dart';
 import '../../domain/avatar/avatar_growth_calculator.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/economy/economy.dart';
@@ -17,6 +18,7 @@ import '../../domain/pack_models/pack_models.dart';
 import '../../domain/quests/quests.dart';
 import '../../domain/repositories/repositories.dart';
 import '../../domain/story/story_player_fsm.dart';
+import '../../domain/video/video.dart';
 import 'service_providers.dart';
 
 /// Convenience alias matching OpenSpec / UI terminology for [ParentSettingsRecord].
@@ -42,6 +44,8 @@ class CompanionBondStoryStatus {
 class AppGameState {
   const AppGameState({
     required this.pack,
+    this.installedPacks = const <InstalledPackSummary>[],
+    this.selectedIslandId,
     this.profile,
     this.settings,
     this.companionsById = const <String, CompanionStateRecord>{},
@@ -78,6 +82,8 @@ class AppGameState {
   static const List<int> kCompanionBondStoryThresholds = <int>[50, 100, 300];
 
   final LoadedContentPack pack;
+  final List<InstalledPackSummary> installedPacks;
+  final String? selectedIslandId;
   final ChildProfile? profile;
   final ParentSettingsRecord? settings;
   final Map<String, CompanionStateRecord> companionsById;
@@ -266,6 +272,21 @@ class AppGameState {
         (s) => s.scenarioType == 'preview' && s.dungeonId == materialId,
       );
 
+  /// True when the child has completed the offline micro-lesson [videoId] at
+  /// least once (`session_logs.scenario_type == 'video_lesson'`).
+  bool isVideoCompleted(String videoId) => recentSessions.any(
+        (s) => s.scenarioType == 'video_lesson' && s.dungeonId == videoId,
+      );
+
+  /// All child-visible micro-lesson videos across merged packs (filtering out
+  /// `draft_script` entries).
+  List<VideoLesson> get playableVideos =>
+      VideoLessonSessionFsm.filterPlayableLessons(pack.videos);
+
+  /// All islands available across the built-in starter pack and any installed
+  /// external `.sbp` content packs, sorted deterministically by grade then ID.
+  List<IslandDefinition> get allIslands => pack.allIslands;
+
   GrowthStage? get currentGrowthStage {
     final level = profile?.level ?? 1;
     return const AvatarGrowthCalculator().stageForLevel(
@@ -277,8 +298,19 @@ class AppGameState {
   int get xpToNextLevel =>
       const AvatarGrowthCalculator().xpToNextLevel(profile?.level ?? 1);
 
-  IslandDefinition? get currentIsland =>
-      pack.islandForGrade(profile?.grade ?? 1);
+  /// Resolves the currently active island: prefers [selectedIslandId] if still
+  /// installed, otherwise falls back to the child's grade island or first island.
+  IslandDefinition? get currentIsland {
+    final selected = selectedIslandId;
+    if (selected != null) {
+      final matched = pack.islandsById[selected];
+      if (matched != null) {
+        return matched;
+      }
+    }
+    return pack.islandForGrade(profile?.grade ?? 1) ??
+        pack.allIslands.firstOrNull;
+  }
 
   bool isStoryCompleted(String storyId) =>
       storyProgressById[storyId]?.completed ?? false;
@@ -330,6 +362,9 @@ class AppGameState {
 
   AppGameState copyWith({
     LoadedContentPack? pack,
+    List<InstalledPackSummary>? installedPacks,
+    String? selectedIslandId,
+    bool clearSelectedIslandId = false,
     ChildProfile? profile,
     ParentSettingsRecord? settings,
     Map<String, CompanionStateRecord>? companionsById,
@@ -349,6 +384,10 @@ class AppGameState {
   }) {
     return AppGameState(
       pack: pack ?? this.pack,
+      installedPacks: installedPacks ?? this.installedPacks,
+      selectedIslandId: clearSelectedIslandId
+          ? null
+          : (selectedIslandId ?? this.selectedIslandId),
       profile: profile ?? this.profile,
       settings: settings ?? this.settings,
       companionsById: companionsById ?? this.companionsById,
@@ -487,37 +526,120 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     if (reopened != null) {
       return reopened;
     }
-    return ref.read(storageBundleProvider.future);
+    return ref.read(activeStorageBundleProvider.future);
+  }
+
+  InstalledPackSummary _fallbackBuiltinSummary(LoadedContentPack builtinPack) {
+    return InstalledPackSummary(
+      packId: builtinPack.packId,
+      version: builtinPack.manifest.version,
+      editionYear: builtinPack.manifest.editionYear,
+      source: kBuiltinPackSource,
+      checksum: builtinPack.checksum,
+      installedAt: 0,
+      title: builtinPack.manifest.title,
+      description: builtinPack.manifest.description,
+      grades: builtinPack.manifest.grades,
+      semesters: builtinPack.manifest.semesters,
+      subjects: builtinPack.manifest.subjects,
+      dependencies: builtinPack.manifest.dependencies,
+      dependentPackIds: const <String>[],
+      unitCount: builtinPack.units.length,
+      dungeonCount: builtinPack.dungeons.length,
+      videoCount: builtinPack.videos.length,
+      questionCount: builtinPack.questions.length,
+      islandCount: builtinPack.islands.length,
+    );
+  }
+
+  String? _resolveValidSelectedIslandId(
+    String? candidateIslandId,
+    LoadedContentPack pack,
+  ) {
+    if (candidateIslandId == null) {
+      return null;
+    }
+    return pack.islandsById.containsKey(candidateIslandId)
+        ? candidateIslandId
+        : null;
+  }
+
+  Future<({LoadedContentPack pack, List<InstalledPackSummary> installedPacks})>
+      _loadMergedPackAndSummaries({
+    required LoadedContentPack builtinPack,
+    required GameStorageBundle storage,
+  }) async {
+    final externalStore = ref.read(externalPackStoreProvider);
+    try {
+      final snapshot = await externalStore.loadInstalledExternalPacks(
+        builtinPack: builtinPack,
+        storage: storage,
+      );
+      final mergedPack = snapshot.loadedPacks.isEmpty
+          ? builtinPack
+          : LoadedContentPack.merge(builtinPack, snapshot.loadedPacks);
+      return (
+        pack: mergedPack,
+        installedPacks: snapshot.summaries,
+      );
+    } catch (_) {
+      // Safely skip broken/missing external storage so startup is never blocked.
+      return (
+        pack: builtinPack,
+        installedPacks: List<InstalledPackSummary>.unmodifiable(
+          <InstalledPackSummary>[
+            _fallbackBuiltinSummary(builtinPack),
+          ],
+        ),
+      );
+    }
   }
 
   @override
   Future<AppGameState> build() async {
-    final pack = await ref.read(packRepositoryProvider).loadBuiltinPack();
-    final storage = await ref.watch(storageBundleProvider.future);
+    final builtinPack = await ref.read(packRepositoryProvider).loadBuiltinPack();
+    final storage = await _resolveStorage();
     final nowMs = ref.read(clockProvider)();
 
     // Register built-in pack metadata idempotently in `installed_packs`.
     await storage.profiles.upsertInstalledPack(
       InstalledPackRecord(
-        packId: pack.packId,
-        version: pack.manifest.version,
-        editionYear: pack.manifest.editionYear,
-        source: 'builtin',
-        checksum: pack.checksum,
+        packId: builtinPack.packId,
+        version: builtinPack.manifest.version,
+        editionYear: builtinPack.manifest.editionYear,
+        source: kBuiltinPackSource,
+        checksum: builtinPack.checksum,
         installedAt: nowMs,
       ),
     );
 
-    return _loadStateSnapshot(pack: pack, storage: storage);
+    final merged = await _loadMergedPackAndSummaries(
+      builtinPack: builtinPack,
+      storage: storage,
+    );
+
+    return _loadStateSnapshot(
+      pack: merged.pack,
+      installedPacks: merged.installedPacks,
+      storage: storage,
+    );
   }
 
   Future<AppGameState> _loadStateSnapshot({
     required LoadedContentPack pack,
+    required List<InstalledPackSummary> installedPacks,
+    String? selectedIslandId,
     required GameStorageBundle storage,
   }) async {
+    final validSelectedIslandId =
+        _resolveValidSelectedIslandId(selectedIslandId, pack);
     final profile = await storage.profiles.getPrimaryProfile();
     if (profile == null) {
-      return AppGameState(pack: pack);
+      return AppGameState(
+        pack: pack,
+        installedPacks: installedPacks,
+        selectedIslandId: validSelectedIslandId,
+      );
     }
 
     final nowMs = ref.read(clockProvider)();
@@ -601,6 +723,8 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
 
     return AppGameState(
       pack: pack,
+      installedPacks: List<InstalledPackSummary>.unmodifiable(installedPacks),
+      selectedIslandId: validSelectedIslandId,
       profile: profile,
       settings: settings,
       companionsById: companionsById,
@@ -632,12 +756,34 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
 
   Future<AppGameState> _reloadUnlocked({
     GameStorageBundle? storageOverride,
+    bool reloadPacks = false,
+    bool clearSelectedIsland = false,
   }) async {
-    final currentPack = state.valueOrNull?.pack ??
-        await ref.read(packRepositoryProvider).loadBuiltinPack();
     final storage = storageOverride ?? await _resolveStorage();
+    final existing = state.valueOrNull;
+
+    final LoadedContentPack effectivePack;
+    final List<InstalledPackSummary> effectiveInstalledPacks;
+    if (reloadPacks || existing == null) {
+      final builtinPack =
+          await ref.read(packRepositoryProvider).loadBuiltinPack();
+      final merged = await _loadMergedPackAndSummaries(
+        builtinPack: builtinPack,
+        storage: storage,
+      );
+      effectivePack = merged.pack;
+      effectiveInstalledPacks = merged.installedPacks;
+    } else {
+      effectivePack = existing.pack;
+      effectiveInstalledPacks = existing.installedPacks;
+    }
+
+    final candidateIslandId =
+        clearSelectedIsland ? null : existing?.selectedIslandId;
     final refreshed = await _loadStateSnapshot(
-      pack: currentPack,
+      pack: effectivePack,
+      installedPacks: effectiveInstalledPacks,
+      selectedIslandId: candidateIslandId,
       storage: storage,
     );
     state = AsyncData<AppGameState>(refreshed);
@@ -646,7 +792,31 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
 
   Future<void> reload() {
     return _runSerialized<void>(() async {
-      await _reloadUnlocked();
+      await _reloadUnlocked(reloadPacks: true);
+    });
+  }
+
+  /// Switches the active island shown on the Island Map when multiple islands
+  /// are installed. Safely ignores unknown island IDs and falls back when an
+  /// external island is uninstalled.
+  Future<void> selectIsland(String islandId) {
+    return _runSerialized<void>(() async {
+      final current = state.valueOrNull ?? await future;
+      if (!current.pack.islandsById.containsKey(islandId)) {
+        if (current.selectedIslandId != null &&
+            !current.pack.islandsById.containsKey(current.selectedIslandId)) {
+          state = AsyncData<AppGameState>(
+            current.copyWith(clearSelectedIslandId: true),
+          );
+        }
+        return;
+      }
+      if (current.selectedIslandId == islandId) {
+        return;
+      }
+      state = AsyncData<AppGameState>(
+        current.copyWith(selectedIslandId: islandId),
+      );
     });
   }
 
@@ -1156,6 +1326,166 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       await _reloadUnlocked();
       return PreviewCompletionPersistenceResult(
         materialId: material.materialId,
+        xpUpdate: xpUpdate,
+        stardustEarned: effectiveStardust,
+        bondUpdate: bondUpdate,
+        quickCheckCorrectCount: safeCorrect,
+        quickCheckTotalCount: safeTotal,
+        streakCheckin: checkinAndQuests.checkinResult,
+        newlyCompletedQuestIds: checkinAndQuests.newlyCompletedQuestIds,
+      );
+    });
+  }
+
+  /// Atomically persists completion of an offline micro-lesson video
+  /// (`video-lesson`) by reusing [GameStorageBundle.completePreviewTransaction]:
+  /// awards lightweight exploration XP/stardust (with equipment bonuses) and
+  /// companion bond, updates `kp_mastery`, writes a `video_lesson` session log
+  /// (`dungeonId: video.videoId`), persists any wrong pause-check attempts into
+  /// `mistake_records`, records daily learning check-in, and advances matching
+  /// `preview` quests.
+  Future<PreviewCompletionPersistenceResult> completeVideoLesson({
+    required VideoLesson video,
+    required VideoLessonCompletionResult completion,
+  }) {
+    return _runSerialized<PreviewCompletionPersistenceResult>(() async {
+      final current = state.valueOrNull ?? await future;
+      final profile = current.profile;
+      if (profile == null) {
+        throw StateError(
+          'Cannot complete video lesson before a child profile exists',
+        );
+      }
+
+      final storage = await _resolveStorage();
+      final calculator = ref.read(avatarGrowthCalculatorProvider);
+      final srs = ref.read(srsSchedulerProvider);
+      final nowMs = ref.read(clockProvider)();
+
+      final xpReward = completion.xpEarned < 0 ? 0 : completion.xpEarned;
+      final baseStardust =
+          completion.stardustEarned < 0 ? 0 : completion.stardustEarned;
+      final baseBond = completion.companionBondEarned < 0
+          ? 0
+          : completion.companionBondEarned;
+      final effectiveStardust =
+          current.effectiveBonuses.applyStardustBonus(baseStardust);
+      final effectiveBond =
+          current.effectiveBonuses.applyCompanionBondBonus(baseBond);
+
+      final xpUpdate = calculator.applyXp(
+        profile: profile,
+        xpDelta: xpReward,
+        growthStages: current.pack.growthStages,
+        nowMs: nowMs,
+      );
+      final updatedProfile = calculator.applyStardust(
+        profile: xpUpdate.profile,
+        delta: effectiveStardust,
+        nowMs: nowMs,
+      );
+
+      CompanionBondUpdate? bondUpdate;
+      final activeCompanion = current.activeCompanionState;
+      final activeCompDef = current.activeCompanionDef;
+      if (activeCompanion != null &&
+          activeCompDef != null &&
+          effectiveBond > 0) {
+        bondUpdate = calculator.applyCompanionBond(
+          state: activeCompanion,
+          bondDelta: effectiveBond,
+          companion: activeCompDef,
+          nowMs: nowMs,
+        );
+      }
+
+      final targetKpIds =
+          video.kpIds.isNotEmpty ? video.kpIds : completion.kpIds;
+      final masteryDelta = completion.kpMasteryBonus.clamp(0.0, 100.0);
+      final kpUpdates = <KpMasteryRecord>[];
+      for (final kpId in targetKpIds) {
+        final prev = current.kpMasteryById[kpId] ??
+            KpMasteryRecord(
+              profileId: profile.id,
+              kpId: kpId,
+              masteryScore: 0.0,
+              attempts: 0,
+              correctCount: 0,
+              lastPracticedAt: nowMs,
+            );
+        kpUpdates.add(
+          prev.copyWith(
+            masteryScore: (prev.masteryScore + masteryDelta).clamp(0.0, 100.0),
+            attempts: prev.attempts + 1,
+            correctCount: prev.correctCount + 1,
+            lastPracticedAt: nowMs,
+          ),
+        );
+      }
+
+      final safeTotal = completion.pauseCheckTotalCount < 0
+          ? 0
+          : completion.pauseCheckTotalCount;
+      final safeCorrect =
+          completion.pauseCheckCorrectCount.clamp(0, safeTotal);
+      final rate = safeTotal == 0
+          ? 1.0
+          : completion.pauseCheckAccuracy.clamp(0.0, 1.0);
+
+      final sessionLog = SessionLogRecord(
+        profileId: profile.id,
+        dungeonId: video.videoId,
+        scenarioType: 'video_lesson',
+        subject: video.subject,
+        durationSec: completion.watchedDurationSec < 1
+            ? 1
+            : completion.watchedDurationSec,
+        correctCount: safeCorrect,
+        totalCount: safeTotal,
+        correctRate: rate,
+        hintsUsed: 0,
+        starsEarned: 3,
+        xpEarned: xpReward,
+        stardustEarned: effectiveStardust,
+        createdAt: nowMs,
+      );
+
+      final mistakeUpdates = <MistakeRecord>[
+        for (final draft in completion.mistakeDrafts)
+          srs.createOnWrong(
+            profileId: profile.id,
+            questionId: draft.questionId,
+            kpId: draft.kpId,
+            wrongAnswerJson: draft.wrongAnswerJson,
+            errorTags: draft.errorTags,
+            nowMs: nowMs,
+          ),
+      ];
+
+      await storage.completePreviewTransaction(
+        PreviewCompletionWriteRequest(
+          updatedProfile: updatedProfile,
+          updatedCompanion: bondUpdate?.state,
+          kpMasteryUpdates: kpUpdates,
+          sessionLog: sessionLog,
+          mistakeUpdates: mistakeUpdates,
+          nowMs: nowMs,
+        ),
+      );
+
+      final checkinAndQuests = await _applyLearningCheckinAndQuests(
+        current: current,
+        latestProfile: updatedProfile,
+        storage: storage,
+        triggerScenario: QuestTriggerScenarios.preview,
+        count: 1,
+        subject: video.subject,
+        nowMs: nowMs,
+      );
+
+      await _reloadUnlocked();
+      return PreviewCompletionPersistenceResult(
+        materialId: video.videoId,
         xpUpdate: xpUpdate,
         stardustEarned: effectiveStardust,
         bondUpdate: bondUpdate,
@@ -1704,7 +2034,9 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
           );
       ref.read(pacingNotifierProvider.notifier).applySettings(normalized);
 
-      await _reloadUnlocked();
+      final gradeChanged =
+          grade != null && grade.clamp(1, 5) != profile.grade;
+      await _reloadUnlocked(clearSelectedIsland: gradeChanged);
       return normalized;
     });
   }
@@ -1773,6 +2105,8 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
 
       final refreshed = await _reloadUnlocked(
         storageOverride: result.restoredBundle,
+        reloadPacks: true,
+        clearSelectedIsland: true,
       );
       ref.read(pacingNotifierProvider.notifier).reinitializeFromGameState(
             refreshed,
@@ -1786,6 +2120,88 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     final backupService = await ref.read(backupServiceProvider.future);
     final bytes = await backupService.fileGateway.readBackupFile(filePath);
     return restoreBackupBytes(bytes);
+  }
+
+  /// Returns the local `.sbp` inbox directory/namespace path scanned for
+  /// offline external content packs.
+  Future<String> getSbpInboxDirectoryPath() async {
+    final store = ref.read(externalPackStoreProvider);
+    return store.fileGateway.getInboxDirectoryPath();
+  }
+
+  /// Lists discoverable local `.sbp` content pack files sorted newest first.
+  Future<List<SbpFileEntry>> listLocalSbpFiles() async {
+    final store = ref.read(externalPackStoreProvider);
+    return store.listLocalSbpFiles();
+  }
+
+  /// Verifies and atomically installs or upgrades an external `.sbp` content
+  /// pack from raw archive bytes, then immediately hot-reloads the merged
+  /// [LoadedContentPack] and full [AppGameState].
+  Future<ExternalPackImportResult> importExternalSbpBytes(
+    Uint8List bytes, {
+    String? fileName,
+  }) {
+    return _runSerialized<ExternalPackImportResult>(() async {
+      final builtinPack =
+          await ref.read(packRepositoryProvider).loadBuiltinPack();
+      final storage = await _resolveStorage();
+      final store = ref.read(externalPackStoreProvider);
+      final nowMs = ref.read(clockProvider)();
+
+      final result = await store.importSbpBytes(
+        bytes: bytes,
+        builtinPack: builtinPack,
+        storage: storage,
+        nowMs: nowMs,
+      );
+
+      await _reloadUnlocked(reloadPacks: true);
+      return result;
+    });
+  }
+
+  /// Reads a local `.sbp` file via [SbpFileGateway], verifies and atomically
+  /// installs or upgrades it, and immediately hot-reloads [AppGameState].
+  Future<ExternalPackImportResult> importExternalSbpFile(String filePath) {
+    return _runSerialized<ExternalPackImportResult>(() async {
+      final builtinPack =
+          await ref.read(packRepositoryProvider).loadBuiltinPack();
+      final storage = await _resolveStorage();
+      final store = ref.read(externalPackStoreProvider);
+      final nowMs = ref.read(clockProvider)();
+
+      final result = await store.importSbpFile(
+        filePath: filePath,
+        builtinPack: builtinPack,
+        storage: storage,
+        nowMs: nowMs,
+      );
+
+      await _reloadUnlocked(reloadPacks: true);
+      return result;
+    });
+  }
+
+  /// Safely uninstalls an external `.sbp` content pack (protecting `builtin`
+  /// and packs with dependents, and preserving 100% of historical learning
+  /// progress), then hot-reloads [AppGameState] and falls back
+  /// [AppGameState.selectedIslandId] cleanly if its island was removed.
+  Future<void> uninstallExternalPack(String packId) {
+    return _runSerialized<void>(() async {
+      final builtinPack =
+          await ref.read(packRepositoryProvider).loadBuiltinPack();
+      final storage = await _resolveStorage();
+      final store = ref.read(externalPackStoreProvider);
+
+      await store.uninstallExternalPack(
+        packId: packId,
+        builtinPack: builtinPack,
+        storage: storage,
+      );
+
+      await _reloadUnlocked(reloadPacks: true);
+    });
   }
 
   Future<({StreakCheckinResult checkinResult, List<String> newlyCompletedQuestIds})>
@@ -2345,4 +2761,29 @@ final availableCompanionBondStoryIdProvider = Provider<String?>(
       .watch(gameSessionControllerProvider)
       .valueOrNull
       ?.availableCompanionBondStoryId,
+);
+
+/// M4 convenience selector providers for installed packs, playable micro-lessons,
+/// and multi-island map navigation.
+final installedPacksProvider = Provider<List<InstalledPackSummary>>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.installedPacks ??
+      const <InstalledPackSummary>[],
+);
+
+final playableVideosProvider = Provider<List<VideoLesson>>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.playableVideos ??
+      const <VideoLesson>[],
+);
+
+final allIslandsProvider = Provider<List<IslandDefinition>>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.allIslands ??
+      const <IslandDefinition>[],
+);
+
+final currentIslandProvider = Provider<IslandDefinition?>(
+  (ref) =>
+      ref.watch(gameSessionControllerProvider).valueOrNull?.currentIsland,
 );

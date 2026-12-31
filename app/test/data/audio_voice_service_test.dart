@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:study_buddy/content_engine/content_engine.dart';
 import 'package:study_buddy/data/audio/audio_ducking_controller.dart';
 import 'package:study_buddy/data/audio/audio_voice_impl.dart';
 import 'package:study_buddy/data/audio/audio_voice_service.dart';
@@ -14,7 +16,9 @@ import 'package:study_buddy/features/providers/providers.dart';
 
 class _StubAssetAudioDriver implements LocalAssetAudioDriver {
   final List<String> playedPaths = <String>[];
+  final List<String> playedFilePaths = <String>[];
   bool shouldThrowOnPlay = false;
+  bool shouldThrowOnPlayFile = false;
   bool shouldThrowOnStop = false;
   int stopCount = 0;
   bool disposed = false;
@@ -28,6 +32,18 @@ class _StubAssetAudioDriver implements LocalAssetAudioDriver {
       throw StateError('Simulated asset audio error');
     }
     playedPaths.add(assetPath);
+    if (pendingPlayCompleter != null) {
+      await pendingPlayCompleter!.future;
+    }
+  }
+
+  @override
+  Future<void> playFile(String filePath) async {
+    onBeforePlay?.call();
+    if (shouldThrowOnPlay || shouldThrowOnPlayFile) {
+      throw StateError('Simulated local file audio error');
+    }
+    playedFilePaths.add(filePath);
     if (pendingPlayCompleter != null) {
       await pendingPlayCompleter!.future;
     }
@@ -330,9 +346,18 @@ void main() {
       expect(mutedRes.muted, isTrue);
     });
 
-    test('RecordingAudioVoiceService records SfxCues and transitions ducking state',
+    test('RecordingAudioVoiceService records SfxCues, PackLocation, and transitions ducking state',
         () async {
       final recorder = RecordingAudioVoiceService();
+      final memSource = MemoryPackAssetSource(const <String, String>{});
+      final memLocation = PackLocation(
+        packId: 'sh-2026-g2s1-ext',
+        kind: PackLocationKind.inMemoryBytes,
+        rootPath: memSource.rootPath,
+        source: 'external_sbp',
+        assetSource: memSource,
+      );
+
       await recorder.speak(
         const VoiceScript(
           text: '你好',
@@ -340,19 +365,151 @@ void main() {
           speed: 'slow',
           audioStatus: 'tts_only',
         ),
+        packLocation: memLocation,
       );
       expect(recorder.bgmVolumesDuringSpeak, <double>[0.25]);
       expect(recorder.currentBgmVolume, closeTo(1.0, 0.001));
+      expect(recorder.spokenPackLocations, <PackLocation?>[memLocation]);
 
-      await recorder.playSfx(SfxCue.tap);
+      await recorder.playSfx(SfxCue.tap, packLocation: memLocation);
       await recorder.playSfx(SfxCue.beamHit);
       expect(recorder.playedSfx, <SfxCue>[SfxCue.tap, SfxCue.beamHit]);
+      expect(
+        recorder.playedSfxPackLocations,
+        <PackLocation?>[memLocation, null],
+      );
 
       recorder.setAudioPreferences(bgmEnabled: false, sfxEnabled: false);
       expect(recorder.currentBgmVolume, 0.0);
       final muted = await recorder.playSfx(SfxCue.victory);
       expect(muted.muted, isTrue);
       expect(recorder.playedSfx, hasLength(2));
+    });
+
+    test(
+        'plays external PackLocation.localDirectory audio via playFile with BGM ducking and falls back to TTS when missing or errored',
+        () async {
+      final tempDir = Directory.systemTemp.createTempSync('audio_ext_pack_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final audioFile = File('${tempDir.path}/assets/audio/vid_sc01.mp3')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(const <int>[0x49, 0x44, 0x33, 0x03]);
+      final sfxFile = File('${tempDir.path}/assets/sfx/sfx_correct.mp3')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(const <int>[0x49, 0x44, 0x33, 0x04]);
+
+      final dirSource = DirectoryPackAssetSource(directoryPath: tempDir.path);
+      final localLocation = PackLocation(
+        packId: 'sh-2026-g2s1-ext',
+        kind: PackLocationKind.localDirectory,
+        rootPath: dirSource.rootPath,
+        source: 'external_sbp',
+        assetSource: dirSource,
+      );
+
+      final ducking = AudioDuckingController();
+      final assetDriver = _StubAssetAudioDriver();
+      final sfxDriver = _StubAssetAudioDriver();
+      final ttsDriver = _StubTtsDriver();
+
+      double? bgmDuringFilePlay;
+      assetDriver.onBeforePlay = () {
+        bgmDuringFilePlay = ducking.currentBgmVolume;
+      };
+
+      final service = AudioVoiceImpl(
+        assetDriver: assetDriver,
+        sfxDriver: sfxDriver,
+        ttsDriver: ttsDriver,
+        duckingController: ducking,
+        assetExists: (_) async => false,
+      );
+
+      // 1) Ready local file exists -> routes to playFile & ducks/restores BGM cleanly.
+      const readyScript = VoiceScript(
+        text: '一起来看看新微课吧！',
+        locale: 'zh-CN',
+        speed: 'slow',
+        audioPath: 'assets/audio/vid_sc01.mp3',
+        audioStatus: 'ready',
+      );
+      final fileRes = await service.speak(
+        readyScript,
+        packLocation: localLocation,
+      );
+      expect(fileRes.channel, VoicePlaybackChannel.localFileAudio);
+      expect(fileRes.resolvedAssetPath, audioFile.resolveSymbolicLinksSync());
+      expect(assetDriver.playedFilePaths, hasLength(1));
+      expect(assetDriver.playedPaths, isEmpty);
+      expect(ttsDriver.calls, isEmpty);
+      expect(bgmDuringFilePlay, closeTo(0.25, 0.001));
+      expect(service.currentBgmVolume, closeTo(1.0, 0.001));
+      expect(service.isSpeaking, isFalse);
+
+      // Local SFX also routes through playFile when present in external pack.
+      final sfxRes = await service.playSfx(
+        SfxCue.correct,
+        packLocation: localLocation,
+      );
+      expect(sfxRes.played, isTrue);
+      expect(sfxRes.resolvedAssetPath, sfxFile.resolveSymbolicLinksSync());
+      expect(sfxDriver.playedFilePaths, hasLength(1));
+
+      // 2) Missing local file -> smoothly falls back to TTS and restores BGM ducking.
+      double? bgmDuringFallbackTts;
+      ttsDriver.onDuringSpeak = () {
+        bgmDuringFallbackTts = ducking.currentBgmVolume;
+      };
+      const missingLocalScript = VoiceScript(
+        text: '文件不见了也会温柔朗读！',
+        locale: 'zh-CN',
+        speed: 'slow',
+        audioPath: 'assets/audio/missing_scene.mp3',
+        audioStatus: 'ready',
+      );
+      final missingRes = await service.speak(
+        missingLocalScript,
+        packLocation: localLocation,
+      );
+      expect(missingRes.channel, VoicePlaybackChannel.tts);
+      expect(bgmDuringFallbackTts, closeTo(0.25, 0.001));
+      expect(service.currentBgmVolume, closeTo(1.0, 0.001));
+      expect(service.isSpeaking, isFalse);
+      expect(ttsDriver.calls, hasLength(1));
+      expect(ttsDriver.calls.first.text, '文件不见了也会温柔朗读！');
+
+      // 3) playFile throws exception -> falls back to TTS and restores BGM via try/finally.
+      assetDriver.shouldThrowOnPlayFile = true;
+      final errorFallbackRes = await service.speak(
+        readyScript,
+        packLocation: localLocation,
+      );
+      expect(errorFallbackRes.channel, VoicePlaybackChannel.tts);
+      expect(service.currentBgmVolume, closeTo(1.0, 0.001));
+      expect(service.isSpeaking, isFalse);
+      expect(ttsDriver.calls, hasLength(2));
+
+      // 4) PackLocation.inMemoryBytes -> smoothly uses offline TTS without touching playFile.
+      final memSource = MemoryPackAssetSource(const <String, String>{});
+      final memLocation = PackLocation(
+        packId: 'sh-2026-web-ext',
+        kind: PackLocationKind.inMemoryBytes,
+        rootPath: memSource.rootPath,
+        source: 'external_sbp',
+        assetSource: memSource,
+      );
+      final memRes = await service.speak(
+        readyScript,
+        packLocation: memLocation,
+      );
+      expect(memRes.channel, VoicePlaybackChannel.tts);
+      expect(service.currentBgmVolume, closeTo(1.0, 0.001));
+      expect(ttsDriver.calls, hasLength(3));
     });
   });
 

@@ -4,8 +4,11 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as raw_sqlite;
+import 'package:study_buddy/content_engine/content_engine.dart';
+import 'package:study_buddy/data/audio/audio_voice_service.dart';
 import 'package:study_buddy/data/backup/backup_service.dart';
 import 'package:study_buddy/data/backup/backup_service_web.dart'
     show WebBackupService;
@@ -16,6 +19,7 @@ import 'package:study_buddy/domain/backup/backup.dart';
 import 'package:study_buddy/domain/models/models.dart';
 import 'package:study_buddy/domain/parent/parent_gate_service.dart';
 import 'package:study_buddy/domain/repositories/repositories.dart';
+import 'package:study_buddy/features/providers/providers.dart';
 
 /// Populates all 14 tables/collections in any [GameStorageBundle] with rich,
 /// deterministic M3 progression data for lossless round-trip verification.
@@ -1048,6 +1052,119 @@ void main() {
       expect(intactProfile?.stardust, 180);
       // Rollback sidecar must be cleanly removed after recovery.
       expect(File('${liveDbFile.path}.rollback').existsSync(), isFalse);
+    });
+
+    test(
+        'GameSessionController.build() reuses reopenedStorageBundleProvider via activeStorageBundleProvider after .sbk restore and ref.invalidate',
+        () async {
+      final tempDir =
+          Directory.systemTemp.createTempSync('study_buddy_sbk_invalidate_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final liveDbFile = File('${tempDir.path}/live.sqlite');
+      final backupDir = Directory('${tempDir.path}/backups');
+      final gateway = LocalDirectoryBackupFileGateway(
+        directoryPath: backupDir.path,
+      );
+
+      // 1) Seed a rich profile, export .sbk, then close and reset live DB.
+      final seedDb = AppDatabase(
+        NativeDatabase(liveDbFile),
+        databaseFilePath: liveDbFile.path,
+      );
+      final seedBundle = DriftGameStorageBundle(seedDb);
+      await _seedRichAll14Tables(
+        seedBundle,
+        profileId: 'p_reopen_ctrl',
+        nickname: '恢复后的小星光',
+        level: 6,
+        stardust: 420,
+      );
+      final exportSvc = SqliteBackupService(
+        bundle: seedBundle,
+        fileGateway: gateway,
+      );
+      final exported = await exportSvc.exportBackupBytes();
+      await seedBundle.close();
+
+      liveDbFile.deleteSync();
+      final initialDb = AppDatabase(
+        NativeDatabase(liveDbFile),
+        databaseFilePath: liveDbFile.path,
+      );
+      final initialBundle = DriftGameStorageBundle(initialDb);
+
+      final starterDir = Directory('assets/packs/sh-2026-g1s1-starter');
+      final starterFiles = <String, String>{};
+      for (final entity
+          in starterDir.listSync(recursive: true).whereType<File>()) {
+        final rel = entity.path
+            .substring(starterDir.path.length + 1)
+            .replaceAll(r'\', '/');
+        starterFiles[rel] = entity.readAsStringSync();
+      }
+
+      final container = ProviderContainer(
+        overrides: <Override>[
+          packAssetSourceProvider.overrideWithValue(
+            MemoryPackAssetSource(starterFiles),
+          ),
+          storageBundleProvider.overrideWith((ref) async => initialBundle),
+          audioVoiceServiceProvider.overrideWithValue(
+            RecordingAudioVoiceService(),
+          ),
+          backupFileGatewayProvider.overrideWithValue(gateway),
+          clockProvider.overrideWithValue(() => 1767000010000),
+        ],
+      );
+      addTearDown(() async {
+        final reopened = container.read(reopenedStorageBundleProvider);
+        container.dispose();
+        try {
+          await reopened?.close();
+        } catch (_) {}
+        try {
+          await initialBundle.close();
+        } catch (_) {}
+      });
+
+      final initialState =
+          await container.read(gameSessionControllerProvider.future);
+      expect(initialState.profile, isNull);
+
+      // 2) Execute .sbk restore -> closes initialBundle and publishes new DB to
+      //    reopenedStorageBundleProvider.
+      final restoreRes = await container
+          .read(gameSessionControllerProvider.notifier)
+          .restoreBackupBytes(exported.bytes);
+      expect(restoreRes.restoredBundle, isNot(same(initialBundle)));
+      expect(
+        container.read(reopenedStorageBundleProvider),
+        same(restoreRes.restoredBundle),
+      );
+
+      // 3) Explicitly invalidate GameSessionController -> build() MUST reuse
+      //    the reopened bundle via activeStorageBundleProvider (never touching
+      //    the closed initialBundle handle!).
+      container.invalidate(gameSessionControllerProvider);
+      final rebuiltState =
+          await container.read(gameSessionControllerProvider.future);
+      expect(rebuiltState.profile, isNotNull);
+      expect(rebuiltState.profile!.id, 'p_reopen_ctrl');
+      expect(rebuiltState.profile!.nickname, '恢复后的小星光');
+      expect(rebuiltState.profile!.level, 6);
+      expect(rebuiltState.profile!.stardust, 420);
+
+      final packs =
+          await restoreRes.restoredBundle.profiles.listInstalledPacks();
+      expect(
+        packs.any((p) => p.packId == 'sh-2026-g1s1-starter'),
+        isTrue,
+      );
     });
   });
 

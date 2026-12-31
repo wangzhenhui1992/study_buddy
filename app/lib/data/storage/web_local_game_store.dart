@@ -1162,6 +1162,19 @@ class _WebProfileRepository implements ProfileRepository {
     _store._state.installedPacks[pack.packId] = pack;
     _store._persist();
   }
+
+  @override
+  Future<void> deleteInstalledPack(String packId) async {
+    final existing = _store._state.installedPacks[packId];
+    if (existing == null) {
+      return;
+    }
+    if (existing.source == 'builtin') {
+      throw StateError('Cannot delete builtin installed pack "$packId"');
+    }
+    _store._state.installedPacks.remove(packId);
+    _store._persist();
+  }
 }
 
 class _WebCompanionInventoryRepository implements CompanionInventoryRepository {

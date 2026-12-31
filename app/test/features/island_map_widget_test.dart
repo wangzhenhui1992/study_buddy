@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,12 +20,23 @@ class _FutureModeFixturePackSource implements PackAssetSource {
   String get rootPath => _delegate.rootPath;
 
   @override
+  PackLocationKind get locationKind => _delegate.locationKind;
+
+  @override
   String resolveAssetKey(String packRelativePath) =>
       _delegate.resolveAssetKey(packRelativePath);
 
   @override
+  Future<bool> exists(String packRelativePath) =>
+      _delegate.exists(packRelativePath);
+
+  @override
   Future<bool> assetExists(String packRelativePath) =>
       _delegate.assetExists(packRelativePath);
+
+  @override
+  Future<Uint8List> readBytes(String packRelativePath) =>
+      _delegate.readBytes(packRelativePath);
 
   @override
   Future<String> readString(String packRelativePath) async {

@@ -575,5 +575,74 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'empty equipment & decor slot hints stay pack-agnostic across Grades 1-5 without starter-pack item names',
+      (tester) async {
+        setTabletViewport(tester, size: const Size(1280, 800));
+        final storage = createMemoryDriftBundle();
+        final voice = RecordingAudioVoiceService();
+        addTearDown(storage.close);
+        await seedCompletedOnboardingProfile(
+          storage,
+          nickname: '小探险家',
+          grade: 3,
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: buildTestOverrides(
+              storage: storage,
+              voiceService: voice,
+            ),
+            child: const StudyBuddyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tapKey(tester, 'island_treehouse_btn');
+
+        const forbiddenStarterNames = <String>[
+          '星星探索头箍',
+          '绿叶披风',
+          '星光计算魔杖',
+          '松果探索书包',
+          '暖暖绿叶围巾',
+          '松果大王',
+          '森林星光灯笼',
+          '橡果星图小地球仪',
+          '暖暖苔藓编织地毯',
+          '叮当熊',
+        ];
+
+        // 1) Equipment tab with zero owned equipment items.
+        await tapKey(tester, 'treehouse_tab_equipment');
+        expect(find.textContaining('探索可爱的冒险头饰'), findsOneWidget);
+        expect(find.textContaining('专属的魔法学习工具'), findsOneWidget);
+        expect(find.textContaining('为学习伙伴打造专属装备'), findsOneWidget);
+        for (final starterName in forbiddenStarterNames) {
+          expect(
+            find.textContaining(starterName),
+            findsNothing,
+            reason:
+                'Equipment empty hints must not hardcode starter-pack item "$starterName"',
+          );
+        }
+
+        // 2) Decor tab with zero owned decor items.
+        await tapKey(tester, 'treehouse_tab_decor');
+        expect(find.textContaining('挑战单元 Boss'), findsOneWidget);
+        expect(find.textContaining('有趣的书桌摆件'), findsOneWidget);
+        expect(find.textContaining('让秘密树屋更温馨'), findsOneWidget);
+        for (final starterName in forbiddenStarterNames) {
+          expect(
+            find.textContaining(starterName),
+            findsNothing,
+            reason:
+                'Decor empty hints must not hardcode starter-pack item "$starterName"',
+          );
+        }
+      },
+    );
   });
 }

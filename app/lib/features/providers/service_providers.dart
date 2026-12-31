@@ -5,6 +5,8 @@ import '../../data/audio/audio_ducking_controller.dart';
 import '../../data/audio/audio_voice_impl.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../data/backup/backup_service.dart';
+import '../../data/media/media.dart';
+import '../../data/packs/external_pack_store.dart';
 import '../../data/storage/storage_factory.dart';
 import '../../domain/avatar/avatar_growth_calculator.dart';
 import '../../domain/backup/backup.dart';
@@ -15,8 +17,10 @@ import '../../domain/pacing/pacing.dart';
 import '../../domain/parent/parent.dart';
 import '../../domain/quests/quests.dart';
 import '../../domain/repositories/repositories.dart';
+import '../../domain/sbp/sbp.dart';
 import '../../domain/srs/srs.dart';
 import '../../domain/story/story_player_fsm.dart';
+import '../../domain/video/video.dart';
 
 /// Clock function provider (epoch milliseconds) for deterministic tests.
 final clockProvider = Provider<int Function()>(
@@ -220,6 +224,41 @@ final backupServiceProvider = FutureProvider<BackupService>((ref) async {
     },
   );
 });
+
+/// Factory signature producing an offline-only [VideoPlaybackDriver] per
+/// micro-lesson playback lifecycle (override in tests with [FakeVideoPlaybackDriver]).
+typedef VideoPlaybackDriverFactory = VideoPlaybackDriver Function();
+
+/// M4 offline micro-lesson video parser, FSM, and testable playback driver factory.
+final webVttParserProvider = Provider<WebVttParser>(
+  (ref) => const WebVttParser(),
+);
+
+final videoLessonSessionFsmProvider = Provider<VideoLessonSessionFsm>(
+  (ref) => VideoLessonSessionFsm(
+    vttParser: ref.watch(webVttParserProvider),
+  ),
+);
+
+final videoPlaybackDriverFactoryProvider = Provider<VideoPlaybackDriverFactory>(
+  (ref) => createVideoPlayerPlaybackDriver,
+);
+
+/// M4 offline external `.sbp` content pack codec, local inbox gateway, and store.
+final sbpArchiveCodecProvider = Provider<SbpArchiveCodec>(
+  (ref) => const SbpArchiveCodec(),
+);
+
+final sbpFileGatewayProvider = Provider<SbpFileGateway>(
+  (ref) => createDefaultSbpFileGateway(),
+);
+
+final externalPackStoreProvider = Provider<ExternalPackStore>(
+  (ref) => createExternalPackStore(
+    fileGateway: ref.watch(sbpFileGatewayProvider),
+    codec: ref.watch(sbpArchiveCodecProvider),
+  ),
+);
 
 /// Short-lived parent authorization token granted after passing Parent Gate
 /// (4-digit PIN or two-digit math challenge), consumed by the `/parent` router

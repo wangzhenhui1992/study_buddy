@@ -1,23 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/pack_models/common_models.dart';
 import 'companion_illustration.dart';
 import 'explorer_avatar_illustration.dart';
 import 'island_map_backdrop_painter.dart';
 import 'npc_illustrations.dart';
+import 'pack_image_widget.dart';
 import 'storybook_scene_painter.dart';
 import 'treehouse_backdrop_painter.dart';
 
 /// Unified artwork renderer implementing Design Decision 5:
-/// - When `mediaRef.status == 'ready'` and bundled asset exists, renders `Image.asset`.
-/// - When `status == 'planned'` or asset is missing, seamlessly renders rich
-///   picture-book `CustomPainter` vector artwork keyed by [fallbackKey].
+/// - When `mediaRef.status == 'ready'`, renders via [PackLocation] (`Image.asset`
+///   for bundled assets, `Image.file` for local `.sbp` packs on IO, `Image.memory`
+///   for Web/in-memory packs) or legacy [packRootPath].
+/// - When `status == 'planned'` or asset is missing/unreadable, seamlessly renders
+///   rich picture-book `CustomPainter` vector artwork keyed by [fallbackKey].
 class PackArtworkView extends StatelessWidget {
   const PackArtworkView({
     super.key,
     this.mediaRef,
     required this.fallbackKey,
     this.packRootPath,
+    this.packLocation,
     this.companionExpression = CompanionExpression.idle,
     this.evolutionStage = 1,
     this.equippedPetGearId,
@@ -32,6 +37,7 @@ class PackArtworkView extends StatelessWidget {
   final MediaRef? mediaRef;
   final String fallbackKey;
   final String? packRootPath;
+  final PackLocation? packLocation;
   final CompanionExpression companionExpression;
   final int evolutionStage;
   final String? equippedPetGearId;
@@ -49,18 +55,15 @@ class PackArtworkView extends StatelessWidget {
 
     Widget content = fallback;
     if (ref != null && ref.isReady) {
-      final cleanPath =
-          ref.path.startsWith('/') ? ref.path.substring(1) : ref.path;
-      final assetKey = packRootPath == null || packRootPath!.isEmpty
-          ? cleanPath
-          : '$packRootPath/$cleanPath';
-      content = Image.asset(
-        assetKey,
+      content = buildPackImageWidget(
+        relativePath: ref.path,
+        fallback: fallback,
+        packLocation: packLocation,
+        packRootPath: packRootPath,
         width: width,
         height: height,
         fit: fit,
         semanticLabel: ref.altText,
-        errorBuilder: (_, _, _) => fallback,
       );
     }
 

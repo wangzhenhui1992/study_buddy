@@ -172,7 +172,8 @@ class ShopPurchaseResult {
 ///   `no_ads_unlock`) MUST all be `true`.
 /// - Every shop item MUST use `currency == 'stardust'` and `price >= 0`.
 /// - Daily rotation deals are 100% offline deterministic by local `YYYY-MM-DD`,
-///   clamped to `0..50%` discount with floored integer prices `>= 0`.
+///   clamped to `0..50%` discount with floored integer prices `>= 1` for
+///   positive base prices (`0` remains `0`).
 /// - Weekly purchase limits follow ISO-8601 week keys (`YYYY-Www`).
 class StarlightShopEngine {
   const StarlightShopEngine();
@@ -234,7 +235,9 @@ class StarlightShopEngine {
     return isoWeekKeyForDate(parseDateKey(dateKey));
   }
 
-  /// Computes floored discounted stardust price with discount clamped to `0..50%`.
+  /// Computes floored discounted stardust price with discount clamped to `0..50%`,
+  /// guaranteeing a minimum price of `1` stardust for any positive [originalPrice]
+  /// (`originalPrice <= 0` returns `0`).
   static int computeDiscountedPrice({
     required int originalPrice,
     required int discountPct,
@@ -244,7 +247,7 @@ class StarlightShopEngine {
     }
     final clampedPct = discountPct.clamp(0, kMaxDiscountPct);
     final discounted = (originalPrice * (100 - clampedPct)) ~/ 100;
-    return discounted < 0 ? 0 : discounted;
+    return discounted < 1 ? 1 : discounted;
   }
 
   /// Builds a `{shopItemId: purchasedCount}` map for a specific [weekKey] from
@@ -314,7 +317,8 @@ class StarlightShopEngine {
   ///
   /// Guarantees:
   /// - 100% pure offline, identical output across Dart VM, Android, and Web.
-  /// - Discount clamped to `0..50%`, discounted price floored integer `>= 0`.
+  /// - Discount clamped to `0..50%`, discounted price floored integer `>= 1`
+  ///   for positive base prices (`0` remains `0`).
   /// - Rotates fairly across consecutive calendar days whenever
   ///   `pool.length > maxDeals`.
   List<DailyShopDeal> computeDailyDeals({

@@ -40,37 +40,37 @@ const List<_SlotDescriptor> _kEquipSlotDescriptors = <_SlotDescriptor>[
     slot: 'head',
     label: '头饰',
     icon: Icons.auto_awesome_rounded,
-    emptyHint: '去星光商城换购星星探索头箍吧！',
+    emptyHint: '去星光商城或铁匠铺探索可爱的冒险头饰吧！',
   ),
   _SlotDescriptor(
     slot: 'cloak',
     label: '披风',
     icon: Icons.shield_rounded,
-    emptyHint: '去叮当熊铁匠铺打造绿叶披风吧！',
+    emptyHint: '去铁匠铺打造或闯关收集酷酷的冒险披风吧！',
   ),
   _SlotDescriptor(
     slot: 'weapon_tool',
     label: '魔法工具',
     icon: Icons.auto_fix_high_rounded,
-    emptyHint: '去叮当熊铁匠铺敲出星光计算魔杖吧！',
+    emptyHint: '去铁匠铺打造一件专属的魔法学习工具吧！',
   ),
   _SlotDescriptor(
     slot: 'backpack',
     label: '书包',
     icon: Icons.backpack_rounded,
-    emptyHint: '去星光商城兑换松果探索书包吧！',
+    emptyHint: '去星光商城兑换或闯关收获轻便的探索书包吧！',
   ),
   _SlotDescriptor(
     slot: 'outfit',
     label: '装扮',
     icon: Icons.checkroom_rounded,
-    emptyHint: '3 星通关冒险关卡可解锁特别装扮！',
+    emptyHint: '通关冒险关卡或完成任务可解锁特别装扮！',
   ),
   _SlotDescriptor(
     slot: 'pet_gear',
     label: '伙伴专属',
     icon: Icons.pets_rounded,
-    emptyHint: '去铁匠铺为伙伴打造暖暖绿叶围巾吧！',
+    emptyHint: '去铁匠铺为学习伙伴打造专属装备吧！',
   ),
 ];
 
@@ -79,25 +79,25 @@ const List<_SlotDescriptor> _kDecorSlotDescriptors = <_SlotDescriptor>[
     slot: 'wall_lantern',
     label: '墙面灯笼',
     icon: Icons.lightbulb_rounded,
-    emptyHint: '战胜松果大王可收获森林星光灯笼！',
+    emptyHint: '挑战单元 Boss 或探索岛屿可收获温暖墙面灯饰！',
   ),
   _SlotDescriptor(
     slot: 'desk_prop',
     label: '书桌摆件',
     icon: Icons.public_rounded,
-    emptyHint: '去星光商城换购橡果星图小地球仪吧！',
+    emptyHint: '去星光商城兑换有趣的书桌摆件装点树屋吧！',
   ),
   _SlotDescriptor(
     slot: 'window_view',
     label: '窗外风景',
     icon: Icons.nights_stay_rounded,
-    emptyHint: '探索更多季节窗景摆件即可装扮树屋圆窗！',
+    emptyHint: '探索更多主题窗景摆件即可装扮树屋圆窗！',
   ),
   _SlotDescriptor(
     slot: 'floor_rug',
     label: '树屋地毯',
     icon: Icons.weekend_rounded,
-    emptyHint: '去星光商城换购暖暖苔藓编织地毯吧！',
+    emptyHint: '去星光商城兑换舒适地毯让秘密树屋更温馨！',
   ),
 ];
 

@@ -573,5 +573,134 @@ void main() {
       expect(report.last7Days, hasLength(7));
       expect(report.last7DaysTotalMinutes, 0.0);
     });
+
+    test(
+        'includes video_lesson duration in 7-day metrics and gracefully renders uninstalled external pack kp_mastery',
+        () {
+      final todayTs = DateTime(2026, 12, 30, 16, 0).millisecondsSinceEpoch;
+      final sessionLogs = <SessionLogRecord>[
+        SessionLogRecord(
+          id: 10,
+          profileId: 'p1',
+          dungeonId: 'dng.g1s1.math.u01_forest_bridge',
+          scenarioType: 'consolidation',
+          subject: 'math',
+          durationSec: 180,
+          correctCount: 4,
+          totalCount: 5,
+          correctRate: 0.8,
+          hintsUsed: 0,
+          starsEarned: 2,
+          xpEarned: 40,
+          stardustEarned: 15,
+          createdAt: todayTs - 3600000,
+        ),
+        SessionLogRecord(
+          id: 11,
+          profileId: 'p1',
+          dungeonId: 'vid.g1s1.math.u01_add10_story',
+          scenarioType: 'video_lesson',
+          subject: 'math',
+          durationSec: 120,
+          correctCount: 1,
+          totalCount: 1,
+          correctRate: 1.0,
+          hintsUsed: 0,
+          starsEarned: 3,
+          xpEarned: 20,
+          stardustEarned: 10,
+          createdAt: todayTs,
+        ),
+        // Pure-watch video session without pause_check questions (totalCount=0).
+        SessionLogRecord(
+          id: 12,
+          profileId: 'p1',
+          dungeonId: 'vid.g2s1.math.u01_mul_story',
+          scenarioType: 'video_lesson',
+          subject: 'math',
+          durationSec: 60,
+          correctCount: 0,
+          totalCount: 0,
+          correctRate: 1.0,
+          hintsUsed: 0,
+          starsEarned: 0,
+          xpEarned: 20,
+          stardustEarned: 10,
+          createdAt: todayTs + 1000,
+        ),
+      ];
+
+      // Include historical kp_mastery records belonging to uninstalled external packs.
+      final kpRecords = <KpMasteryRecord>[
+        KpMasteryRecord(
+          profileId: 'p1',
+          kpId: 'sh54.g1.s1.math.u01.kp01',
+          masteryScore: 88.0,
+          attempts: 5,
+          correctCount: 5,
+          lastPracticedAt: todayTs,
+        ),
+        KpMasteryRecord(
+          profileId: 'p1',
+          kpId: 'sh54.g2.s1.math.u01.kp01',
+          masteryScore: 72.0,
+          attempts: 3,
+          correctCount: 2,
+          lastPracticedAt: todayTs - 10000,
+        ),
+        KpMasteryRecord(
+          profileId: 'p1',
+          kpId: 'legacy.custom.kp99',
+          masteryScore: 55.0,
+          attempts: 2,
+          correctCount: 1,
+          lastPracticedAt: todayTs - 20000,
+        ),
+      ];
+
+      final report = aggregator.aggregate(
+        units: units,
+        questions: questions,
+        kpMasteryRecords: kpRecords,
+        mistakes: const <MistakeRecord>[],
+        sessionLogs: sessionLogs,
+        streakState: null,
+        localNow: localNow,
+        nowMs: nowMs,
+      );
+
+      // Total today = 180s + 120s + 60s = 360s = 6.0 min across 3 sessions (2 video_lesson).
+      expect(report.last7DaysTotalMinutes, closeTo(6.0, 0.001));
+      expect(report.last7DaysSessionCount, 3);
+      expect(report.last7DaysVideoLessonMinutes, closeTo(3.0, 0.001));
+      expect(report.last7DaysVideoLessonSessionCount, 2);
+      // Accuracy weighted across 5 + 1 = 6 questions: (4 + 1) / 6.
+      expect(report.last7DaysAverageCorrectRate, closeTo(5 / 6, 0.001));
+
+      final todayMetric = report.last7Days.last;
+      expect(todayMetric.totalDurationSec, 360);
+      expect(todayMetric.videoLessonDurationSec, 180);
+      expect(todayMetric.videoLessonSessionCount, 2);
+
+      // Uninstalled canonical G2 math KP is gracefully categorized under math.
+      final mathSummary = report.subjectSummariesByKey['math']!;
+      expect(mathSummary.totalKpCount, 3); // 2 loaded G1 + 1 uninstalled G2
+      final uninstalledMathKp = mathSummary.kpItems.firstWhere(
+        (item) => item.kpId == 'sh54.g2.s1.math.u01.kp01',
+      );
+      expect(uninstalledMathKp.isFromUninstalledPack, isTrue);
+      expect(uninstalledMathKp.title, contains('已卸载内容包'));
+      expect(uninstalledMathKp.title, contains('二年级上册'));
+      expect(uninstalledMathKp.unitTitle, '已卸载外部内容包');
+      expect(uninstalledMathKp.heatBand, MasteryHeatBand.growing);
+      expect(uninstalledMathKp.masteryScore, closeTo(72.0, 0.001));
+
+      // Non-canonical unknown KP falls back safely under 'other' with readable label.
+      final otherSummary = report.subjectSummariesByKey['other']!;
+      expect(otherSummary.kpItems, hasLength(1));
+      expect(otherSummary.kpItems.first.isFromUninstalledPack, isTrue);
+      expect(otherSummary.kpItems.first.title, contains('legacy.custom.kp99'));
+      expect(otherSummary.kpItems.first.unitTitle, '已卸载外部内容包');
+    });
   });
 }

@@ -73,6 +73,7 @@ void main() {
         'path',
         'just_audio',
         'flutter_tts',
+        'video_player',
         'collection',
         'archive',
         'crypto',
@@ -108,7 +109,9 @@ void main() {
       }
     });
 
-    test('lib/ contains zero external URLs and zero deprecated dart:html', () {
+    test(
+        'lib/ contains zero external URLs, zero network video calls, and zero deprecated dart:html',
+        () {
       final libDir = Directory('${appRoot.path}/lib');
       expect(libDir.existsSync(), isTrue);
 
@@ -116,6 +119,9 @@ void main() {
         r'[Hh][Tt][Tt][Pp][Ss]?://|[Ww][Ww][Ww]\.',
       );
       final dartHtmlPattern = RegExp(r'''import\s+['"]dart:html['"]''');
+      final networkVideoPattern = RegExp(
+        r'\bVideoPlayerController\s*\.\s*(network|networkUrl)\b',
+      );
 
       for (final file in listDartFiles(libDir)) {
         final content = file.readAsStringSync();
@@ -123,6 +129,12 @@ void main() {
           urlPattern.hasMatch(content),
           isFalse,
           reason: 'Found forbidden external URL literal in ${file.path}',
+        );
+        expect(
+          networkVideoPattern.hasMatch(content),
+          isFalse,
+          reason:
+              'Found forbidden online VideoPlayerController.network/networkUrl call in ${file.path}',
         );
         expect(
           dartHtmlPattern.hasMatch(content),
@@ -140,7 +152,7 @@ void main() {
       }
 
       final forbiddenImportPattern = RegExp(
-        r'''^\s*(import|export)\s+['"](package:(flutter|material_ui|drift|flutter_riverpod|go_router|just_audio|flutter_tts|path_provider|sqlite3)|dart:(io|ui|html|js_interop))''',
+        r'''^\s*(import|export)\s+['"](package:(flutter|material_ui|drift|flutter_riverpod|go_router|just_audio|flutter_tts|video_player|path_provider|sqlite3)|dart:(io|ui|html|js_interop))''',
         multiLine: true,
       );
 

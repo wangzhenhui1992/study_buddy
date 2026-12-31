@@ -25,9 +25,10 @@ class PackSecurityException implements Exception {
   }
 }
 
-/// Runtime child-safety guard enforcing zero external URLs, zero path traversal,
-/// 100% guaranteed forge success, pure stardust shop economy, and non-punitive
-/// hint rules on all loaded content pack data.
+/// Runtime child-safety guard enforcing zero external URLs, zero commercial/ad
+/// inducement wording, zero path traversal, 100% guaranteed forge success, pure
+/// stardust shop economy, and non-spoiler / non-punitive hint rules on all
+/// loaded content pack data.
 class PackSecurityGuard {
   const PackSecurityGuard();
 
@@ -35,6 +36,33 @@ class PackSecurityGuard {
   static final RegExp _externalUrlPattern = RegExp(
     r'[Hh][Tt][Tt][Pp][Ss]?://|[Ww][Ww][Ww]\.',
   );
+
+  // High-confidence commercial / ad / IAP / lootbox inducement terms aligned
+  // with `tools/content-kit/src/safety-pedagogy.mjs`.
+  static final RegExp _commercialPattern = RegExp(
+    r'(?:立即充值|充值解锁|充值钻石|充值金币|扫码付款|微信支付|支付宝付款|点击下载|付费解锁|看广告解锁|观看广告|广告解锁|VIP会员|开通VIP|购买金币|购买钻石|抽奖盲盒|付费盲盒|氪金抽奖)',
+    caseSensitive: false,
+  );
+
+  // High-confidence spoiler patterns for L1/L2 hints aligned with
+  // `tools/content-kit/src/safety-pedagogy.mjs`.
+  static final List<RegExp> _highConfidenceSpoilerPatterns = <RegExp>[
+    RegExp(
+      r'(?:正确)?答案(?:就是|是|为)\s*[A-Za-z0-9一二三四五六七八九十]',
+      caseSensitive: false,
+      unicode: true,
+    ),
+    RegExp(
+      r'(?:直接|应该)?选(?:择)?\s*[A-F](?:选项|项)?(?:\b|[^\p{L}])',
+      caseSensitive: false,
+      unicode: true,
+    ),
+    RegExp(
+      r'(?:正确选项|选出)(?:就是|是)\s*[A-F](?:\b|[^\p{L}])',
+      caseSensitive: false,
+      unicode: true,
+    ),
+  ];
 
   static final RegExp _localAssetPathPattern = RegExp(
     r'^assets/[a-zA-Z0-9._/-]+\.(webp|png|svg|mp3|ogg|opus|wav|mp4|vtt|json|riv)$',
@@ -52,8 +80,25 @@ class PackSecurityGuard {
     'subtitle_vtt_path',
   };
 
-  /// Recursively inspects a raw decoded JSON document for external URLs and
-  /// unsafe asset paths before constructing domain objects.
+  static const Set<String> _forbiddenForgeFailureKeys = <String>{
+    'fail_rate',
+    'failure_rate',
+    'break_chance',
+    'destroy_on_fail',
+  };
+
+  static const Map<String, double> _equipmentStatCaps = <String, double>{
+    'free_l1_hint': 1.0,
+    'boss_shield_plus_one': 1.0,
+    'mistake_xp_boost': 0.25,
+    'stardust_bonus': 0.25,
+    'companion_bond_boost': 0.25,
+    'combo_sparkle_visual': 3.0,
+  };
+
+  /// Recursively inspects a raw decoded JSON document for external URLs,
+  /// commercial/ad inducement wording, and unsafe asset paths before
+  /// constructing domain objects.
   void validateRawJson(
     Object? value, {
     required String sourceFile,
@@ -64,6 +109,13 @@ class PackSecurityGuard {
       if (_externalUrlPattern.hasMatch(value)) {
         throw PackSecurityException(
           'External URL detected in content pack text',
+          sourceFile: sourceFile,
+          fieldPath: fieldPath,
+        );
+      }
+      if (_commercialPattern.hasMatch(value)) {
+        throw PackSecurityException(
+          'Commercial/ad/payment inducement wording detected in child content',
           sourceFile: sourceFile,
           fieldPath: fieldPath,
         );
@@ -102,8 +154,36 @@ class PackSecurityGuard {
     }
   }
 
+  /// Inspects raw `shop_forge` JSON for forbidden forge failure/breaking keys
+  /// that typed model parsing might ignore.
+  void validateRawShopForgeJson(
+    Map<String, dynamic> rawJson, {
+    required String sourceFile,
+  }) {
+    final forge = rawJson['forge'];
+    if (forge is Map) {
+      final recipes = forge['recipes'];
+      if (recipes is List) {
+        for (var i = 0; i < recipes.length; i++) {
+          final rec = recipes[i];
+          if (rec is Map) {
+            for (final badKey in _forbiddenForgeFailureKeys) {
+              if (rec.containsKey(badKey)) {
+                throw PackSecurityException(
+                  'Forge recipe contains forbidden failure/breaking field "$badKey"',
+                  sourceFile: sourceFile,
+                  fieldPath: '\$.forge.recipes[$i].$badKey',
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   /// Validates an offline pack-relative asset path (`assets/...`) and rejects
-  /// path traversal (`..`), backslashes, or URI schemes.
+  /// path traversal (`..`), backslashes, NUL bytes, or URI schemes.
   void validateLocalAssetPath(
     String assetPath, {
     required String sourceFile,
@@ -111,6 +191,7 @@ class PackSecurityGuard {
   }) {
     if (assetPath.contains('..') ||
         assetPath.contains(r'\') ||
+        assetPath.contains('\u0000') ||
         assetPath.contains('://') ||
         assetPath.startsWith('/')) {
       throw PackSecurityException(
@@ -138,6 +219,7 @@ class PackSecurityGuard {
         relativePath.startsWith('/') ||
         relativePath.contains('..') ||
         relativePath.contains(r'\') ||
+        relativePath.contains('\u0000') ||
         relativePath.contains('://') ||
         !_manifestJsonPathPattern.hasMatch(relativePath)) {
       throw PackSecurityException(
@@ -200,14 +282,36 @@ class PackSecurityGuard {
   }) {
     for (var i = 0; i < questions.length; i++) {
       final q = questions[i];
+      int? prevLevel;
       for (var h = 0; h < q.hintLadder.length; h++) {
         final hint = q.hintLadder[h];
-        if ((hint.level == 1 || hint.level == 2) && hint.revealsFinalAnswer) {
+        if (prevLevel != null && hint.level <= prevLevel) {
           throw PackSecurityException(
-            'Hint L${hint.level} in "${q.questionId}" must not reveal final answer',
+            'Hint ladder levels in "${q.questionId}" must be unique and strictly ascending',
             sourceFile: sourceFile,
-            fieldPath: '\$.questions[$i].hint_ladder[$h].reveals_final_answer',
+            fieldPath: '\$.questions[$i].hint_ladder[$h].level',
           );
+        }
+        prevLevel = hint.level;
+
+        if (hint.level == 1 || hint.level == 2) {
+          if (hint.revealsFinalAnswer) {
+            throw PackSecurityException(
+              'Hint L${hint.level} in "${q.questionId}" must not reveal final answer',
+              sourceFile: sourceFile,
+              fieldPath: '\$.questions[$i].hint_ladder[$h].reveals_final_answer',
+            );
+          }
+          final combinedText = '${hint.text}\n${hint.voiceScript.text}';
+          for (final pattern in _highConfidenceSpoilerPatterns) {
+            if (pattern.hasMatch(combinedText)) {
+              throw PackSecurityException(
+                'Hint L${hint.level} in "${q.questionId}" directly spoils the final answer in text',
+                sourceFile: sourceFile,
+                fieldPath: '\$.questions[$i].hint_ladder[$h].text',
+              );
+            }
+          }
         }
       }
     }
@@ -225,6 +329,46 @@ class PackSecurityGuard {
           sourceFile: sourceFile,
           fieldPath: '\$.dungeons[$i].star_rules.hint_l1_penalty',
         );
+      }
+    }
+  }
+
+  void validateGamification(
+    GamificationCatalogDocument doc, {
+    required String sourceFile,
+  }) {
+    for (var i = 0; i < doc.companions.length; i++) {
+      final companion = doc.companions[i];
+      for (var s = 1; s < companion.evolutionStages.length; s++) {
+        final prev = companion.evolutionStages[s - 1];
+        final curr = companion.evolutionStages[s];
+        if (curr.stage <= prev.stage ||
+            curr.minBondPoints <= prev.minBondPoints) {
+          throw PackSecurityException(
+            'Companion "${companion.companionId}" evolution_stages must have strictly ascending stage and min_bond_points',
+            sourceFile: sourceFile,
+            fieldPath: '\$.companions[$i].evolution_stages[$s]',
+          );
+        }
+      }
+    }
+
+    for (var i = 0; i < doc.rewards.length; i++) {
+      final reward = doc.rewards[i];
+      final bonuses = reward.equipmentConfig?.statBonuses;
+      if (bonuses == null) {
+        continue;
+      }
+      for (var b = 0; b < bonuses.length; b++) {
+        final bonus = bonuses[b];
+        final cap = _equipmentStatCaps[bonus.code];
+        if (cap != null && (bonus.value < 0 || bonus.value > cap)) {
+          throw PackSecurityException(
+            'Equipment "${reward.rewardId}" stat bonus "${bonus.code}" value ${bonus.value} exceeds allowed range [0, $cap]',
+            sourceFile: sourceFile,
+            fieldPath: '\$.rewards[$i].equipment_config.stat_bonuses[$b]',
+          );
+        }
       }
     }
   }
@@ -288,6 +432,17 @@ class PackSecurityGuard {
           'Shop item "${item.shopItemId}" has negative price ${item.price}',
           sourceFile: sourceFile,
           fieldPath: '\$.shop.items[$i].price',
+        );
+      }
+    }
+
+    for (var i = 0; i < doc.shop.dailyRotationPool.length; i++) {
+      final rot = doc.shop.dailyRotationPool[i];
+      if (rot.discountPct < 0 || rot.discountPct > 50) {
+        throw PackSecurityException(
+          'Shop daily_rotation_pool "${rot.shopItemId}" discount_pct ${rot.discountPct} must be in [0, 50]',
+          sourceFile: sourceFile,
+          fieldPath: '\$.shop.daily_rotation_pool[$i].discount_pct',
         );
       }
     }

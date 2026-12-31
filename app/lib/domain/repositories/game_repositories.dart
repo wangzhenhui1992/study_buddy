@@ -10,6 +10,12 @@ abstract class ProfileRepository {
 
   Future<List<InstalledPackRecord>> listInstalledPacks();
   Future<void> upsertInstalledPack(InstalledPackRecord pack);
+
+  /// Deletes an installed pack metadata record by [packId].
+  ///
+  /// Implementations MUST refuse deleting any record with `source == 'builtin'`
+  /// by throwing [StateError]. Deleting a non-existent [packId] is a safe no-op.
+  Future<void> deleteInstalledPack(String packId);
 }
 
 abstract class CompanionInventoryRepository {

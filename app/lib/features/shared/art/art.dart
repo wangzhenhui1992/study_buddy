@@ -4,6 +4,7 @@ export 'island_map_backdrop_painter.dart';
 export 'magic_bridge_stage_canvas.dart';
 export 'npc_illustrations.dart';
 export 'pack_artwork_view.dart';
+export 'pack_image_widget.dart';
 export 'starlight_particles_painter.dart';
 export 'storybook_scene_painter.dart';
 export 'treehouse_backdrop_painter.dart';

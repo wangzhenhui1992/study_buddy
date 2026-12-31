@@ -8,6 +8,8 @@ import 'package:study_buddy/content_engine/content_engine.dart';
 import 'package:study_buddy/data/audio/audio_voice_service.dart';
 import 'package:study_buddy/data/db/app_database.dart';
 import 'package:study_buddy/data/db/drift_repositories.dart';
+import 'package:study_buddy/data/packs/external_pack_store.dart';
+import 'package:study_buddy/data/storage/web_local_game_store.dart';
 import 'package:study_buddy/domain/models/models.dart';
 import 'package:study_buddy/domain/repositories/repositories.dart';
 import 'package:study_buddy/features/providers/providers.dart';
@@ -69,19 +71,35 @@ DriftGameStorageBundle createDiskDriftBundle(File sqliteFile) {
 }
 
 /// Builds standard Riverpod overrides injecting real bundled starter pack,
-/// controllable Drift storage, recording voice service, and deterministic clock.
+/// controllable Drift storage, recording voice service, isolated in-memory
+/// external `.sbp` store/gateway (preventing host filesystem pollution), and
+/// deterministic clock.
 List<Override> buildTestOverrides({
   required GameStorageBundle storage,
   required RecordingAudioVoiceService voiceService,
   int Function()? clock,
   bool enablePacingTimer = false,
+  SbpFileGateway? sbpFileGateway,
+  ExternalPackStore? externalPackStore,
+  VideoPlaybackDriverFactory? videoPlaybackDriverFactory,
 }) {
+  final effectiveGateway = sbpFileGateway ?? InMemorySbpFileGateway();
+  final effectiveExternalPackStore = externalPackStore ??
+      ExternalPackStoreWeb(
+        kvBackend: InMemoryKeyValueBackend(),
+        fileGateway: effectiveGateway,
+      );
   return <Override>[
     packAssetSourceProvider.overrideWithValue(createSyncedStarterPackSource()),
     storageBundleProvider.overrideWith((ref) async => storage),
     audioVoiceServiceProvider.overrideWithValue(voiceService),
     clockProvider.overrideWithValue(clock ?? () => 1700000000000),
     pacingPeriodicTimerEnabledProvider.overrideWithValue(enablePacingTimer),
+    sbpFileGatewayProvider.overrideWithValue(effectiveGateway),
+    externalPackStoreProvider.overrideWithValue(effectiveExternalPackStore),
+    if (videoPlaybackDriverFactory != null)
+      videoPlaybackDriverFactoryProvider
+          .overrideWithValue(videoPlaybackDriverFactory),
   ];
 }
 

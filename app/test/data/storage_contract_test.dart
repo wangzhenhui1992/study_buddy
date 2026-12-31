@@ -1511,6 +1511,67 @@ void runSharedStorageContractSuite(
       expect(updatedProf!.grade, 2);
       expect(updatedProf.semester, 's2');
     });
+
+    test(
+        'deleteInstalledPack removes external_sbp row, forbids deleting builtin, and preserves child progress',
+        () async {
+      final bundle = await createBundle();
+      addTearDown(bundle.close);
+
+      await bundle.profiles.upsertInstalledPack(
+        const InstalledPackRecord(
+          packId: 'sh-2026-g1s1-starter',
+          version: '1.0.0',
+          editionYear: 2026,
+          source: 'builtin',
+          checksum: 'sha256:aaa',
+          installedAt: 1000,
+        ),
+      );
+      await bundle.profiles.upsertInstalledPack(
+        const InstalledPackRecord(
+          packId: 'sh-2026-g2s1-ext',
+          version: '1.0.0',
+          editionYear: 2026,
+          source: 'external_sbp',
+          checksum: 'sha256:bbb',
+          installedAt: 2000,
+        ),
+      );
+      await bundle.dungeons.upsertKpMastery(
+        const KpMasteryRecord(
+          profileId: 'child_pack_del',
+          kpId: 'sh54.g2.s1.math.u01.kp01',
+          masteryScore: 85.0,
+          attempts: 4,
+          correctCount: 4,
+          lastPracticedAt: 2500,
+        ),
+      );
+
+      expect(await bundle.profiles.listInstalledPacks(), hasLength(2));
+
+      // Builtin pack deletion must be rejected.
+      await expectLater(
+        bundle.profiles.deleteInstalledPack('sh-2026-g1s1-starter'),
+        throwsStateError,
+      );
+      expect(await bundle.profiles.listInstalledPacks(), hasLength(2));
+
+      // Deleting non-existent pack ID is a safe no-op.
+      await bundle.profiles.deleteInstalledPack('non-existent-pack');
+      expect(await bundle.profiles.listInstalledPacks(), hasLength(2));
+
+      // Deleting external_sbp pack removes only that row & keeps progress intact.
+      await bundle.profiles.deleteInstalledPack('sh-2026-g2s1-ext');
+      final remaining = await bundle.profiles.listInstalledPacks();
+      expect(remaining, hasLength(1));
+      expect(remaining.first.packId, 'sh-2026-g1s1-starter');
+
+      final masteryMap =
+          await bundle.dungeons.getKpMasteryMap('child_pack_del');
+      expect(masteryMap['sh54.g2.s1.math.u01.kp01']?.masteryScore, 85.0);
+    });
   });
 }
 

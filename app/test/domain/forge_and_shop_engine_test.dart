@@ -489,7 +489,35 @@ void main() {
           originalPrice: 1,
           discountPct: 50,
         ),
-        0, // floor(0.5) == 0 >= 0
+        1, // positive base price floors at >= 1 stardust even after 50% off
+      );
+      expect(
+        StarlightShopEngine.computeDiscountedPrice(
+          originalPrice: 1,
+          discountPct: 80, // clamped to 50%, still >= 1
+        ),
+        1,
+      );
+      expect(
+        StarlightShopEngine.computeDiscountedPrice(
+          originalPrice: 2,
+          discountPct: 50,
+        ),
+        1,
+      );
+      expect(
+        StarlightShopEngine.computeDiscountedPrice(
+          originalPrice: 0,
+          discountPct: 50,
+        ),
+        0, // zero base price stays 0
+      );
+      expect(
+        StarlightShopEngine.computeDiscountedPrice(
+          originalPrice: 0,
+          discountPct: 0,
+        ),
+        0,
       );
     });
 

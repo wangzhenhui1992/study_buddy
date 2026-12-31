@@ -25,6 +25,7 @@ class KpMasteryItemSummary {
     required this.correctCount,
     required this.heatBand,
     this.lastPracticedAt,
+    this.isFromUninstalledPack = false,
   });
 
   final String kpId;
@@ -36,6 +37,10 @@ class KpMasteryItemSummary {
   final int correctCount;
   final MasteryHeatBand heatBand;
   final int? lastPracticedAt;
+
+  /// True when this persisted `kp_mastery` row belongs to an external `.sbp`
+  /// content pack that is not currently installed.
+  final bool isFromUninstalledPack;
 
   double get accuracyRate => attempts <= 0 ? 0.0 : correctCount / attempts;
   bool get isPracticed => attempts > 0;
@@ -117,6 +122,8 @@ class DailyStudyMetric {
     required this.averageCorrectRate,
     required this.xpEarned,
     required this.stardustEarned,
+    this.videoLessonDurationSec = 0,
+    this.videoLessonSessionCount = 0,
   });
 
   final String dateKey;
@@ -137,6 +144,12 @@ class DailyStudyMetric {
 
   final int xpEarned;
   final int stardustEarned;
+
+  /// Subset of [totalDurationSec] attributed to `video_lesson` sessions.
+  final int videoLessonDurationSec;
+
+  /// Subset of [sessionCount] attributed to `video_lesson` sessions.
+  final int videoLessonSessionCount;
 
   bool get hasActivity => sessionCount > 0;
 }
@@ -177,6 +190,8 @@ class LearningReportSummary {
     required this.last7DaysSessionCount,
     required this.last7DaysAverageCorrectRate,
     required this.streakSummary,
+    this.last7DaysVideoLessonMinutes = 0.0,
+    this.last7DaysVideoLessonSessionCount = 0,
   });
 
   final String generatedForDateKey;
@@ -187,6 +202,8 @@ class LearningReportSummary {
   final int last7DaysSessionCount;
   final double last7DaysAverageCorrectRate;
   final StreakReportSummary streakSummary;
+  final double last7DaysVideoLessonMinutes;
+  final int last7DaysVideoLessonSessionCount;
 
   Map<String, SubjectMasterySummary> get subjectSummariesByKey =>
       Map<String, SubjectMasterySummary>.unmodifiable(
@@ -260,6 +277,8 @@ class LearningReportAggregator {
 
     var total7dSec = 0;
     var total7dSessions = 0;
+    var total7dVideoSec = 0;
+    var total7dVideoSessions = 0;
     var total7dQuestions = 0;
     var total7dCorrect = 0;
     var unweightedRateSum = 0.0;
@@ -268,6 +287,8 @@ class LearningReportAggregator {
     for (final day in dailyMetrics) {
       total7dSec += day.totalDurationSec;
       total7dSessions += day.sessionCount;
+      total7dVideoSec += day.videoLessonDurationSec;
+      total7dVideoSessions += day.videoLessonSessionCount;
       total7dQuestions += day.totalQuestions;
       total7dCorrect += day.correctQuestions;
       if (day.sessionCount > 0 && day.totalQuestions == 0) {
@@ -297,6 +318,8 @@ class LearningReportAggregator {
       last7DaysSessionCount: total7dSessions,
       last7DaysAverageCorrectRate: avg7dRate,
       streakSummary: streakSummary,
+      last7DaysVideoLessonMinutes: total7dVideoSec / 60.0,
+      last7DaysVideoLessonSessionCount: total7dVideoSessions,
     );
   }
 
@@ -350,28 +373,44 @@ class LearningReportAggregator {
       }
     }
 
-    // 2. Include persisted kp_mastery records from other packs (by canonical kp_id).
-    for (final record in kpMasteryRecords) {
-      if (knownKpIds.contains(record.kpId)) {
-        continue;
-      }
+    // 2. Gracefully include persisted kp_mastery records belonging to
+    // uninstalled external packs so historical learning progress never crashes
+    // the parent report and displays a friendly Chinese fallback label.
+    final unknownRecords = kpMasteryRecords
+        .where((r) => !knownKpIds.contains(r.kpId))
+        .toList()
+      ..sort((a, b) => a.kpId.compareTo(b.kpId));
+
+    for (final record in unknownRecords) {
       final inferredSubject = _inferSubjectFromKpId(record.kpId);
       final bucket = itemsBySubject.putIfAbsent(
         inferredSubject,
         () => <KpMasteryItemSummary>[],
       );
-      final score = record.masteryScore.clamp(0.0, 100.0);
+      final rawScore = record.masteryScore.isFinite ? record.masteryScore : 0.0;
+      final score = rawScore.clamp(0.0, 100.0);
+      final safeAttempts = record.attempts < 0 ? 0 : record.attempts;
+      final safeCorrect = record.correctCount < 0
+          ? 0
+          : (record.correctCount > safeAttempts
+              ? safeAttempts
+              : record.correctCount);
+      final fallback = _buildUninstalledKpFallbackLabels(
+        kpId: record.kpId,
+        inferredSubject: inferredSubject,
+      );
       bucket.add(
         KpMasteryItemSummary(
           kpId: record.kpId,
-          title: record.kpId,
-          kidFriendlyTitle: record.kpId,
-          unitTitle: '',
+          title: fallback.title,
+          kidFriendlyTitle: fallback.kidFriendlyTitle,
+          unitTitle: fallback.unitTitle,
           masteryScore: score,
-          attempts: record.attempts,
-          correctCount: record.correctCount,
-          heatBand: _classifyHeatBand(score: score, attempts: record.attempts),
+          attempts: safeAttempts,
+          correctCount: safeCorrect,
+          heatBand: _classifyHeatBand(score: score, attempts: safeAttempts),
           lastPracticedAt: record.lastPracticedAt,
+          isFromUninstalledPack: true,
         ),
       );
     }
@@ -535,6 +574,8 @@ class LearningReportAggregator {
     List<SessionLogRecord> logs,
   ) {
     var totalSec = 0;
+    var videoLessonSec = 0;
+    var videoLessonCount = 0;
     var totalQuestions = 0;
     var correctQuestions = 0;
     var xp = 0;
@@ -542,12 +583,19 @@ class LearningReportAggregator {
     var rateSum = 0.0;
 
     for (final log in logs) {
-      totalSec += log.durationSec < 0 ? 0 : log.durationSec;
+      final safeDur = log.durationSec < 0 ? 0 : log.durationSec;
+      totalSec += safeDur;
+      if (log.scenarioType == 'video_lesson') {
+        videoLessonSec += safeDur;
+        videoLessonCount += 1;
+      }
       totalQuestions += log.totalCount < 0 ? 0 : log.totalCount;
       correctQuestions += log.correctCount < 0 ? 0 : log.correctCount;
       xp += log.xpEarned < 0 ? 0 : log.xpEarned;
       stardust += log.stardustEarned < 0 ? 0 : log.stardustEarned;
-      rateSum += log.correctRate.clamp(0.0, 1.0);
+      final safeRate =
+          log.correctRate.isFinite ? log.correctRate.clamp(0.0, 1.0) : 0.0;
+      rateSum += safeRate;
     }
 
     final double avgRate;
@@ -574,6 +622,8 @@ class LearningReportAggregator {
       averageCorrectRate: avgRate,
       xpEarned: xp,
       stardustEarned: stardust,
+      videoLessonDurationSec: videoLessonSec,
+      videoLessonSessionCount: videoLessonCount,
     );
   }
 
@@ -632,10 +682,63 @@ class LearningReportAggregator {
 
   String _inferSubjectFromKpId(String kpId) {
     // Canonical format: sh54.g1.s1.<subject>.u01.kp01
-    final parts = kpId.split('.');
+    final parts = kpId.trim().toLowerCase().split('.');
     if (parts.length >= 4 && kCanonicalSubjectOrder.contains(parts[3])) {
       return parts[3];
     }
+    for (final token in parts) {
+      if (kCanonicalSubjectOrder.contains(token)) {
+        return token;
+      }
+    }
     return 'other';
+  }
+
+  ({String title, String kidFriendlyTitle, String unitTitle})
+      _buildUninstalledKpFallbackLabels({
+    required String kpId,
+    required String inferredSubject,
+  }) {
+    final trimmed = kpId.trim();
+    final parts = trimmed.split('.');
+    const subjectLabels = <String, String>{
+      'chinese': '语文',
+      'math': '数学',
+      'english': '英语',
+      'literacy': '综合素养',
+      'other': '扩展学科',
+    };
+    const gradeLabels = <String, String>{
+      'g1': '一年级',
+      'g2': '二年级',
+      'g3': '三年级',
+      'g4': '四年级',
+      'g5': '五年级',
+    };
+    const semesterLabels = <String, String>{
+      's1': '上册',
+      's2': '下册',
+      'all': '通识',
+    };
+
+    final subjectName = subjectLabels[inferredSubject] ?? '扩展学科';
+    if (parts.length >= 6 && parts[0].toLowerCase() == 'sh54') {
+      final gradeLabel = gradeLabels[parts[1].toLowerCase()] ?? parts[1];
+      final semLabel = semesterLabels[parts[2].toLowerCase()] ?? '';
+      final unitNum = parts[4].toLowerCase().replaceFirst('u', '');
+      final kpNum = parts[5].toLowerCase().replaceFirst('kp', '');
+      return (
+        title: '已卸载内容包 · $gradeLabel$semLabel 第$unitNum单元 知识点$kpNum',
+        kidFriendlyTitle: '历史记录（$gradeLabel$semLabel $subjectName）',
+        unitTitle: '已卸载外部内容包',
+      );
+    }
+
+    final displayId = trimmed.isEmpty ? '未知知识点' : trimmed;
+    return (
+      title: '已卸载内容包 · $displayId',
+      kidFriendlyTitle: '历史学习记录（$subjectName）',
+      unitTitle: '已卸载外部内容包',
+    );
   }
 }

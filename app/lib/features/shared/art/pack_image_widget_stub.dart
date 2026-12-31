@@ -1,0 +1,15 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Web stub for local-directory pack images (zero `dart:io` imports).
+/// External packs on Web use [PackLocationKind.inMemoryBytes] rendered via
+/// `Image.memory`, and missing assets gracefully fall back to [fallback].
+Widget buildLocalFilePackImage({
+  required String filePath,
+  required Widget fallback,
+  double? width,
+  double? height,
+  BoxFit fit = BoxFit.cover,
+  String? semanticLabel,
+}) {
+  return fallback;
+}

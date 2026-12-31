@@ -859,6 +859,22 @@ class DriftProfileRepository implements ProfileRepository {
         );
   }
 
+  @override
+  Future<void> deleteInstalledPack(String packId) async {
+    final existing = await (_db.select(_db.installedPacksTable)
+          ..where((t) => t.packId.equals(packId)))
+        .getSingleOrNull();
+    if (existing == null) {
+      return;
+    }
+    if (existing.source == 'builtin') {
+      throw StateError('Cannot delete builtin installed pack "$packId"');
+    }
+    await (_db.delete(_db.installedPacksTable)
+          ..where((t) => t.packId.equals(packId)))
+        .go();
+  }
+
   ChildProfile _mapProfile(ChildProfilesTableData row) {
     return ChildProfile(
       id: row.id,
