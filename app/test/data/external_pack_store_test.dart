@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_buddy/content_engine/content_engine.dart';
 import 'package:study_buddy/data/audio/audio_voice_service.dart';
+import 'package:study_buddy/data/backup/backup_service_web.dart';
 import 'package:study_buddy/data/db/app_database.dart';
 import 'package:study_buddy/data/db/drift_repositories.dart';
 import 'package:study_buddy/data/media/media.dart';
@@ -18,6 +19,8 @@ import 'package:study_buddy/domain/repositories/repositories.dart';
 import 'package:study_buddy/domain/sbp/sbp.dart';
 import 'package:study_buddy/domain/video/video.dart';
 import 'package:study_buddy/features/providers/providers.dart';
+
+import '../features/test_harness.dart' show seedCompletedOnboardingProfile;
 
 Map<String, String> _buildExtPackFiles({
   required String packId,
@@ -916,6 +919,124 @@ void main() {
         fileGateway: gateway,
       ),
     );
+  });
+
+  for (final platform in ['IO', 'Web']) {
+    test('$platform rejects a same-version payload from outside the restored backup',
+        () async {
+      // Restore a real .sbk without replacing any local course files.
+      final root = Directory.systemTemp.createTempSync('restore_receipt_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final kv = InMemoryKeyValueBackend();
+      final db = WebLocalGameStore(backend: kv);
+      addTearDown(db.close);
+      await seedCompletedOnboardingProfile(db, grade: 2, stardust: 40);
+      final backup = WebBackupService(store: db);
+      final builtin = await PackRepository(
+        assetSource: FlutterPackAssetSource(),
+      ).loadBuiltinPack();
+      ExternalPackStore reopen() => platform == 'IO'
+          ? ExternalPackStoreIo(installedPacksRootPath: root.path)
+          : ExternalPackStoreWeb(kvBackend: kv);
+      Future<ExternalPackImportResult> install(Uint8List bytes) =>
+          reopen().importSbpBytes(bytes: bytes, builtinPack: builtin, storage: db);
+      Future<LoadedExternalPacksSnapshot> read() =>
+          reopen().loadInstalledExternalPacks(builtinPack: builtin, storage: db);
+      final original = _extension(2);
+      final first = await install(original);
+      final separate = await install(_extension(3));
+      final saved = await backup.exportBackupBytes();
+      final second = await install(_extension(2, kp: 'kp02'));
+      expect(second.version, first.version);
+      expect(second.record.checksum, isNot(first.record.checksum));
+      expect((await read()).loadedPacks, hasLength(2));
+
+      await backup.importBackupBytes(saved.bytes);
+      final snapshot = await read();
+      final entry = snapshot.summaries.singleWhere((e) => e.packId == first.packId);
+      expect(entry.checksum, first.record.checksum);
+      expect(entry.loadError, isNotNull);
+      expect(entry.isMissingLocalFiles, isFalse);
+      expect(snapshot.loadedPacks.single.packId, separate.packId);
+      await install(original);
+      expect((await read()).loadedPacks, hasLength(2));
+      expect((await db.profiles.getPrimaryProfile())?.stardust, 40);
+    });
+  }
+
+  test('IO keeps old directories and rejects receipt collisions or invalid swaps',
+      () async {
+    final root = Directory.systemTemp.createTempSync('pack_receipt_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final store = ExternalPackStoreIo(installedPacksRootPath: root.path);
+    final db = WebLocalGameStore(backend: InMemoryKeyValueBackend());
+    addTearDown(db.close);
+    final builtin = await PackRepository(
+      assetSource: FlutterPackAssetSource(),
+    ).loadBuiltinPack();
+    Future<ExternalPackImportResult> install(Uint8List bytes,
+            {Future<void> Function()? afterSwap}) =>
+        store.importSbpBytes(
+          bytes: bytes,
+          builtinPack: builtin,
+          storage: db,
+          afterDiskSwapBeforeDbHook: afterSwap,
+        );
+    Future<LoadedExternalPacksSnapshot> read() =>
+        store.loadInstalledExternalPacks(builtinPack: builtin, storage: db);
+    final original = await install(_extension(2));
+    const name = '.study-buddy-install.sha256';
+    final path = '${root.path}/${original.packId}';
+    final receipt = File('$path/$name');
+    expect(receipt.readAsStringSync(), original.record.checksum);
+    const codec = SbpArchiveCodec();
+    final alternative = _extension(2, kp: 'kp02');
+    final next = codec.decodeAndVerify(alternative);
+    final collision = codec.encodeSbp(
+      packId: next.packId,
+      packVersion: next.packVersion,
+      filesByPath: {
+        ...next.filesByPath,
+        name: Uint8List.fromList(utf8.encode(original.record.checksum)),
+      },
+    );
+    await expectLater(install(collision.bytes), throwsA(isA<SbpPackException>()));
+    await expectLater(
+      install(alternative, afterSwap: () async => receipt.deleteSync()),
+      throwsA(isA<SbpPackException>()),
+    );
+    expect(receipt.readAsStringSync(), original.record.checksum);
+    expect((await db.profiles.listInstalledPacks()).single, original.record);
+    receipt.writeAsStringSync('damaged');
+    expect((await read()).skippedErrorsByPackId, contains(original.packId));
+
+    // Older installs have the SBP file list but no archive receipt.
+    receipt.deleteSync();
+    expect((await read()).loadedPacks.single.packId, original.packId);
+    if (Platform.isLinux) {
+      // A parent directory can permit renames even when the course itself
+      // cannot be opened. The root user can read mode 000 directories.
+      if (Process.runSync('id', ['-u']).stdout.toString().trim() != '0') {
+        expect(Process.runSync('chmod', ['000', path]).exitCode, 0);
+        try {
+          final denied = await read();
+          expect(denied.skippedErrorsByPackId, contains(original.packId));
+          expect(denied.missingPackIds, isEmpty);
+          await expectLater(install(alternative), throwsA(isA<SbpPackException>()));
+        } finally {
+          Process.runSync('chmod', ['700', path]);
+        }
+        expect((await db.profiles.listInstalledPacks()).single, original.record);
+      }
+      final saved = Directory(path).renameSync('${root.path}/real');
+      Link(path).createSync(saved.path);
+      final linked = await read();
+      expect(linked.skippedErrorsByPackId, contains(original.packId));
+      expect(linked.missingPackIds, isEmpty);
+      await expectLater(install(alternative), throwsA(isA<SbpPackException>()));
+      expect(Link(path).existsSync(), isTrue);
+      expect(File('${saved.path}/curriculum.json').existsSync(), isTrue);
+    }
   });
 
   test('IO post-swap verification rolls back a partially written upgrade', () async {

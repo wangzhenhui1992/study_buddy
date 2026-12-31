@@ -299,8 +299,12 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
   /// Checks whether local extracted files / snapshot exist for [packId].
   Future<bool> hasLocalPackPayload(String packId);
 
-  /// Opens a read-only [PackAssetSource] for an installed external [packId].
-  Future<PackAssetSource> openLocalPackSource(String packId);
+  /// The progress backup restores the installation record separately from
+  /// local files. A matching version alone cannot identify the same archive.
+  Future<PackAssetSource> openLocalPackSource(
+    String packId, {
+    required String expectedChecksum,
+  });
 
   /// Atomically writes [decoded] files for [packId] and updates [storage] with
   /// [newRecord], rolling back BOTH local payload and DB metadata on failure.
@@ -362,7 +366,10 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
           missingPackIds.add(record.packId);
           continue;
         }
-        candidateSources[record.packId] = await openLocalPackSource(record.packId);
+        candidateSources[record.packId] = await openLocalPackSource(
+          record.packId,
+          expectedChecksum: record.checksum,
+        );
       } catch (_) {
         // Decode errors in an individual Web asset or an unreadable directory
         // on Android must not hide other families' installed lessons.

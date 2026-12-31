@@ -59,7 +59,7 @@ function lesson(row, world, gradeRows, readingRows, references, pinyinFor) {
   const unit = {
     ...shared, unit_id, order: position + 1, title: topic, subtitle: title,
     textbook_variant: variant(subject, grade, term),
-    textbook_chapter_ref: chapterLabel(source),
+    textbook_chapter_ref: chapterLabel(source, row.collection),
     theme_story: cards[0][1], estimated_minutes: 12,
     knowledge_points: [{
       kp_id, order: 1, title: topic, kid_friendly_title: title, summary: cards[3][1],
@@ -187,14 +187,14 @@ export function compileGrade(grade, rows, references, pinyinFor) {
   }
   const label = '一二三四五'[grade - 1] + '年级';
   const manifest = {
-    ...curriculum, title: label + ' · ' + world.name + '远航课', version: '1.1.0',
+    ...curriculum, title: label + ' · ' + world.name + '远航课', version: '1.2.0',
     description: label + '上下册 · ' + (grade < 3 ? '数学参考沪教目录，英语为原创启蒙。' :
       '数学上册参考沪教目录，下册用过渡目录。' + (grade === 5 ? '英语无沪教落点。' : '英语上册参考沪教主题。')) +
-      '语文和素养参考通用目录。',
+      '语文和素养参考通用目录，另含原创拓展与课外探索。',
     grades: [grade], semesters: ['s1', 's2'], subjects: catalogue,
     textbook_editions: catalogue.map(subject => ({
       subject, publisher: subjects[subject][1], textbook_variant: subjects[subject][2],
-      edition_note: editionNote(subject, grade) + '图谱草案 64a1614。',
+      edition_note: editionNote(subject, grade) + '图谱草案 64a1614。原创活动按学段编排，无教材条目对应。',
     })),
     files, dependencies: [starter],
     safety_declaration: { offline_only: true, no_external_urls: true, no_ads_or_iap: true,

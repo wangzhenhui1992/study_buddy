@@ -34,6 +34,22 @@ BRIDGE = "dng.g1s1.math.u89_star_post"
 SNAPSHOT = "study_buddy_snapshot.json"
 
 
+def grade_book(web, grade):
+    """Verify a packaged book against its own catalog, independently of the UI."""
+    library = web / "assets/assets/grade_library"
+    books = json.loads((library / "catalog.json").read_bytes())["packs"]
+    book, = [item for item in books if item["grade"] == grade]
+    path = library / book["file"]
+    assert path.stat().st_size == book["size_bytes"], path
+    assert sha256(path.read_bytes()).hexdigest() == book["sha256"], path
+    with ZipFile(path) as pack:
+        manifest = json.loads(pack.read("pack.manifest.json"))
+        assert manifest["pack_id"] == book["pack_id"] and manifest["version"] == book["version"]
+        assert len(json.loads(pack.read("curriculum.json"))["units"]) == book["units"]
+        assert len(json.loads(pack.read("questions/voyage.json"))["questions"]) == book["questions"]
+    return book
+
+
 def read_progress(path, catalog):
     """Check the downloaded file independently. Never read browser storage."""
     with ZipFile(path) as archive:
@@ -116,8 +132,13 @@ class TouchFamily(Family):
         self.page.on("pageerror", lambda err: self.failures.append(str(err)[:260]))
 
     def check(self, name):
-        super().check(f"{self.out.name}-{name}")
+        # Capturing the rendered Flutter canvas can be slow under SwiftShader
+        # on a busy builder. Keep the UI interaction timeouts independent.
+        name = f"{self.out.name}-{name}"
+        self.page.screenshot(path=self.out / (name + ".png"), timeout=45000)
         assert not self.failures, self.failures[:4]
+        self.checks.append(name)
+        print("PASS", name, flush=True)
 
     def touch(self, event, x=None, y=None):
         points = [] if x is None else [{"x": x, "y": y}]
@@ -132,8 +153,8 @@ class TouchFamily(Family):
             self.page.touchscreen.tap(x, y)
         self.page.wait_for_timeout(365)
 
-    def swipe(self, up=True):
-        x = self.width * 0.55
+    def swipe(self, up=True, *, column=0.55):
+        x = self.width * column
         start, end = (0.76, 0.42) if up else (0.42, 0.76)
         self.touch("touchStart", x, self.height * start)
         for i in range(1, 11):
@@ -175,6 +196,40 @@ class TouchFamily(Family):
             self.swipe()
         raise AssertionError(f"Could not scroll to {name!r}")
 
+    def expect_book(self, book):
+        self.expect(book["title"])
+        self.expect(f"{book['units']} 课 · {book['questions']} 题")
+
+    def search(self, query):
+        """Type committed Chinese text into the visible Flutter search field."""
+        # Flutter Web may retain a tiny offstage IME input from a previous
+        # search. Only the currently rendered, full-size field is tappable.
+        boxes = [el.bounding_box() for el in self.page.get_by_role("textbox").all()]
+        box = next((b for b in boxes if b and b["width"] > 80 and b["height"] > 10
+                    and b["x"] >= 0 and b["y"] > 0), None)
+        assert box, (boxes, self.snapshot()[:500])
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        assert x < self.width and y < self.height, box
+        self.click(x, y)
+        self.page.keyboard.insert_text(query)
+        self.page.keyboard.press("Enter")
+        self.expect("清空关键词")
+
+    def watch_lesson(self, lesson, prompt, answer, checkpoint):
+        """Play an authored five-scene lesson with a known independent answer."""
+        self.tap(lesson + "，微课")
+        self.expect("下一镜")
+        for _ in range(3):
+            self.tap("下一镜")
+        self.expect(prompt)
+        self.check(checkpoint + "-question")
+        self.tap(answer)
+        self.tap("看完啦")
+        self.expect("经验 +20")
+        self.check(checkpoint + "-watched")
+        self.tap("回地图")
+        self.expect("按单元找课")
+
     def install(self, catalog, cinema, *, restoring=False):
         self.tap("内容包管理")
         self.expect("安装课程")
@@ -185,7 +240,7 @@ class TouchFamily(Family):
             self.swipe(up=False)
         for book in catalog:
             self.tap(f"{book['grade']} 年级")
-            self.expect(book["title"])
+            self.expect_book(book)
             self.tap("安装课程")
             self.expect("SHA-256 校验通过", timeout=30000)
             self.expect(f"「{book['title']}」")
@@ -207,9 +262,10 @@ class TouchFamily(Family):
         self.expect("当前5 年级下册")
         self.tap("想挑战哪一科")
         self.tap("英语")
-        self.expect("毕业旅行便条")
+        self.reveal("毕业旅行便条", footer=120)
         self.check("12-grade5-english")
         self.tap("按单元找课")
+        self.tap("课本参考")
         self.expect("人教英语主题")
         self.expect("天文台值班簿")
         assert "沪教主题参考" not in self.snapshot()
@@ -220,6 +276,7 @@ class TouchFamily(Family):
         self.expect("当前3 年级上册")
         self.tap("按单元找课")
         self.tap("英语")
+        self.tap("课本参考")
         self.expect("沪教主题参考")
         self.expect("Unit 2 Proud of you, proud of myself")
         self.expect("海星才艺章")
@@ -229,6 +286,7 @@ class TouchFamily(Family):
         self.tap("3 年级下册")
         self.tap("按单元找课")
         self.tap("数学")
+        self.tap("课本参考")
         self.tap("二、乘与除")
         self.expect("过渡目录")
         self.expect("灯塔票根簿")
@@ -395,8 +453,8 @@ def main():
     web = args.bundle / "web" if args.bundle else BUILD
     index = web / "assets/assets/grade_library/catalog.json"
     assert index.is_file(), "Build the M5 Web JS release first"
-    catalog = json.loads(index.read_text(encoding="utf-8"))["packs"]
-    assert [p["grade"] for p in catalog] == list(range(1, 6))
+    catalog = [grade_book(web, grade) for grade in range(1, 6)]
+    assert [p["grade"] for p in json.loads(index.read_bytes())["packs"]] == list(range(1, 6))
     assert args.cinema.is_file(), args.cinema
     start = monotonic()
     report = {
@@ -406,6 +464,9 @@ def main():
         "web_js_sha256": sha256((web / "main.dart.js").read_bytes()).hexdigest(),
         "cinema_sha256": sha256(args.cinema.read_bytes()).hexdigest(),
         "grade_catalog_sha256": sha256(index.read_bytes()).hexdigest(),
+        "courses": sum(p["units"] for p in catalog),
+        "questions": sum(p["questions"] for p in catalog),
+        "passed": False,
     }
     site = packaged_web(args.bundle) if args.bundle else local_build()
     with TemporaryDirectory() as work, site as origin:
@@ -442,6 +503,7 @@ def main():
                 family.tap("按单元找课")
                 family.expect("沪教目录参考")
                 assert "英语" not in family.snapshot()
+                family.tap("课本参考")
                 family.tap("2 认识图形")
                 family.expect("松果瞭望塔")
                 family.check("12-compact-directory")
@@ -455,6 +517,7 @@ def main():
                 version = report["version"]
                 build = f"{version['version']}+{version['build_number']}"
                 assert restored["app_version"] == build, (restored["app_version"], build)
+                report["passed"] = True
                 print("PASS fresh-profile history and progress", flush=True)
             except Exception as error:
                 report["errors"].append(str(error)[:480] or repr(error))

@@ -73,6 +73,7 @@ class PlaySessionScreen extends ConsumerStatefulWidget {
 
 class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
   final ScrollController _questionScrollController = ScrollController();
+  final _moreQuestionBelow = ValueNotifier(false);
 
   PacingNotifier? _pacingNotifier;
   PlaySessionState? _session;
@@ -109,6 +110,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       });
     }
     _questionScrollController.dispose();
+    _moreQuestionBelow.dispose();
     super.dispose();
   }
 
@@ -463,6 +465,54 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     });
   }
 
+  // Neither turning a page nor changing the hint panel should rebuild an
+  // interaction in progress. Only the small footer action watches this flag.
+  Widget _questionScrollbar({required Widget child}) {
+    bool update(ScrollMetrics metrics, int depth) {
+      if (depth == 0 && metrics.axis == Axis.vertical) {
+        _moreQuestionBelow.value = metrics.extentAfter > 0.5;
+      }
+      return false;
+    }
+
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => update(n.metrics, n.depth),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) => update(n.metrics, n.depth),
+        child: RawScrollbar(
+          controller: _questionScrollController,
+          thumbVisibility: true,
+          interactive: false,
+          thickness: 6,
+          radius: const Radius.circular(6),
+          thumbColor: StudyBuddyColors.forestLeaf,
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  void _showMoreQuestion() {
+    if (!_questionScrollController.hasClients) return;
+    final view = _questionScrollController.position;
+    // Keep a little overlap so a child can still see the previous choice.
+    final next = min(
+      view.maxScrollExtent,
+      view.pixels + view.viewportDimension * .85,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      view.jumpTo(next);
+    } else {
+      unawaited(
+        view.animateTo(
+          next,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
+  }
+
   void _scrollQuestionToTop() {
     if (_questionScrollController.hasClients &&
         _questionScrollController.offset > 0) {
@@ -695,8 +745,8 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
           location: gameState.pack.locationForDungeon(next.dungeon.dungeonId),
         );
       } catch (_) {
-        _playSfx(SfxCue.gentleRetry, gameState.pack.packRoot);
         if (mounted) {
+          _playSfx(SfxCue.gentleRetry, gameState.pack.packRoot);
           setState(() {
             _settlementErrorMessage = '保存这次冒险收获时遇到一点小波动，请再点一次按钮重试哦！';
           });
@@ -1054,13 +1104,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           Expanded(
-                            child: RawScrollbar(
-                              controller: _questionScrollController,
-                              thumbVisibility: true,
-                              interactive: false,
-                              thickness: 6,
-                              radius: const Radius.circular(6),
-                              thumbColor: StudyBuddyColors.forestLeaf,
+                            child: _questionScrollbar(
                               child: SingleChildScrollView(
                                 key: const ValueKey('session_question_scroll'),
                                 controller: _questionScrollController,
@@ -1186,7 +1230,35 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                     compact: compact,
                                   ),
                                 ),
-                                const SizedBox(width: 10),
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: _moreQuestionBelow,
+                                  builder: (_, more, button) => more
+                                      ? button!
+                                      : const SizedBox.shrink(),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(left: 12),
+                                    child: TactileGameButton(
+                                      key: const ValueKey('session_scroll_down'),
+                                      onPressed: _showMoreQuestion,
+                                      backgroundColor: StudyBuddyColors.skySoft,
+                                      foregroundColor: const Color(0xff15577a),
+                                      shadowColor: StudyBuddyColors.skyDeep,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 8,
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.arrow_downward_rounded),
+                                          SizedBox(width: 6),
+                                          Text('往下看'),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
                                 HintLadderTriggerButton(
                                   key: const ValueKey<String>(
                                     'hint_ladder_trigger_btn',

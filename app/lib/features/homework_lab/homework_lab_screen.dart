@@ -17,6 +17,8 @@ import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
 
+typedef _FailedAttempt = ({AnswerEvaluation evaluation, int hintLevel});
+
 /// Independent Homework Lab ("学伴实验室" — `/homework`) supporting subject &
 /// knowledge-point filtering across every question in the loaded content pack,
 /// reusing [QuestionInteractionPanel] and progressive 3-level [HintLadderPanel],
@@ -58,8 +60,8 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
   GuidedStepEvaluation? _lastGuidedStepEval;
 
   // Attempt persistence state
-  bool _isSavingAttempt = false;
-  String? _saveErrorMessage;
+  Object? _savingAttempt;
+  _FailedAttempt? _failedAttempt;
   bool _mistakeSavedForCurrentQuestion = false;
   final Set<String> _sessionSolvedIds = <String>{};
 
@@ -104,18 +106,21 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     }).toList(growable: false);
   }
 
+  void _resetWorkbench(String? questionId) {
+    _activeQuestionId = questionId;
+    _revealedHintLevel = 0;
+    _isHintPanelExpanded = true;
+    _lastEvaluation = null;
+    _isLockedCorrect = false;
+    _guidedStepAnswers = <String>[];
+    _lastGuidedStepEval = null;
+    _savingAttempt = null;
+    _failedAttempt = null;
+    _mistakeSavedForCurrentQuestion = false;
+  }
+
   void _selectQuestion(QuestionItem question, String packRoot, {bool speak = true}) {
-    setState(() {
-      _activeQuestionId = question.questionId;
-      _revealedHintLevel = 0;
-      _isHintPanelExpanded = true;
-      _lastEvaluation = null;
-      _isLockedCorrect = false;
-      _guidedStepAnswers = <String>[];
-      _lastGuidedStepEval = null;
-      _saveErrorMessage = null;
-      _mistakeSavedForCurrentQuestion = false;
-    });
+    setState(() => _resetWorkbench(question.questionId));
     _scrollWorkbenchToTop();
     if (speak) {
       _speak(question.prompt.voiceScript, packRoot);
@@ -183,10 +188,17 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     required QuestionItem question,
     required AnswerEvaluation evaluation,
     required String packRoot,
+    int? hintLevel,
   }) async {
+    // Switching questions, starting over or submitting again replaces the
+    // feedback target. The older attempt can still finish in storage.
+    final token = Object();
+    final usedHints = hintLevel ?? _revealedHintLevel;
+    bool current() => mounted && identical(_savingAttempt, token);
     setState(() {
-      _isSavingAttempt = true;
-      _saveErrorMessage = null;
+      _savingAttempt = token;
+      _failedAttempt = null;
+      _mistakeSavedForCurrentQuestion = false;
     });
     try {
       final savedMistake = await ref
@@ -194,29 +206,20 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
           .recordPracticeAttempt(
             question: question,
             evaluation: evaluation,
-            maxHintLevelUsed: _revealedHintLevel,
+            maxHintLevelUsed: usedHints,
           );
-      if (!mounted) {
-        return;
-      }
-      if (!evaluation.isCorrect && savedMistake != null) {
-        setState(() {
-          _mistakeSavedForCurrentQuestion = true;
-        });
-      }
+      if (!current()) return;
+      setState(() {
+        _mistakeSavedForCurrentQuestion = savedMistake != null;
+        _savingAttempt = null;
+      });
     } catch (_) {
+      if (!current()) return;
+      setState(() {
+        _failedAttempt = (evaluation: evaluation, hintLevel: usedHints);
+        _savingAttempt = null;
+      });
       _playSfx(SfxCue.gentleRetry, packRoot);
-      if (mounted) {
-        setState(() {
-          _saveErrorMessage = '记录这道练习时遇到一点小波动，你可以继续练习或稍后再试哦！';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSavingAttempt = false;
-        });
-      }
     }
   }
 
@@ -231,7 +234,6 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     final eval = ref.read(questionEvaluatorProvider).evaluate(question, answer);
     setState(() {
       _lastEvaluation = eval;
-      _saveErrorMessage = null;
       if (eval.isCorrect) {
         _isLockedCorrect = true;
         _sparkleNonce += 1;
@@ -448,16 +450,8 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
           (q) => q.questionId == _activeQuestionId,
         ) ??
         filtered.firstOrNull;
-    if (activeQuestion != null &&
-        _activeQuestionId != activeQuestion.questionId) {
-      _activeQuestionId = activeQuestion.questionId;
-      _revealedHintLevel = 0;
-      _isHintPanelExpanded = true;
-      _lastEvaluation = null;
-      _isLockedCorrect = false;
-      _guidedStepAnswers = <String>[];
-      _lastGuidedStepEval = null;
-      _mistakeSavedForCurrentQuestion = false;
+    if (_activeQuestionId != activeQuestion?.questionId) {
+      _resetWorkbench(activeQuestion?.questionId);
     }
 
     final hasPinyin = activeQuestion?.hasDisplayPinyin(
@@ -929,6 +923,50 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     );
   }
 
+  Widget _saveError(
+    _FailedAttempt failed,
+    QuestionItem question,
+    String packRoot,
+  ) {
+    return Container(
+      key: const ValueKey('homework_save_error_banner'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: StudyBuddyColors.coralSoft,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Text(
+              '这次练习没存好，点一下就能再试，不用重新答题。',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: StudyBuddyColors.coralDeep,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          TactileGameButton(
+            key: const ValueKey('homework_retry_save_btn'),
+            onPressed: () {
+              if (!mounted || _failedAttempt != failed) return;
+              unawaited(_persistAttempt(
+                question: question,
+                evaluation: failed.evaluation,
+                hintLevel: failed.hintLevel,
+                packRoot: packRoot,
+              ));
+            },
+            child: const Text('重试保存'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPracticeWorkbench({
     required LoadedContentPack pack,
     required AppGameState gameState,
@@ -977,6 +1015,8 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          if (_failedAttempt case final failed?)
+            _saveError(failed, question, pack.packRoot),
           Expanded(
             child: SingleChildScrollView(
               controller: _workbenchScrollController,
@@ -1108,32 +1148,6 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                       packRoot: pack.packRoot,
                     ),
                   ],
-                  if (_saveErrorMessage != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Container(
-                      key: const ValueKey<String>('homework_save_error_banner'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: StudyBuddyColors.coralSoft,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: StudyBuddyColors.warmCoral,
-                          width: 2,
-                        ),
-                      ),
-                      child: Text(
-                        _saveErrorMessage!,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: StudyBuddyColors.coralDeep,
-                        ),
-                      ),
-                    ),
-                  ],
                   if (_isLockedCorrect && eval != null) ...<Widget>[
                     const SizedBox(height: 10),
                     _buildCorrectBanner(
@@ -1183,7 +1197,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    _isSavingAttempt
+                    _savingAttempt != null
                         ? '正在记录本次练习……'
                         : (_revealedHintLevel == 0
                             ? '遇到卡壳？点右边「伙伴提示」逐级启发，不直接剧透答案！'

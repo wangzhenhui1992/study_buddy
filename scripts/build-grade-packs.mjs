@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { packagePack, verifySbp } from '../tools/content-kit/src/packager.mjs';
 import { validatePack } from '../tools/content-kit/src/validate-pack.mjs';
 import { compileGrade, revision } from './curriculum/lessons.mjs';
+import { loadCourses } from './curriculum/courses.mjs';
+import { validateSchoolNotes } from './curriculum/chapters.mjs';
 import { lockedReferences } from './curriculum/taxonomy.mjs';
 import { checkHistory } from './curriculum/progress.mjs';
 import { islands, subjects } from '../content/extensions/world.mjs';
@@ -27,12 +29,7 @@ const options = { packsRoot: join(base, 'content/packs'), generatedAt: revision 
 const flag = process.argv[2];
 assert.ok([undefined, '--check', '--refresh-pinyin'].includes(flag) && process.argv.length <= 3,
   'Use node scripts/build-grade-packs.mjs [--check | --refresh-pinyin]');
-const rows = [];
-for (const subject of Object.keys(subjects)) {
-  const { default: courses } = await import('../content/extensions/courses/' + subject + '.mjs');
-  assert.ok(courses.every(c => grades.includes(c.grade) && [1, 2].includes(c.term)), subject);
-  rows.push(...courses.map(c => ({ ...c, subject })));
-}
+const rows = await loadCourses();
 const domains = new Set(rows.map(r => r.domain).filter(Boolean));
 assert.equal(domains.size, 7, '需覆盖全部七类综合素养');
 for (const grade of grades) {
@@ -69,6 +66,8 @@ if (flag === '--refresh-pinyin') {
   process.exit(0);
 }
 const readings = readJson(readingsFile);
+const schoolNotes = readJson(join(source, 'edition-guide.json'));
+validateSchoolNotes(schoolNotes);
 assert.deepEqual(Object.keys(readings).sort(), [...needed].sort(), '更新教案后请重新核对拼音字典');
 const pinyinFor = text => {
   assert.ok(readings[text]?.trim(), '未注音 ' + text);
@@ -112,7 +111,8 @@ for (const grade of grades) {
   assert.ok(questions >= units * 4);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   packs.push({ pack_id, title, version, grade, island: islands[grade - 1].name,
-    description, units, questions, file: filename, size_bytes: bytes.length, sha256 });
+    description, school_notes: schoolNotes[grade], units, questions, file: filename,
+    size_bytes: bytes.length, sha256 });
   output.set(filename, bytes);
   console.log('PASS', pack_id, units + ' lessons', questions + ' questions', bytes.length + ' bytes', sha256);
 }

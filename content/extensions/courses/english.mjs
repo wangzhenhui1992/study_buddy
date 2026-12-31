@@ -5,6 +5,10 @@ import hujiaoFourth from './english/hujiao-g4.mjs';
 import themesThird from './english/general-g3.mjs';
 import themesFourth from './english/general-g4.mjs';
 import themesFifth from './english/general-g5.mjs';
+import lowerWorkshops from './english/workshops-lower.mjs';
+import thirdWorkshops from './english/workshops-g3.mjs';
+import upperWorkshops from './english/workshops-upper.mjs';
+import readers from './english/readers.mjs';
 
 export default [
   // 一年级上　橡果森林岛
@@ -863,4 +867,8 @@ export default [
   ...themesThird,
   ...themesFourth,
   ...themesFifth,
+  ...lowerWorkshops,
+  ...thirdWorkshops,
+  ...upperWorkshops,
+  ...readers,
 ];

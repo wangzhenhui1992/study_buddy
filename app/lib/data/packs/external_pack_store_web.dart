@@ -61,7 +61,10 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
   }
 
   @override
-  Future<PackAssetSource> openLocalPackSource(String packId) async {
+  Future<PackAssetSource> openLocalPackSource(
+    String packId, {
+    required String expectedChecksum,
+  }) async {
     final root = _readNamespaceRoot();
     final packEntry = root[packId];
     if (packEntry is! Map) {
@@ -71,6 +74,10 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
       );
     }
 
+    if (packEntry.containsKey('archive_sha256') &&
+        packEntry['archive_sha256'] != expectedChecksum) {
+      throw const FormatException('本机保存的课程与安装记录不符。');
+    }
     final path = 'web://$storageKey/$packId';
     if (packEntry.containsKey('sbp_base64')) {
       final archive = codec.decodeAndVerify(
@@ -147,7 +154,12 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
         await afterDiskSwapBeforeDbHook();
       }
 
-      final verified = await validate(await openLocalPackSource(decoded.packId));
+      final verified = await validate(
+        await openLocalPackSource(
+          decoded.packId,
+          expectedChecksum: newRecord.checksum,
+        ),
+      );
       await storage.profiles.upsertInstalledPack(newRecord);
       dbUpdated = true;
 

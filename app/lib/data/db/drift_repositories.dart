@@ -27,6 +27,10 @@ class DriftGameStorageBundle implements GameStorageBundle {
   final DriftShopPurchaseRepository _shopPurchases;
   final DriftStreakPacingRepository _streakPacing;
 
+  @override
+  Future<T> runActivityTransaction<T>(Future<T> Function() activity) =>
+      database.transaction(activity);
+
   /// On-disk SQLite path if file-backed, or `null` for in-memory databases.
   String? get databaseFilePath => database.databaseFilePath;
 

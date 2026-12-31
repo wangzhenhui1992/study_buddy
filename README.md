@@ -1,30 +1,56 @@
 # Study Buddy（学伴冒险）
 
-面向**上海小学 1–5 年级（五·四学制，沪教版 2026 体系）**的本地离线游戏化学习 APP。
+面向**上海五四学制小学一至五年级**的离线学习游戏。按年级和学期组织课程，注明教材参考范围和原创拓展主题。
 用 **「角色养成 + 日常任务 + 副本挑战」** 承载预习、课后巩固、作业辅导、错题复习、习惯养成与综合素养六大场景，让孩子独立打开、愿意每天坚持，同时坚持 **零账号、零社交、零广告、零内购、零外链、100% 本地离线可备份**。
 
 ---
 
 ## 下载 Android 家庭验收版
 
-支持 Android 7.0 及以上平板。请从下表选择一份安装包。不确定设备型号时选通用版。若浏览器拦截 APK 下载，可改用 ZIP，解压后点其中的 APK。升级前请长按「家长」2 秒，进入「离线备份 → 另存到设备」导出档案，再覆盖安装。如提示签名冲突，请保留原应用和数据。
+支持 Android 7.0 及以上平板。两个版本选一个即可，下载 APK 后直接安装。浏览器拦截 APK 时可改下 ZIP，先解压再点 APK。
 
-| 适用设备 | 直接安装 | 解压后安装 | 核对 APK |
+| 设备 | 直接安装 | 备用下载 | 核对文件 |
 | --- | --- | --- | --- |
-| 小米 Pad 等 64 位 ARM 平板 | [APK · 35.1 MiB](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/5e557b6640d830817427bb7cfd6adfab3e0abf25/StudyBuddy-1.2.1-arm64.apk) | [ZIP · 22.8 MiB](https://github.com/wangzhenhui1992/study_buddy/archive/refs/tags/android-1.2.1-arm64.zip) | [SHA-256](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/5e557b6640d830817427bb7cfd6adfab3e0abf25/SHA256SUMS.txt) |
-| 通用版，支持 ARM64、32 位 ARM 和 x86_64 | [APK · 78.9 MiB](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/52f7eb9328ee1b55c1ba3f1e7283def26197c66c/StudyBuddy-1.2.1-internal-release.apk) | [ZIP · 42.6 MiB](https://github.com/wangzhenhui1992/study_buddy/archive/refs/tags/android-1.2.1-universal.zip) | [SHA-256](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/52f7eb9328ee1b55c1ba3f1e7283def26197c66c/SHA256SUMS.txt) |
+| 小米 Pad 等 64 位 ARM 平板 | [APK · 35.7 MiB](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/e733017841861679c058a594acca16716f76184a/StudyBuddy-1.3.0-arm64.apk) | [ZIP](https://github.com/wangzhenhui1992/study_buddy/archive/refs/tags/android-1.3.0-arm64.zip) | [SHA-256](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/e733017841861679c058a594acca16716f76184a/SHA256SUMS.txt) |
+| 通用版，支持 ARM64、32 位 ARM 和 x86_64 | [APK · 79.7 MiB](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/a8ddd148cd31561ee47ab55d7a60331ed3cbdee2/StudyBuddy-1.3.0-internal-release.apk) | [ZIP](https://github.com/wangzhenhui1992/study_buddy/archive/refs/tags/android-1.3.0-universal.zip) | [SHA-256](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/a8ddd148cd31561ee47ab55d7a60331ed3cbdee2/SHA256SUMS.txt) |
 
-[查看 v1.2.1 预发布说明](https://github.com/wangzhenhui1992/study_buddy/releases/tag/v1.2.1) · [安装与备份指南](docs/RELEASE.md) · [旧版 1.2.0](https://github.com/wangzhenhui1992/study_buddy/releases/tag/v1.2.0)
+[查看 v1.3.0 预发布说明](https://github.com/wangzhenhui1992/study_buddy/releases/tag/v1.3.0) · [安装与备份指南](docs/RELEASE.md) · [三年级选课图解](docs/GRADE_3.md) · [旧版 1.2.1](https://github.com/wangzhenhui1992/study_buddy/releases/tag/v1.2.1)
 
-## 当前状态
+## 升级到 1.3.0
 
-**1.2.1（构建号 4）家庭内部验收版**，支持 Android 横屏平板和本地 Web。两个安装包均为 Release 构建，沿用 1.2.0 的调试证书签名，仅供家庭非商业试用。请妥善保管未加密的学习备份。
+**应用 1.3.0（构建号 5）与课程 1.2.0**。两个安装包均为 Release 构建，沿用 1.2.1 的内部调试签名，仅供家庭非商业验收。请私下保存未加密的学习备份。
 
-**修复选三年级却进入一年级修桥关的问题。** 共同开场后，未安装本年级课程的孩子会看到准备页。家长长按黄色按钮 2 秒并完成验证，点「安装课程 → 返回冒险」，就能进入对应岛屿。三年级请在「珊瑚灯塔岛」选择上、下册，点「按单元找课」。若孩子主动体验其他年级，点「回到 3 年级」或重启即可返回。[查看三年级选课图解](docs/GRADE_3.md)。
+1. 在旧版长按「家长」2 秒，通过验证后到「离线备份 → 另存到设备」，把档案保存在应用外。
+2. 直接覆盖安装，保留原应用和学习数据。若系统提示签名冲突，请保留原应用，勿卸载。
+3. **更新年级课程**。在「家长 → 内容包管理」选孩子的年级，点「更新课程 → 确认更新」。第一次用该年级点「安装课程」。新版分册已随应用提供，无需另下资料包。
+4. 确认所选年级的按钮变为「已安装」，并在下方列表核对 **v1.2.0**。课数和题数在更新前就会显示。
+5. 以三年级为例，返回「珊瑚灯塔岛」，在「按单元找课」选数学。上册搜「折返照相点」，下册搜「展柜里的几分之一」。
 
-原启航包保持不变。家长可在「内容包管理」离线选装[五份分级拓展](content/extensions/README.md)，覆盖一至五年级上下册的语文、数学、英语和综合素养，共 492 课、2149 题。每课配导学、互动分镜和副本。家长可按学期与学科选课，卸载课程后保留学习历史。旧家庭可在「内容包管理」确认将课程 1.0.0 切换到 1.1.0。
+## 本版课程
 
-地图新增「按单元找课」。[教材对照说明](docs/TEXTBOOK_ALIGNMENT.md)列出沪教数学 195 个知识点和英语 46 个主题的实际册次，区分目录草案、旧版过渡、通用主题和原创拓展。家长可用离线目录按图谱编号、单元或活动名检索，点开活动名还能回看相关基础课。
+本版新增 240 课、1,200 道原创互动题，共 732 课、3,349 题。包含数学纠错、古诗阅读、英语短读、科学观察及上海生活实践。三年级新增 70 课、350 题，其中下册数学从 5 课增至 25 课。原启航包独立保留。
+
+地图上的「下一站」推荐新关卡。「接着学」可以继续预习过或看过微课、还没通关的课程。「按单元找课」可以搜课名、单元、知识点，也能按「课本参考」和「课外探索」筛选。长题会提示「往下看」。本版还修复了保存失败后重试可能重复结算、跨周任务记错、过期家长操作及损坏分册误替换等问题。
+
+![三年级上册的下一站和学科筛选](docs/images/v1.3.0/install-map.png)
+
+课程以原创练习为主，487 个目录编号可追溯。沪教数学 195 个知识点含 24 个旧版过渡条目。三至五年级下册数学沿用过渡目录，沪教英语主题对照限三上、四上。请结合学校版本和进度选用。 [教材对照](docs/TEXTBOOK_ALIGNMENT.md)和[上海用书核对记录](docs/SHANGHAI_SCHOOL_BOOKS.md)说明各册依据与局限。
+
+## 练习册和离线资料
+
+[十册家庭共学选课单](docs/FAMILY_PRACTICE.md)从本次新增课程中挑出 44 课，附三年级的滨江散步与自然展柜活动。
+
+每本含四科。点封面选学科，点目录跳到单课。每课一页，含学习卡和练习。三年级上册第 36 页用折返路线学路程，下册第 23 页边折纸边学分数。目录资料包中的 `Courses.html` 可离线筛选新增课、预览和打印单课。
+
+| 年级 | 上册练习册 | 下册练习册 | 共计 |
+| --- | --- | --- | --- |
+| 一年级 | [上册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g1s1.pdf) | [下册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g1s2.pdf) | 131 课 · 580 题 |
+| 二年级 | [上册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g2s1.pdf) | [下册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g2s2.pdf) | 130 课 · 576 题 |
+| 三年级 | [上册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g3s1.pdf) | [下册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g3s2.pdf) | 170 课 · 792 题 |
+| 四年级 | [上册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g4s1.pdf) | [下册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g4s2.pdf) | 161 课 · 742 题 |
+| 五年级 | [上册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g5s1.pdf) | [下册 PDF](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/StudyBuddy-1.3.0-g5s2.pdf) | 140 课 · 659 题 |
+
+[十本练习册 ZIP](https://github.com/wangzhenhui1992/study_buddy/archive/refs/tags/workbooks-1.3.0.zip) · [离线选课目录、分册和样课 ZIP](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/2478f35f7689c736bb853e2cd4b6310517acc437/StudyBuddy-1.3.0-courses.zip) · [电脑 Web 版 ZIP](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/2478f35f7689c736bb853e2cd4b6310517acc437/StudyBuddy-1.3.0-web.zip) · [练习册校验值](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/daa2dc84332eb7802ef66bd62780618e7eae3193/SHA256SUMS.txt) · [课程与 Web 校验值](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/2478f35f7689c736bb853e2cd4b6310517acc437/SHA256SUMS.txt)
 
 另附[《米粒的星灯桥》样课](content/extensions/cinema/README.md)。导入后打开「微课剧场 → 1 年级上册 → 数学」，带独立插画或影片的课排在前面。Android 可播放带字幕的 100 秒本地影片，解码失败时可切换绘本。Web 导入轻量版后使用六幅分镜。影片在第 70 秒、绘本在第 4 页结束时邀请孩子回答同一道小问。
 

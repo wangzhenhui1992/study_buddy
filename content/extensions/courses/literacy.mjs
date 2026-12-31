@@ -1,6 +1,9 @@
 // 星光群岛原创综合素养活动。生活情境仅供阅读和讨论，观察题均可用题内记录完成。
 import science from './literacy/science.mjs';
 import morality from './literacy/morality.mjs';
+import lowerWorkshops from './literacy/workshops-lower.mjs';
+import thirdWorkshops from './literacy/workshops-g3.mjs';
+import upperWorkshops from './literacy/workshops-upper.mjs';
 
 export default [
   // 一年级上　橡果森林岛
@@ -855,4 +858,7 @@ export default [
   },
   ...science,
   ...morality,
+  ...lowerWorkshops,
+  ...thirdWorkshops,
+  ...upperWorkshops,
 ];

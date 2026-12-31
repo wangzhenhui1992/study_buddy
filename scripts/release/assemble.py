@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_catalog import ROOT, SOURCE, build
 
-VERSION = '1.2.1'
+VERSION = '1.3.0'
 PREFIX = 'StudyBuddy-' + VERSION
 APP = ROOT / 'app'
 CINEMA = 'sh-2026-g1s1-cinema'
@@ -57,26 +57,36 @@ def checksums(out):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--cinema', type=Path, required=True, help='Verified cinema build directory')
+    parser.add_argument('--arm64', type=Path, help='Include a signed tablet-only release')
     parser.add_argument('--out', type=Path, default=APP / 'build/distribution')
     args = parser.parse_args()
     directory, cinema = args.out.resolve(), args.cinema.resolve()
     if directory.exists() and any(directory.iterdir()):
         sys.exit('Please choose an empty distribution folder.')
-    subprocess.run([sys.executable, '-B', ROOT / 'scripts/qa/check_release.py'], check=True)
-    if f'version: {VERSION}+4' not in (APP / 'pubspec.yaml').read_text(encoding='utf-8').splitlines():
+    command = [sys.executable, '-B', ROOT / 'scripts/qa/check_release.py']
+    if args.arm64:
+        command.extend(['--arm64', args.arm64])
+    subprocess.run(command, check=True)
+    if f'version: {VERSION}+5' not in (APP / 'pubspec.yaml').read_text(encoding='utf-8').splitlines():
         sys.exit('Update version, release notes and certificate before packaging.')
     directory.mkdir(exist_ok=True, parents=True)
+    if args.arm64:
+        copy(args.arm64, directory / f'{PREFIX}-arm64.apk')
     for variant in ['release', 'debug']:
         file = f'app-{variant}.apk'
         copy(APP / 'build/app/outputs/flutter-apk' / file,
              directory / f'{PREFIX}-internal-{variant}.apk')
     copy(SOURCE_GUIDE, directory / 'Guide.md')
     copy(ROOT / 'docs/TEXTBOOK_ALIGNMENT.md', directory / 'Textbook-guide.md')
+    school = directory / 'SHANGHAI_SCHOOL_BOOKS.md'
+    source = (ROOT / 'docs' / school.name).read_text(encoding='utf-8')
+    school.write_text(source.replace('](TEXTBOOK_ALIGNMENT.md)', '](Textbook-guide.md)'), encoding='utf-8')
     build(directory)
     media = cinema / CINEMA / 'assets'
     common = {
         'Guide.md': SOURCE_GUIDE,
         'Textbook-guide.md': ROOT / 'docs/TEXTBOOK_ALIGNMENT.md',
+        school.name: school,
         'Courses.html': directory / 'Courses.html',
         'Notices/Curriculum.md': ROOT / 'content/extensions/README.md',
         'Notices/Taxonomy.json': ROOT / 'content/extensions/taxonomy.lock.json',

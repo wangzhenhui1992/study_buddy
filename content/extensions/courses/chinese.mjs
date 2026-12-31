@@ -1,4 +1,7 @@
 import g1s1 from './chinese/g1s1.mjs';
+import lowerWorkshops from './chinese/workshops-lower.mjs';
+import thirdWorkshops from './chinese/workshops-g3.mjs';
+import upperWorkshops from './chinese/workshops-upper.mjs';
 import g1s2 from './chinese/g1s2.mjs';
 import g2s1 from './chinese/g2s1.mjs';
 import g2s2 from './chinese/g2s2.mjs';
@@ -813,4 +816,7 @@ export default [
   ...g4s2,
   ...g5s1,
   ...g5s2,
+  ...lowerWorkshops,
+  ...thirdWorkshops,
+  ...upperWorkshops,
 ];

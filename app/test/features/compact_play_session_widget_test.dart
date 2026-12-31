@@ -161,6 +161,7 @@ void _checkShortQuestion(WidgetTester t, QuestionItem q) {
   expect(_key('session_split_problem'), findsOneWidget);
   expect(_scroll(t).offset, 0);
   expect(_scroll(t).position.maxScrollExtent, 0);
+  expect(_key('session_scroll_down'), findsNothing);
   _visible(t, find.text(q.prompt.text));
   if (q.prompt.pinyinText != null) _visible(t, find.text(q.prompt.pinyinText!));
   _visible(t, _key('bridge_prompt_voice_btn'));
@@ -312,17 +313,31 @@ void main() {
       }
       if (size == _small) {
         expect(_scroll(t).position.maxScrollExtent, greaterThan(0));
+        _scroll(t).jumpTo(0);
+        await t.pumpAndSettle();
         await _capture(t, 'order-long');
+        for (var page = 0; page < 8 && _scroll(t).position.extentAfter > 0; page++) {
+          final before = _scroll(t).offset;
+          await _tap(t, 'session_scroll_down');
+          expect(_scroll(t).offset, greaterThan(before));
+        }
+        expect(_scroll(t).position.extentAfter, 0);
+        expect(_key('session_scroll_down'), findsNothing);
+        _visible(t, _key('order_submit_btn_$id'));
       }
       await _tap(t, 'order_move_right_${id}_1', scroll: true);
       await _tap(t, 'order_submit_btn_$id', scroll: true);
       expect(_scroll(t).offset, 0);
       _visible(t, _key('bridge_gentle_retry_banner'));
+      if (size == _small) {
+        expect(_key('session_scroll_down').hitTestable(), findsOneWidget);
+      }
       if (size == _small) await _capture(t, 'order-retry');
       await _tap(t, 'order_move_left_${id}_2', scroll: true);
       await _tap(t, 'order_submit_btn_$id', scroll: true);
       expect(_scroll(t).offset, 0);
       _visible(t, _key('bridge_next_question_btn'));
+      expect(_key('session_scroll_down'), findsNothing);
       if (size == _small) await _capture(t, 'order-long-solved');
     });
   }

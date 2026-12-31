@@ -63,6 +63,10 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
     final installed = book.installedIn(widget.game.installedPacks);
     final owned = installed != null && book.matches(installed);
     final replacing = installed != null && !owned;
+    final repairing = book.isRepairFor(installed);
+    final updating = book.isUpdateFor(installed);
+    final extraLessons = book.units - (installed?.unitCount ?? 0);
+    final extraQuestions = book.questions - (installed?.questionCount ?? 0);
     final summary = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -88,7 +92,7 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
               key: const ValueKey('grade_sources'),
               tooltip: '课程依据与许可',
               style: IconButton.styleFrom(minimumSize: const Size(56, 56)),
-              onPressed: () => _sources(context),
+              onPressed: () => _sources(context, book),
               icon: const Icon(
                 Icons.info_outline_rounded,
                 color: StudyBuddyColors.forestDeep,
@@ -101,7 +105,18 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
           '上下册 · 四科 · ${book.units} 课 · ${book.questions} 题',
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
-        if (book.description.isNotEmpty)
+        if (updating)
+          Text(
+            '可更新　v${installed!.version} → v${book.version}'
+            '${extraLessons > 0 && extraQuestions > 0 ? '，多 $extraLessons 课、$extraQuestions 题' : ''}',
+            key: const ValueKey('grade_update_summary'),
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: StudyBuddyColors.forestDeep,
+            ),
+          )
+        else if (book.description.isNotEmpty)
           Text(
             book.description,
             style: const TextStyle(
@@ -116,7 +131,12 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
       runSpacing: 7,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        for (final item in editions) _choice(item.grade, current == item.grade),
+        for (final item in editions)
+          _choice(
+            item.grade,
+            current == item.grade,
+            item.isUpdateFor(item.installedIn(widget.game.installedPacks)),
+          ),
         const SizedBox(width: 2),
         TactileGameButton(
           key: ValueKey('grade_install_${book.grade}'),
@@ -126,11 +146,22 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(owned ? Icons.check_rounded : Icons.add_rounded, size: 22),
+              Icon(
+                owned
+                    ? Icons.check_rounded
+                    : replacing
+                    ? Icons.sync_rounded
+                    : Icons.add_rounded,
+                size: 22,
+              ),
               const SizedBox(width: 5),
               Text(
                 owned
                     ? '已安装'
+                    : updating
+                    ? '更新课程'
+                    : repairing
+                    ? '修复课程'
                     : replacing
                     ? '切换版本'
                     : '安装课程',
@@ -159,7 +190,7 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
     );
   }
 
-  Future<void> _sources(BuildContext context) {
+  Future<void> _sources(BuildContext context, GradeEdition book) {
     final license = DefaultAssetBundle.of(context)
         .loadString('assets/licenses/CC-BY-NC-4.0.txt');
     return showDialog<void>(
@@ -172,8 +203,30 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (book.schoolNotes.isNotEmpty) ...[
+                Text(
+                  '${book.grade} 年级用书对照',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: StudyBuddyColors.forestDeep,
+                  ),
+                ),
+                for (final note in book.schoolNotes) ...[
+                  const SizedBox(height: 8),
+                  Text(note),
+                ],
+                const SizedBox(height: 10),
+                const Text(
+                  '依据上海市教委 2026 年春、秋季用书目录及秋季调整公告。两季分属不同学年，目录只核对书名和册次。请以孩子当前课本为准。',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: StudyBuddyColors.inkSecondary,
+                  ),
+                ),
+                const Divider(height: 30),
+              ],
               const Text(
-                '年级课程使用原创故事和练习。安装后，在地图点「按单元找课」即可查找。\n\n'
+                '年级课程使用原创故事和练习。安装后，在地图点「按单元找课」，可按课名、主题或单元搜索。「课外探索」收录生活实践和原创拓展。\n\n'
                 '数学参考沪教目录，三至五年级下册采用旧版过渡目录。英语仅三、四年级上册部分单元有沪教主题对照。'
                 '语文、科学和道德与法治参考通用目录。对应关系为草案，进度和词表以学校用书为准。\n\n'
                 '知识点、目录与先修关系摘选并改编自肖杨（xiaoyang111222）的 cn-math-taxonomy，版本 64a1614。'
@@ -203,7 +256,7 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
     );
   }
 
-  Widget _choice(int grade, bool selected) {
+  Widget _choice(int grade, bool selected, bool updateAvailable) {
     return Semantics(
       selected: selected,
       child: OutlinedButton(
@@ -228,9 +281,18 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
           ),
           visualDensity: VisualDensity.standard,
         ),
-        child: Text(
-          '$grade 年级',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        child: Badge(
+          isLabelVisible: updateAvailable,
+          backgroundColor: const Color(0xffed9e2c),
+          alignment: Alignment.topRight,
+          offset: const Offset(5, -4),
+          child: Semantics(
+            hint: updateAvailable ? '有课程更新' : null,
+            child: Text(
+              '$grade 年级',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+          ),
         ),
       ),
     );

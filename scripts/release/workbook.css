@@ -1,0 +1,70 @@
+/* All physical page dimensions below include margins, for an A4 sheet. */
+@page{size:210mm 297mm;margin:0}
+:root{color:#1c3e40;background:white;print-color-adjust:exact}
+body{max-width:none;margin:0;padding:0}
+#paper{display:block}
+.leaf{position:relative;width:210mm;height:296.7mm;padding:12mm 15mm 19mm;break-after:page}
+.leaf:last-child{break-after:auto}
+.leaf a{text-decoration:none;color:inherit}
+.leaf .folio{position:absolute;bottom:8mm;left:15mm;right:15mm;display:flex;align-items:center;
+  gap:6mm;padding-top:2.5mm;border-top:1px solid #9fbdb5;color:#416b65;font-size:9pt}
+.folio a,.toc-title a{font-weight:700}
+.folio b{margin-left:auto;font-size:10pt;letter-spacing:.05em}
+.cover{background:linear-gradient(162deg,#e4f3ee,#fffdf5 74%)}
+.cover .brandline{display:flex;justify-content:space-between;align-items:center;font-weight:700;
+  color:#146253;letter-spacing:1.6pt;border-bottom:1.4pt solid #568979;padding-bottom:4mm}
+.brandline span:last-child{letter-spacing:0;font-weight:500;font-size:10pt}
+.intro{display:flex;align-items:center;justify-content:space-between;margin:12mm 0 10mm}
+.intro svg{width:42mm;height:42mm;border-radius:24%}
+.intro h1{font-size:31pt;font-weight:850;letter-spacing:.04em;color:#173f40;margin:1mm 0 3mm}
+.intro b{font-size:16pt;font-weight:750;letter-spacing:.08em;color:#166c59}
+.intro p{font-size:11.5pt}
+.cover h2{margin:0 0 1mm;font-size:13pt;font-weight:bold;color:#195945}
+.cover small{display:inline;font-size:10pt;font-weight:400;letter-spacing:0;margin-left:3mm}
+.subjects{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin:4mm 0 10mm}
+.subjects a{position:relative;background:var(--soft);color:var(--ink);border:1px solid var(--edge);
+  border-radius:4mm;display:flex;flex-direction:column;padding:4mm 5mm;min-height:26mm}
+.subjects b{font-size:14pt;letter-spacing:.04em}
+.subjects span{font-size:10.5pt;margin-top:1.5mm}
+.subjects em{position:absolute;top:5.4mm;right:5mm;font-style:normal;font-size:10pt}
+.guide{padding:4mm 5mm;border-left:3px solid #d4994d;background:#fff1d8;margin:6mm 0;color:#58401d}
+.guide h2{color:#705025}
+.cover p{margin:0}
+.source{font-size:9.3pt;line-height:1.6;color:#4a615d;margin-top:6mm}
+.source strong{color:#22453f}
+.math{--soft:#e4f2ff;--ink:#105c81;--edge:#a7cce5}
+.chinese{--soft:#ffede5;--ink:#973c28;--edge:#e9c3b2}
+.english{--soft:#f0eaff;--ink:#674a9a;--edge:#cec0eb}
+.literacy{--soft:#e0f4e5;--ink:#256544;--edge:#b7d7bf}
+.toc,.practice{background:white;color:#1c3e40}
+.toc-title{color:var(--ink);margin-bottom:4mm}
+.toc-title div{display:flex;align-items:center;justify-content:space-between}
+.toc-title h2{font-size:19pt;margin:1mm 0 1.5mm}
+.toc-title b{font-size:10.5pt}
+.toc-title p,.toc-title a{font-size:10pt;margin:0}
+.toc-list{display:grid;grid-template-columns:repeat(2,1fr);gap:0 5mm;align-items:start}
+.toc-list a{display:block;border-top:.35mm solid #d9e3df;min-height:12mm;padding:1.6mm 0}
+.toc-list a>div{display:flex;align-items:center;justify-content:space-between;gap:2mm}
+.toc-list b{font-size:11pt;font-weight:750;color:var(--ink);line-height:1.3}
+.toc-list span{color:var(--ink);font-size:9.5pt;font-weight:700}
+.toc-list small{font-size:9pt;line-height:1.3;margin-top:.7mm}
+.toc-list.single{display:block}
+.toc-list.single a{display:grid;grid-template-columns:2fr 3fr;align-items:center;min-height:13mm}
+.toc-list.single a>div{display:contents}
+.toc-list.single b{font-size:12pt}
+.toc-list.single span{grid-row:1;grid-column:3;padding-left:2mm}
+.toc-list.single small{margin:0;font-size:10pt}
+.toc-list.dense a{padding:1.1mm 0;min-height:11.1mm}
+.toc-list.dense b{font-size:10.5pt;line-height:1.2}
+.toc-list.dense small{margin-top:.5mm;line-height:1.2}
+.print-title{border-color:var(--ink)}
+.print-title b{font-size:9.6pt;color:var(--ink)}
+.practice h3,.item b{color:var(--ink)}
+.practice h3{font-size:12pt}
+#paper .practice .card{background:#f7faf8;border-color:#c0d2cb}
+#paper .item{border-bottom-color:#b6c9c2}
+#paper .long .item{padding:3pt 0}
+#paper .long .item p{margin:1pt 0}
+#paper .long .takeaway{padding-top:5pt}
+.scratch{margin-top:12px;font-size:9.5pt;color:#5f7975}
+.scratch>div{height:36px;border-bottom:1px solid #c6d9d5}

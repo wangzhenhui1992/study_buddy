@@ -79,9 +79,9 @@ void main() {
       );
       final controller = providers.read(gameSessionControllerProvider.notifier);
       final first = initial.allIslands.single.islandId;
+      providers.read(parentGateTokenProvider.notifier).grantAccess();
       await controller.saveParentSettings(initial.settings!, semester: 's2');
       await controller.selectIsland(first);
-      providers.read(parentGateTokenProvider.notifier).grantAccess();
       Future<void> install(int grade) async {
         final file = File('assets/grade_library/sh-2026-g$grade-voyage.sbp');
         await controller.importExternalSbpBytes(file.readAsBytesSync());

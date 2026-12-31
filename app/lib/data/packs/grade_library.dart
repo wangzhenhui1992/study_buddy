@@ -6,6 +6,36 @@ import 'package:flutter/services.dart';
 import '../../domain/sbp/sbp.dart';
 import 'external_pack_store_contract.dart';
 
+final _versionPattern = RegExp(r'^[0-9]+\.[0-9]+\.[0-9]+$');
+
+/// Compare only the released, three-part versions used by the course library.
+/// An unfamiliar external label can be switched manually, never advertised as
+/// an upgrade. Comparing decimal strings by length also works on the web.
+int? compareCourseVersions(String a, String b) {
+  if (!_versionPattern.hasMatch(a) || !_versionPattern.hasMatch(b)) return null;
+  final zeros = RegExp(r'^0+');
+  final left = a.split('.');
+  final right = b.split('.');
+  for (var i = 0; i < 3; i++) {
+    final x = left[i].replaceFirst(zeros, '');
+    final y = right[i].replaceFirst(zeros, '');
+    final length = x.length.compareTo(y.length);
+    if (length != 0) return length;
+    if (x != y) return x.compareTo(y);
+  }
+  return 0;
+}
+
+List<String> _schoolNotes(Object? value) {
+  if (value == null) return const [];
+  if (value is! List ||
+      value.length != 2 ||
+      value.any((line) => line is! String || line.trim().isEmpty)) {
+    throw const FormatException('分册用书说明有误。');
+  }
+  return List<String>.unmodifiable(value);
+}
+
 /// Read-only catalogue metadata. Lessons enter the game only after import.
 class GradeEdition {
   GradeEdition._(Map<String, dynamic> entry)
@@ -13,6 +43,7 @@ class GradeEdition {
       grade = entry['grade'] as int,
       title = entry['title'] as String,
       description = (entry['description'] as String?) ?? '',
+      schoolNotes = _schoolNotes(entry['school_notes']),
       version = entry['version'] as String,
       units = entry['units'] as int,
       questions = entry['questions'] as int,
@@ -27,7 +58,7 @@ class GradeEdition {
         questions < 4 * units ||
         size <= 0 ||
         size > SbpArchiveCodec.kMaxTotalUncompressedBytes ||
-        !RegExp(r'^[0-9]+\.[0-9]+\.[0-9]+$').hasMatch(version) ||
+        !_versionPattern.hasMatch(version) ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
       throw const FormatException('年级课程目录有误。');
     }
@@ -37,6 +68,7 @@ class GradeEdition {
   final int grade;
   final String title;
   final String description;
+  final List<String> schoolNotes;
   final String version;
   final int units;
   final int questions;
@@ -45,20 +77,31 @@ class GradeEdition {
 
   String get file => '$packId.sbp';
 
+  // Only a missing payload can be installed without replacing local files.
+  // An unreadable edition may become usable again after restoring a dependency.
   InstalledPackSummary? installedIn(Iterable<InstalledPackSummary> packs) =>
       packs
-          .where(
-            (p) =>
-                p.packId == packId &&
-                !p.isMissingLocalFiles &&
-                p.loadError == null,
-          )
+          .where((p) => p.packId == packId && !p.isMissingLocalFiles)
           .firstOrNull;
 
-  bool matches(InstalledPackSummary pack) =>
+  bool _sameEdition(InstalledPackSummary pack) =>
       pack.packId == packId &&
+      !pack.isMissingLocalFiles &&
       pack.version == version &&
       pack.checksum == 'sha256:$digest';
+
+  bool matches(InstalledPackSummary pack) =>
+      pack.loadError == null && _sameEdition(pack);
+
+  bool isRepairFor(InstalledPackSummary? pack) =>
+      pack != null && pack.loadError != null && _sameEdition(pack);
+
+  bool isUpdateFor(InstalledPackSummary? pack) =>
+      pack != null &&
+      pack.packId == packId &&
+      !pack.isMissingLocalFiles &&
+      pack.loadError == null &&
+      (compareCourseVersions(version, pack.version) ?? 0) > 0;
 }
 
 class GradeLibrary {

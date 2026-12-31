@@ -117,6 +117,12 @@ test('reviewed readings distinguish polyphones in early-grade phrases', () => {
     ['相邻', 'xiāng lín'], ['相近', 'xiāng jìn'], ['切开', 'qiē kāi'],
     ['擦干', 'cā gān'], ['吹落', 'chuī luò'], ['量教室的长', 'liáng jiào shì de cháng'],
     ['字宝宝', 'zì bǎo bao'], ['点点头', 'diǎn dian tóu'], ['没关系', 'méi guān xi'],
+    ['往前数', 'wǎng qián shǔ'], ['调平', 'tiáo píng'], ['长多少', 'cháng duō shǎo'],
+    ['哪种树', 'nǎ zhǒng shù'], ['水杯倒了', 'shuǐ bēi dǎo le'], ['系了丝带', 'jì le sī dài'],
+    ['排得松', 'pái de sōng'], ['先量', 'xiān liáng'], ['数作', 'shǔ zuò'],
+    ['依山尽', 'yī shān jìn'], ['蘑菇', 'mó gu'],
+    ['看中间', 'kàn zhōng jiān'], ['指路卡', 'zhǐ lù kǎ'],
+    ['点明了', 'diǎn míng le'], ['我的衣服', 'wǒ de yī fu'],
   ]) {
     const matches = Object.keys(readings).filter(key => key.includes(part));
     assert.ok(matches.length > 0, part);

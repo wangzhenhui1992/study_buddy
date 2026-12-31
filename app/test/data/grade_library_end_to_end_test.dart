@@ -134,93 +134,100 @@ void _play(LoadedContentPack pack, Set<String> seen) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const previous = String.fromEnvironment('STUDY_BUDDY_PREVIOUS_LIBRARY');
-  if (previous.isNotEmpty) {
-    test('upgrade all five published archives without changing a previous answer, star or SRS record', () async {
-      final catalogue = GradeLibrary();
-      final editions = await catalogue.readIndex();
-      final builtin = await PackRepository(
-        assetSource: FlutterPackAssetSource(),
-      ).loadBuiltinPack();
-      final kv = InMemoryKeyValueBackend();
-      final store = ExternalPackStoreWeb(kvBackend: kv);
-      final db = WebLocalGameStore(backend: kv);
-      const child = 'practice';
-      final archived = <String, LoadedContentPack>{};
-      for (final book in editions) {
-        final prior = await store.importSbpBytes(
-          bytes: await File('$previous/${book.file}').readAsBytes(),
-          builtinPack: builtin,
-          storage: db,
-        );
-        final original = prior.installedPack;
-        expect(original.manifest.version, '1.0.0');
-        archived[book.packId] = original;
-        final first = original.dungeons.first;
-        final q = original.questionsForDungeon(first.dungeonId).first;
-        await db.dungeons.upsertDungeonProgress(
-          DungeonProgressRecord(
-            profileId: child,
-            dungeonId: first.dungeonId,
-            unlocked: true,
-            bestStars: 2,
-            clearCount: 1,
-          ),
-        );
-        await db.dungeons.insertMistake(
-          MistakeRecord(
-            profileId: child,
-            questionId: q.questionId,
-            kpId: q.kpIds.first,
-            wrongAnswerJson: '"prior-choice"',
-            srsStage: 2,
-            nextReviewAt: 1500,
-            createdAt: 1000,
-          ),
-        );
-      }
-      expect(
-        kv.read(kWebExternalPacksNamespace)!.length,
-        lessThan(1024 * 1024),
-      );
-      final history = await db.dungeons.listMistakes(child);
-      for (final book in editions) {
-        await store.importSbpBytes(
-          bytes: await catalogue.readVerified(book),
-          builtinPack: builtin,
-          storage: db,
-        );
-      }
-      final next = WebLocalGameStore(backend: kv);
-      final loaded = await ExternalPackStoreWeb(kvBackend: kv)
-          .loadInstalledExternalPacks(builtinPack: builtin, storage: next);
-      expect(loaded.loadedPacks, hasLength(5));
-      expect(
-        (await next.dungeons.listMistakes(child)).map((m) => m.toJson()),
-        history.map((m) => m.toJson()),
-      );
-      var questions = 0;
-      for (final pack in loaded.loadedPacks) {
-        final old = archived[pack.packId]!;
-        expect(pack.manifest.version, '1.1.0');
-        expect(pack.units.length, greaterThan(old.units.length));
-        expect(
-          (await next.dungeons.getDungeonProgress(
-            child,
-            old.dungeons.first.dungeonId,
-          ))!.bestStars,
-          2,
-        );
-        for (final q in old.questions) {
-          final current = pack.questionsById[q.questionId]!;
-          expect(current.kpIds, q.kpIds);
-          expect(current.prompt.text, q.prompt.text);
-          expect(current.answer.value, q.answer.value);
-          questions++;
+  for (final (previous, version, expectedQuestions, limitMiB) in const [
+    (String.fromEnvironment('STUDY_BUDDY_PREVIOUS_LIBRARY'), '1.0.0', 720, 1),
+    (String.fromEnvironment('STUDY_BUDDY_ALIGNED_LIBRARY'), '1.1.0', 2149, 2),
+  ]) {
+    if (previous.isEmpty) continue;
+    test(
+      'upgrade all five v$version archives without changing a previous answer, star or SRS record',
+      () async {
+        final catalogue = GradeLibrary();
+        final editions = await catalogue.readIndex();
+        final builtin = await PackRepository(
+          assetSource: FlutterPackAssetSource(),
+        ).loadBuiltinPack();
+        final kv = InMemoryKeyValueBackend();
+        final store = ExternalPackStoreWeb(kvBackend: kv);
+        final db = WebLocalGameStore(backend: kv);
+        const child = 'practice';
+        final archived = <String, LoadedContentPack>{};
+        for (final book in editions) {
+          final prior = await store.importSbpBytes(
+            bytes: await File('$previous/${book.file}').readAsBytes(),
+            builtinPack: builtin,
+            storage: db,
+          );
+          final original = prior.installedPack;
+          expect(original.manifest.version, version);
+          archived[book.packId] = original;
+          final first = original.dungeons.first;
+          final q = original.questionsForDungeon(first.dungeonId).first;
+          await db.dungeons.upsertDungeonProgress(
+            DungeonProgressRecord(
+              profileId: child,
+              dungeonId: first.dungeonId,
+              unlocked: true,
+              bestStars: 2,
+              clearCount: 1,
+            ),
+          );
+          await db.dungeons.insertMistake(
+            MistakeRecord(
+              profileId: child,
+              questionId: q.questionId,
+              kpId: q.kpIds.first,
+              wrongAnswerJson: '"prior-choice"',
+              srsStage: 2,
+              nextReviewAt: 1500,
+              createdAt: 1000,
+            ),
+          );
         }
-      }
-      expect(questions, 720);
-    }, timeout: const Timeout(Duration(minutes: 3)));
+        expect(
+          kv.read(kWebExternalPacksNamespace)!.length,
+          lessThan(limitMiB * 1024 * 1024),
+        );
+        final history = await db.dungeons.listMistakes(child);
+        for (final book in editions) {
+          await store.importSbpBytes(
+            bytes: await catalogue.readVerified(book),
+            builtinPack: builtin,
+            storage: db,
+          );
+        }
+        final next = WebLocalGameStore(backend: kv);
+        final loaded = await ExternalPackStoreWeb(kvBackend: kv)
+            .loadInstalledExternalPacks(builtinPack: builtin, storage: next);
+        expect(loaded.loadedPacks, hasLength(5));
+        expect(
+          (await next.dungeons.listMistakes(child)).map((m) => m.toJson()),
+          history.map((m) => m.toJson()),
+        );
+        var questions = 0;
+        for (final pack in loaded.loadedPacks) {
+          final old = archived[pack.packId]!;
+          expect(pack.manifest.version, '1.2.0');
+          expect(pack.units.length, greaterThan(old.units.length));
+          expect(
+            (await next.dungeons.getDungeonProgress(
+              child,
+              old.dungeons.first.dungeonId,
+            ))!.bestStars,
+            2,
+          );
+          for (final q in old.questions) {
+            final current = pack.questionsById[q.questionId]!;
+            expect(current.kpIds, q.kpIds);
+            expect(current.prompt.text, q.prompt.text);
+            expect(current.answer.value, q.answer.value);
+            questions++;
+          }
+        }
+        expect(questions, expectedQuestions);
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
   }
   test('Five bundled editions reopen together, every pause and challenge can finish', () async {
     final catalogue = GradeLibrary();
@@ -230,7 +237,13 @@ void main() {
     final kv = InMemoryKeyValueBackend();
     final store = ExternalPackStoreWeb(kvBackend: kv);
     final db = WebLocalGameStore(backend: kv);
+    expect(editions.map((e) => e.units), [131, 130, 170, 161, 140]);
+    expect(editions.map((e) => e.questions), [580, 576, 792, 742, 659]);
     for (final book in editions.reversed) {
+      expect(book.schoolNotes, hasLength(2));
+      expect(book.schoolNotes.first, startsWith('上册'));
+      expect(book.schoolNotes.last, startsWith('下册'));
+      expect(book.version, '1.2.0');
       final result = await store.importSbpBytes(
         bytes: await catalogue.readVerified(book),
         builtinPack: builtin,
@@ -243,13 +256,27 @@ void main() {
       expect(pack.dungeons.length, book.units);
       expect(pack.questions.length, book.questions);
       expect(pack.questions.every((q) => q.grade == book.grade), isTrue);
+      if (book.grade == 3) {
+        final math = pack.units.where(
+          (u) => u.semester == 's2' && u.subject == 'math',
+        );
+        expect(math, hasLength(25));
+        expect(
+          math.where((u) => u.textbookChapterRef!.startsWith('过渡目录')),
+          hasLength(5),
+        );
+        expect(
+          math.where((u) => u.textbookChapterRef!.startsWith('课外探索')),
+          hasLength(8),
+        );
+      }
     }
     final raw = kv.read(kWebExternalPacksNamespace)!;
-    // Keep the original 1 MiB per 720 questions budget. Cap the entire
-    // expanded set too, leaving room for the cinema sample and user progress.
+    // The two historical budgets are checked above. The expanded library
+    // must fit in 2.5 Mi code units and use less than 1 Ki per question.
     final total = editions.fold<int>(0, (n, e) => n + e.questions);
-    expect(raw.length * 720, lessThan(total * 1024 * 1024));
-    expect(raw.length, lessThan(2 * 1024 * 1024));
+    expect(raw.length, lessThan(total * 1024));
+    expect(raw.length, lessThan(2560 * 1024));
     final stored = jsonDecode(raw) as Map<String, dynamic>;
     for (final book in editions) {
       final value = stored[book.packId] as Map<String, dynamic>;
@@ -291,5 +318,26 @@ void main() {
     expect(seen, hasLength(editions.fold<int>(0, (n, e) => n + e.questions)));
     expect(types, kSupportedGameplayTypes);
     expect(domains, hasLength(7));
+    const cinema = String.fromEnvironment('STUDY_BUDDY_CINEMA_SBP');
+    if (cinema.isNotEmpty) {
+      final film = await store.importSbpBytes(
+        bytes: await File(cinema).readAsBytes(),
+        builtinPack: builtin,
+        storage: db,
+      );
+      expect(
+        kv.read(kWebExternalPacksNamespace)!.length,
+        lessThan(3328 * 1024),
+      );
+      final cold = await ExternalPackStoreWeb(kvBackend: kv)
+          .loadInstalledExternalPacks(
+            builtinPack: builtin,
+            storage: WebLocalGameStore(backend: kv),
+          );
+      expect(cold.loadedPacks.map((p) => p.packId).toSet(), {
+        film.packId,
+        ...editions.map((book) => book.packId),
+      });
+    }
   }, timeout: const Timeout(Duration(minutes: 4)));
 }

@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/curriculum/lesson_discovery.dart';
 import '../../domain/curriculum/textbook_directory.dart';
+import '../../domain/pack_models/pack_models.dart';
 import '../providers/providers.dart';
 import '../shared/theme/theme.dart';
 import 'course_picker.dart';
@@ -9,6 +11,27 @@ import 'course_picker.dart';
 enum LessonAction { preview, video, challenge }
 
 typedef ChapterChoice = ({StudyLesson lesson, LessonAction action});
+
+/// Both the directory and the next stop start from the same visible, playable
+/// activities. The ordinary map also includes locked markers for exploration.
+List<StudyChapter> availableChapters(
+  AppGameState game,
+  CourseBook book,
+  Iterable<Dungeon> dungeons,
+) => chaptersForBook(
+  book: book,
+  scope: game.courseScope,
+  dungeons: dungeons.where(
+    (d) =>
+        d.grade == book.grade &&
+        d.semester == book.semester &&
+        game.capabilityFor(d.dungeonId).isPlayable &&
+        game.unlockStatusFor(d.dungeonId).isUnlocked,
+  ),
+  units: game.pack.unitsById,
+  materials: game.pack.materialsById,
+  videos: game.pack.videosById,
+);
 
 /// A bookmark is only a hint. It never grants access to a removed course.
 final _bookmarkProvider = StateProvider<String?>((ref) {
@@ -80,8 +103,27 @@ class _Directory extends ConsumerStatefulWidget {
 class _DirectoryState extends ConsumerState<_Directory> {
   String? _pickedSubject;
   String? _pickedLesson;
+  final _search = TextEditingController();
+  LessonSource _source = LessonSource.all;
   final _markedChapter = GlobalKey();
   final _markedLesson = GlobalKey();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _filter(String subject, LessonSource source, {bool clear = false}) {
+    // Keep the visible subject even if it came from a bookmark that no
+    // longer matches. An empty search must not silently switch subjects.
+    setState(() {
+      _pickedSubject = subject;
+      _pickedLesson = '';
+      _source = source;
+      if (clear) _search.clear();
+    });
+  }
 
   @override
   void initState() {
@@ -102,20 +144,10 @@ class _DirectoryState extends ConsumerState<_Directory> {
     final game = ref.watch(gameSessionControllerProvider).valueOrNull;
     final island = game?.currentIsland;
     if (game == null || island == null) return _empty();
-    final pack = game.pack;
-    final chapters = chaptersForBook(
-      book: widget.book,
-      scope: game.courseScope,
-      dungeons: game
-          .dungeonsOnIsland(island.islandId)
-          .where(
-            (d) =>
-                game.capabilityFor(d.dungeonId).isPlayable &&
-                game.unlockStatusFor(d.dungeonId).isUnlocked,
-          ),
-      units: pack.unitsById,
-      materials: pack.materialsById,
-      videos: pack.videosById,
+    final chapters = availableChapters(
+      game,
+      widget.book,
+      game.dungeonsOnIsland(island.islandId),
     );
     if (chapters.isEmpty) return _empty();
     final subjects = chapters.map((c) => c.subject).toSet();
@@ -130,9 +162,16 @@ class _DirectoryState extends ConsumerState<_Directory> {
           widget.preferred,
         ].whereType<String>().where(subjects.contains).firstOrNull ??
         subjects.first;
-    final list = chapters.where((c) => c.subject == subject).toList();
-    final chapter = target?.subject == subject ? target! : list.first;
+    final list = findLessons(
+      chapters.where((c) => c.subject == subject),
+      source: _source,
+      query: _search.text,
+    );
+    final selected =
+        list.where((r) => r.chapter == target).firstOrNull ?? list.firstOrNull;
+    final chapter = selected?.chapter;
     final meta = CurriculumMetadataStyle.subjectMeta(subject);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Dialog(
       backgroundColor: StudyBuddyColors.creamCanvas,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -140,162 +179,189 @@ class _DirectoryState extends ConsumerState<_Directory> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1100, maxHeight: 680),
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: EdgeInsets.all(keyboard ? 8 : 18),
           child: Column(
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.auto_stories_rounded,
-                    color: StudyBuddyColors.forestDeep,
-                    size: 30,
-                  ),
-                  const SizedBox(width: 10),
-                  Semantics(
-                    header: true,
-                    container: true,
-                    child: Text(
-                      bookLabel(widget.book.grade, widget.book.semester),
-                      style: const TextStyle(
-                        color: StudyBuddyColors.inkPrimary,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final code in subjects)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 10),
-                              child: _subjectButton(code, subject),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Semantics(
-                    container: true,
-                    child: TactileGameButton(
-                      key: const ValueKey('chapter_close'),
-                      onPressed: () => Navigator.pop(context),
-                      backgroundColor: StudyBuddyColors.warmPaper,
-                      foregroundColor: StudyBuddyColors.inkPrimary,
-                      shadowColor: StudyBuddyColors.warmSand,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.arrow_back_rounded),
-                          SizedBox(width: 6),
-                          Text('返回地图'),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              if (!keyboard) ...[
+                Row(
                   children: [
-                    Expanded(
-                      flex: 32,
-                      child: SingleChildScrollView(
-                        key: ValueKey('chapter_titles_$subject'),
-                        child: Column(
-                          children: [
-                            for (final c in list)
-                              Padding(
-                                key: c == target ? _markedChapter : null,
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _chapterButton(c, chapter, meta, game),
-                              ),
-                          ],
+                    const Icon(
+                      Icons.auto_stories_rounded,
+                      color: StudyBuddyColors.forestDeep,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 10),
+                    Semantics(
+                      header: true,
+                      container: true,
+                      child: Text(
+                        bookLabel(widget.book.grade, widget.book.semester),
+                        style: const TextStyle(
+                          color: StudyBuddyColors.inkPrimary,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
-                      flex: 68,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: StudyBuddyColors.warmPaper,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: StudyBuddyColors.outlineWarm,
-                            width: 1.5,
-                          ),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final code in subjects)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 10),
+                                child: _subjectButton(code, subject),
+                              ),
+                          ],
                         ),
-                        child: SingleChildScrollView(
-                          key: ValueKey(
-                            'chapter_lessons_${chapter.lessons.first.dungeon.dungeonId}',
-                          ),
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    meta.icon,
-                                    color: meta.shadowColor,
-                                    size: 24,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      chapter.title,
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w900,
-                                        color: StudyBuddyColors.inkPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                [
-                                  if (chapter.source.isNotEmpty) chapter.source,
-                                  '${chapter.lessons.length} 节活动',
-                                ].join('   ·   '),
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  color: StudyBuddyColors.inkSecondary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              for (final lesson in chapter.lessons) ...[
-                                const Divider(
-                                  height: 26,
-                                  color: StudyBuddyColors.warmSand,
-                                ),
-                                KeyedSubtree(
-                                  key: lesson.dungeon.dungeonId == marked
-                                      ? _markedLesson
-                                      : null,
-                                  child: _lesson(lesson, game),
-                                ),
-                              ],
-                            ],
-                          ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Semantics(
+                      container: true,
+                      child: TactileGameButton(
+                        key: const ValueKey('chapter_close'),
+                        onPressed: () => Navigator.pop(context),
+                        backgroundColor: StudyBuddyColors.warmPaper,
+                        foregroundColor: StudyBuddyColors.inkPrimary,
+                        shadowColor: StudyBuddyColors.warmSand,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.arrow_back_rounded),
+                            SizedBox(width: 6),
+                            Text('返回地图'),
+                          ],
                         ),
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+              ],
+              _searchRow(
+                meta,
+                keyboard,
+                list.fold<int>(0, (count, r) => count + r.lessons.length),
               ),
+              const SizedBox(height: 12),
+              if (chapter == null || selected == null)
+                Expanded(child: _noMatches(meta, keyboard))
+              else
+                Expanded(
+                  child: Row(
+                    key: ValueKey((subject, _source, _search.text)),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        flex: 32,
+                        child: SingleChildScrollView(
+                          key: ValueKey('chapter_titles_$subject'),
+                          child: Column(
+                            children: [
+                              for (final match in list)
+                                Padding(
+                                  key: match.chapter == target
+                                      ? _markedChapter
+                                      : null,
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: _chapterButton(
+                                    match.chapter,
+                                    chapter,
+                                    meta,
+                                    game,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 68,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: StudyBuddyColors.warmPaper,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: StudyBuddyColors.outlineWarm,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: SingleChildScrollView(
+                            key: ValueKey(
+                              'chapter_lessons_${chapter.lessons.first.dungeon.dungeonId}',
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: keyboard ? 8 : 16,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (!keyboard) ...[
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        meta.icon,
+                                        color: meta.shadowColor,
+                                        size: 24,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          chapter.title,
+                                          style: const TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w900,
+                                            color: StudyBuddyColors.inkPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                ],
+                                Text(
+                                  [
+                                    if (chapter.source.isNotEmpty)
+                                      chapter.source,
+                                    _search.text.trim().isEmpty
+                                        ? '${chapter.lessons.length} 节活动'
+                                        : '本单元匹配 ${selected.lessons.length} 节活动',
+                                  ].join('   ·   '),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    color: StudyBuddyColors.inkSecondary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                for (final lesson in selected.lessons) ...[
+                                  Divider(
+                                    height: keyboard ? 14 : 26,
+                                    color: StudyBuddyColors.warmSand,
+                                  ),
+                                  KeyedSubtree(
+                                    key: lesson.dungeon.dungeonId == marked
+                                        ? _markedLesson
+                                        : null,
+                                    child: _lesson(lesson, game),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
@@ -313,6 +379,128 @@ class _DirectoryState extends ConsumerState<_Directory> {
     ],
   );
 
+  Widget _searchRow(SubjectVisualMeta meta, bool keyboard, int matches) {
+    final subject = meta.subjectCode;
+    return Row(
+      key: const ValueKey('chapter_search_row'),
+      children: [
+        Expanded(
+          child: TextField(
+            key: const ValueKey('chapter_search'),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            onChanged: (_) => _filter(subject, _source),
+            onSubmitted: (_) => FocusScope.of(context).unfocus(),
+            decoration: InputDecoration(
+              hintText: '在${meta.label}里找课名、知识点或单元',
+              hintStyle: const TextStyle(
+                color: StudyBuddyColors.inkSecondary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixText: _search.text.trim().isEmpty ? null : '共 $matches 节',
+              suffixStyle: const TextStyle(
+                color: StudyBuddyColors.forestDeep,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+              constraints: const BoxConstraints(minHeight: 56),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      key: const ValueKey('chapter_clear'),
+                      tooltip: '清空关键词',
+                      onPressed: () => _filter(subject, _source, clear: true),
+                      icon: const Icon(Icons.cancel_rounded),
+                    ),
+              suffixIconConstraints: const BoxConstraints.tightFor(
+                width: 56,
+                height: 56,
+              ),
+            ),
+          ),
+        ),
+        if (keyboard) ...[
+          const SizedBox(width: 12),
+          TactileGameButton(
+            key: const ValueKey('chapter_done'),
+            onPressed: () => FocusScope.of(context).unfocus(),
+            child: const Text('看结果'),
+          ),
+        ] else
+          for (final source in LessonSource.values) ...[
+            const SizedBox(width: 12),
+            _sourceButton(subject, source),
+          ],
+      ],
+    );
+  }
+
+  Widget _sourceButton(String subject, LessonSource source) {
+    final selected = source == _source;
+    final (title, icon) = switch (source) {
+      LessonSource.all => ('全部', Icons.apps_rounded),
+      LessonSource.textbook => ('课本参考', Icons.menu_book_rounded),
+      LessonSource.exploration => ('课外探索', Icons.explore_rounded),
+    };
+    return Semantics(
+      selected: selected,
+      child: TactileGameButton(
+        key: ValueKey('chapter_source_${source.name}'),
+        onPressed: () => _filter(subject, source),
+        backgroundColor: selected
+            ? StudyBuddyColors.forestDeep
+            : StudyBuddyColors.warmPaper,
+        shadowColor: selected
+            ? const Color(0xff12452e)
+            : StudyBuddyColors.warmSand,
+        foregroundColor: selected ? Colors.white : StudyBuddyColors.inkPrimary,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [Icon(icon), const SizedBox(width: 6), Text(title)],
+        ),
+      ),
+    );
+  }
+
+  Widget _noMatches(SubjectVisualMeta meta, bool keyboard) => Center(
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!keyboard) ...[
+            const Icon(
+              Icons.travel_explore_rounded,
+              size: 46,
+              color: StudyBuddyColors.forestDeep,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            _search.text.trim().isEmpty
+                ? '这一册还没有这类课程，看看其他课吧！'
+                : '没找到合适的课，换个词试试吧！',
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          TactileGameButton(
+            key: const ValueKey('chapter_reset'),
+            onPressed: () {
+              FocusScope.of(context).unfocus();
+              _filter(meta.subjectCode, LessonSource.all, clear: true);
+            },
+            child: Text('查看全部${meta.label}课'),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget _subjectButton(String code, String current) {
     final selected = code == current;
     final meta = CurriculumMetadataStyle.subjectMeta(code);
@@ -320,10 +508,7 @@ class _DirectoryState extends ConsumerState<_Directory> {
       selected: selected,
       child: TactileGameButton(
         key: ValueKey('chapter_subject_$code'),
-        onPressed: () => setState(() {
-          _pickedSubject = code;
-          _pickedLesson = '';
-        }),
+        onPressed: () => _filter(code, LessonSource.all, clear: true),
         backgroundColor: selected
             ? meta.softBgColor
             : StudyBuddyColors.warmPaper,
@@ -473,7 +658,7 @@ class _DirectoryState extends ConsumerState<_Directory> {
     return LayoutBuilder(
       builder: (context, bounds) {
         if (bounds.maxWidth < 530 ||
-            MediaQuery.textScalerOf(context).scale(17) > 20) {
+            MediaQuery.textScalerOf(context).scale(17) > 24) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [caption, const SizedBox(height: 10), buttons],

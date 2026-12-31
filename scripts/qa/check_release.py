@@ -58,8 +58,9 @@ def scan(name, contents):
     assert not PEM.search(contents), name
 
 
-def verify_apk(tools, variant, assets, build):
-    file = APK / ('app-' + variant + '.apk')
+def verify_apk(tools, variant, assets, build, *, file=None):
+    if file is None:
+        file = APK / ('app-' + variant + '.apk')
     signature = command(tools / 'apksigner', 'verify', '--verbose', '--print-certs', file)
     assert 'Number of signers: 1' in signature
     assert 'CN=Android Debug' in signature, 'Expected an internal debug certificate'
@@ -78,6 +79,16 @@ def verify_apk(tools, variant, assets, build):
     min_sdk = re.search(r"(?:minSdkVersion|sdkVersion):'([0-9]+)'", details)[1]
     target = re.search(r"targetSdkVersion:'([0-9]+)'", details)[1]
     arch = re.search(r'^native-code: (.*)$', details, re.M)[1]
+    if variant == 'arm64':
+        assert arch == "'arm64-v8a'" and 'Verified using v2 scheme (APK Signature Scheme v2): true' in signature
+        command(tools / 'zipalign', '-c', '-P', '16', '4', file)
+        with ZipFile(file) as tablet, ZipFile(APK / 'app-release.apk') as base:
+            expected_names = [n for n in base.namelist() if not n.startswith(('lib/armeabi-v7a/', 'lib/x86_64/'))]
+            assert tablet.namelist() == expected_names and len(set(expected_names)) == len(expected_names)
+            for name in expected_names:
+                assert tablet.read(name) == base.read(name), name
+                assert tablet.getinfo(name).compress_type == base.getinfo(name).compress_type, name
+            print(f'PASS all {len(expected_names)} shared and ARM64 files match the universal release')
     seen = set()
     prefix = 'assets/flutter_assets/assets/'
     with ZipFile(file) as z:
@@ -100,6 +111,7 @@ def main():
     parser = argparse.ArgumentParser()
     sdk = Path(os.environ.get('ANDROID_HOME', os.environ.get('ANDROID_SDK_ROOT', '.')))
     parser.add_argument('--tools', type=Path, default=sdk / 'build-tools/36.0.0')
+    parser.add_argument('--arm64', type=Path, help='Also check a signed tablet-only release')
     opts = parser.parse_args()
     build = json.loads((WEB / 'version.json').read_bytes())
     version = re.search(r'^version: (\S+)', (APP / 'pubspec.yaml').read_text(), re.M)[1]
@@ -115,8 +127,10 @@ def main():
     assert "default-src 'self'" in (WEB / 'index.html').read_text(encoding='utf-8')
     print(f"PASS Web {version} main.dart.js SHA-256 {digest(WEB / 'main.dart.js')}")
     certs = {verify_apk(opts.tools, name, assets, build) for name in ('debug', 'release')}
+    if opts.arm64:
+        certs.add(verify_apk(opts.tools, 'arm64', assets, build, file=opts.arm64))
     assert len(certs) == 1, 'Update-incompatible Android certificates'
-    print(f'PASS {len(assets)} identical local assets on all three builds. '
+    print(f'PASS {len(assets)} identical local assets on all tested builds. '
           'No private key markers or restricted files.')
 
 

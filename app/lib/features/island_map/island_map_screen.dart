@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_router.dart';
+import '../../domain/curriculum/lesson_discovery.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/models/models.dart';
 import '../../domain/pack_models/pack_models.dart';
@@ -18,6 +19,7 @@ import 'chapter_button.dart';
 import 'course_picker.dart';
 import 'grade_preparation_panel.dart';
 import 'island_switcher.dart';
+import 'lesson_spotlight.dart';
 import 'map_music_scope.dart';
 
 /// Data-driven 2D picture-book fog-of-war map for the active island
@@ -647,6 +649,7 @@ class IslandMapScreen extends ConsumerWidget {
                   island: island,
                   dungeons: dungeons,
                   library: library,
+                  hasBookPicker: shelf.books.length > 1,
                   viewport: constraints.biggest,
                   compact: compact,
                 ),
@@ -666,6 +669,11 @@ class IslandMapScreen extends ConsumerWidget {
                             child: _islandTitle(
                               island,
                               compact,
+                              dense:
+                                  library &&
+                                  compact &&
+                                  MediaQuery.textScalerOf(context).scale(17) >
+                                      20,
                               visitingBook: !library && isVisit
                                   ? shelf.book
                                   : null,
@@ -772,10 +780,11 @@ class IslandMapScreen extends ConsumerWidget {
   Widget _islandTitle(
     IslandDefinition island,
     bool compact, {
+    bool dense = false,
     CourseBook? visitingBook,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 14, vertical: 8),
       decoration: BoxDecoration(
         color: StudyBuddyColors.warmPaper.withAlpha(245),
         borderRadius: BorderRadius.circular(18),
@@ -784,8 +793,10 @@ class IslandMapScreen extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.park_rounded, color: islandTint(island), size: 24),
-          const SizedBox(width: 6),
+          if (!dense) ...[
+            Icon(Icons.park_rounded, color: islandTint(island), size: 24),
+            const SizedBox(width: 6),
+          ],
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -829,6 +840,7 @@ class IslandMapScreen extends ConsumerWidget {
     required IslandDefinition island,
     required List<Dungeon> dungeons,
     required bool library,
+    required bool hasBookPicker,
     required Size viewport,
     required bool compact,
   }) {
@@ -942,6 +954,7 @@ class IslandMapScreen extends ConsumerWidget {
               game: gameState,
               width: width,
               dungeons: dungeons,
+              hasBookPicker: hasBookPicker,
             ),
           )
         else if (crowded)
@@ -978,10 +991,28 @@ class IslandMapScreen extends ConsumerWidget {
     required AppGameState game,
     required double width,
     required List<Dungeon> dungeons,
+    required bool hasBookPicker,
   }) {
     const gap = StudyBuddyColors.minTouchSpacing;
     final cols = (width / 290).floor().clamp(1, 4);
     final cardWidth = (width - (cols + 1) * gap) / cols;
+    final first = dungeons.first;
+    final chapters = availableChapters(game, (
+      grade: first.grade,
+      semester: first.semester,
+    ), dungeons);
+    final topics = {
+      for (final c in chapters)
+        for (final l in c.lessons) l.dungeon.dungeonId: l.unit?.title,
+    };
+    final plan = planLessons(
+      chapters,
+      isCleared: (id) => game.dungeonProgressById[id]?.isCleared ?? false,
+      recentActivities: game.recentSessions.map(
+        (s) => (s.scenarioType, s.dungeonId),
+      ),
+      completedActivities: game.completedLessonKeys,
+    );
     return SingleChildScrollView(
       key: ValueKey(
         'island_courses_${dungeons.first.dungeonId}_${dungeons.length}',
@@ -991,6 +1022,23 @@ class IslandMapScreen extends ConsumerWidget {
         spacing: gap,
         runSpacing: gap,
         children: [
+          if (plan.total > 0)
+            SizedBox(
+              width: width - 2 * gap,
+              child: LessonSpotlight(
+                game: game,
+                plan: plan,
+                onChallenge: (d) => _handleNodeTap(
+                  context: context,
+                  ref: ref,
+                  gameState: game,
+                  allDungeons: dungeons,
+                  dungeon: d,
+                  unlock: game.unlockStatusFor(d.dungeonId),
+                  capability: game.capabilityFor(d.dungeonId),
+                ),
+              ),
+            ),
           for (final dungeon in dungeons)
             SizedBox(
               width: cardWidth,
@@ -1001,6 +1049,7 @@ class IslandMapScreen extends ConsumerWidget {
                 allDungeons: dungeons,
                 dungeon: dungeon,
                 card: true,
+                topic: hasBookPicker ? topics[dungeon.dungeonId] : null,
               ),
             ),
         ],
@@ -1049,6 +1098,7 @@ class IslandMapScreen extends ConsumerWidget {
     required List<Dungeon> allDungeons,
     required Dungeon dungeon,
     bool card = false,
+    String? topic,
   }) {
     final unlock = gameState.unlockStatusFor(dungeon.dungeonId);
     final capability = gameState.capabilityFor(dungeon.dungeonId);
@@ -1123,11 +1173,12 @@ class IslandMapScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${subject.label} · $book',
-                    maxLines: 1,
+                    '${subject.label} · ${topic == null || topic == dungeon.title ? book : topic}',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
+                      height: 1.2,
                       fontWeight: FontWeight.w700,
                       color: subject.shadowColor,
                     ),

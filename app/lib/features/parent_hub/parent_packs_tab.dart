@@ -129,22 +129,40 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
     }
   }
 
-  Future<void> _installGrade(GradeEdition book) => _run('正在安装年级课程…', () async {
+  Future<void> _installGrade(GradeEdition book) => _run('等待家长确认…', () async {
     final installed = book.installedIn(widget.gameState.installedPacks);
     if (installed != null) {
-      final details = installed.version == book.version
+      final updating = book.isUpdateFor(installed);
+      final repairing = book.isRepairFor(installed);
+      final newer =
+          (compareCourseVersions(installed.version, book.version) ?? 0) > 0;
+      final details = repairing
+          ? '将重新安装随应用提供的 v${book.version} 课程。'
+          : installed.version == book.version
           ? '两个版本号相同，但文件内容不同。'
           : '当前为 v${installed.version}，随应用提供的是 v${book.version}。';
       if (!await _confirmChange(
-        title: '切换到随应用提供的课程？',
+        title: repairing
+            ? '修复${book.grade}年级课程？'
+            : updating
+            ? '更新${book.grade}年级课程？'
+            : '切换到随应用提供的课程？',
         body:
-            '「${book.title}」已有其他版本。$details\n\n'
-            '切换会替换当前课程文件，保留学习记录。请保留原文件，以便需要时装回。',
-        confirm: '确认切换',
+            '「${book.title}」'
+            '${installed.loadError != null ? '暂时无法加载。若缺少前置内容，可先补装后重试。' : '已有其他版本。'}'
+            '$details\n\n'
+            '${newer ? '本机课程版本更高，切回旧版可能暂时看不到部分课程。' : ''}'
+            '将替换当前课程文件，保留学习记录。请保留原文件，以便需要时装回。',
+        confirm: repairing
+            ? '确认修复'
+            : updating
+            ? '确认更新'
+            : '确认切换',
       )) {
         return null;
       }
     }
+    setState(() => _progress = '正在安装年级课程…');
     try {
       return _receipt(
         await _controller.installGradeEdition(
@@ -191,11 +209,18 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
 
   String _receipt(ExternalPackImportResult receipt) {
     final title = receipt.installedPack.manifest.title;
+    final upgrading =
+        (compareCourseVersions(
+              receipt.version,
+              receipt.previousVersion ?? '',
+            ) ??
+            0) >
+        0;
     final change = !receipt.wasUpgrade
         ? '已安装「$title」 · v${receipt.version}'
         : receipt.previousVersion == receipt.version
         ? '已重新安装「$title」 · v${receipt.version}'
-        : '已更新「$title」 · v${receipt.previousVersion} → v${receipt.version}';
+        : '${upgrading ? '已更新' : '已切换'}「$title」 · v${receipt.previousVersion} → v${receipt.version}';
     return '$change\nSHA-256 校验通过 · ${receipt.fileCount} 个文件 · '
         '${receipt.unitCount} 个单元 · ${receipt.dungeonCount} 个副本 · '
         '${receipt.videoCount} 节微课';
@@ -330,7 +355,7 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
     children: [
       const SizedBox(height: 12),
       const Text(
-        '请选择可信的 .sbp 文件。校验通过后会自动安装，若已安装相同编号的内容包，则会更新。',
+        '请选择可信的 .sbp 文件并核对版本。校验通过后会自动安装，替换同编号的课程文件。学习记录会保留。',
         style: _caption,
       ),
       const SizedBox(height: 14),
@@ -463,6 +488,11 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
 
   Widget _packRow(InstalledPackSummary pack, GradeEdition? edition) {
     final missing = pack.isMissingLocalFiles || pack.loadError != null;
+    final action = pack.isMissingLocalFiles
+        ? '安装课程'
+        : edition?.isRepairFor(pack) == true
+        ? '修复课程'
+        : '切换版本';
     final subjects = pack.subjects
         .map((code) => CurriculumMetadataStyle.subjectMeta(code).label)
         .join('、');
@@ -500,7 +530,7 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
                 Text(
                   edition != null
                       ? '${pack.isMissingLocalFiles ? '本地文件缺失' : '课程未能加载'}，'
-                            '请在上方选择相应年级并点「安装课程」。'
+                            '请在上方选择相应年级并点「$action」。'
                       : pack.isMissingLocalFiles
                       ? '本地文件缺失，请重新导入对应的 .sbp 文件。'
                       : '内容未能加载。请补齐前置包或重新导入。',

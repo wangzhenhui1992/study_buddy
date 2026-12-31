@@ -14,11 +14,4 @@ export function forGrade(grade) {
   };
 }
 
-// 对于单选与填空，教案正确项在前，打包时按题号洗牌。判断题用布尔值。
-// 配对、分组、排序、分步各自保持 README 规定的结构。
-export function ask(kind, text, data, hints, explanation, misconception) {
-  const choices = typeof data === 'string' ? data.split('|') : data;
-  const steps = hints.split('|');
-  if (steps.length !== 3) throw new Error('提示级数不对 ' + text);
-  return [kind, text, choices, ...steps, explanation, misconception];
-}
+export { ask } from '../write.mjs';

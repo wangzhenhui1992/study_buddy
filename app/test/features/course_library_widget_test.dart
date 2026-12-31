@@ -56,8 +56,8 @@ Future<ProviderContainer> _boot(
   addTearDown(providers.dispose);
   final initial = await providers.read(gameSessionControllerProvider.future);
   final controller = providers.read(gameSessionControllerProvider.notifier);
-  await controller.saveParentSettings(initial.settings!, semester: 's2');
   providers.read(parentGateTokenProvider.notifier).grantAccess();
+  await controller.saveParentSettings(initial.settings!, semester: 's2');
   for (final grade in grades) {
     await controller.importExternalSbpBytes(_file(grade).readAsBytesSync());
   }
@@ -156,6 +156,7 @@ void main() {
     expect(visited, pack.dungeons.map((d) => d.dungeonId).toSet());
     // Updating the child's book through the parent panel also leaves a
     // manually selected island, returning to the profile's new book.
+    providers.read(parentGateTokenProvider.notifier).grantAccess();
     await controller.saveParentSettings(game().settings!, semester: 's1');
     await t.pumpAndSettle();
     expect(game().currentIsland!.grade, 3);
@@ -403,6 +404,7 @@ void main() {
         final controller = providers.read(
           gameSessionControllerProvider.notifier,
         );
+        providers.read(parentGateTokenProvider.notifier).grantAccess();
         await controller.saveParentSettings(
           game().settings!.copyWith(enabledSubjects: ['english', 'chinese']),
         );
@@ -473,6 +475,7 @@ void main() {
     expect(t.widget<QuestionInteractionPanel>(panels).question.questionId, id);
     await _tap(t, 'homework_back_map_btn');
 
+    providers.read(parentGateTokenProvider.notifier).grantAccess();
     await controller.saveParentSettings(
       original.copyWith(enabledSubjects: ['english']),
     );
@@ -531,6 +534,7 @@ void main() {
     }
     router.go(AppRoutes.mistakes);
     await t.pumpAndSettle();
+    providers.read(parentGateTokenProvider.notifier).grantAccess();
     await controller.saveParentSettings(original);
     await t.pumpAndSettle();
     expect(_key('mistake_card_$id'), findsOneWidget);
@@ -600,6 +604,7 @@ void main() {
       );
     }
     now += SrsScheduler.kMsPerDay;
+    providers.read(parentGateTokenProvider.notifier).grantAccess();
     await controller.saveParentSettings(
       settings.copyWith(enabledSubjects: ['math', 'english']),
     );
@@ -665,6 +670,7 @@ void main() {
     expect(reviewQuests().single.progressCount, 1);
     expect(game().activeMistakes.single.srsStage, 1);
     now += SrsScheduler.kMsPerDay;
+    providers.read(parentGateTokenProvider.notifier).grantAccess();
     await controller.saveParentSettings(
       settings.copyWith(enabledSubjects: ['english']),
     );

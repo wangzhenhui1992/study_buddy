@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadCourses } from './courses.mjs';
 
 const source = fileURLToPath(new URL('../../content/extensions/', import.meta.url));
 const lockPath = join(source, 'taxonomy.lock.json');
@@ -103,13 +104,15 @@ export function checkOriginalPrompts(topics, rows) {
 export function checkCoverage(index) {
   const totals = {};
   for (const [basis, count, units] of [
-    ['hujiao', 171, 44], ['legacy', 24, 8], ['theme', 46, 13],
+    ['hujiao', 171, 44], ['legacy', 24, 8], ['theme', 46, 13], ['pep', null, 35],
     ['tongbian', null, 80], ['science', null, 28], ['morality', null, 39],
   ]) {
     const entries = Object.values(index).filter(item => item.basis === basis);
     const chapters = new Set(entries.map(r => [r.grade, r.term, r.unit].join('/')));
     if (count !== null) assert.equal(entries.length, count, basis + ' 参考编号有遗漏');
-    assert.equal(chapters.size, units, basis + ' 参考单元有遗漏');
+    // Supplementary PEP topics cover a subset of the available chapters.
+    if (basis === 'pep') assert.ok(chapters.size >= units, basis + ' 参考单元有遗漏');
+    else assert.equal(chapters.size, units, basis + ' 参考单元有遗漏');
     totals[basis] = { references: entries.length, chapters: chapters.size };
   }
   return totals;
@@ -130,11 +133,7 @@ async function run() {
     'Use node scripts/curriculum/taxonomy.mjs --check|--write <local cn-math-taxonomy checkout>');
   const index = readTaxonomy(dir);
   verifyBlob('LICENSE', readFileSync(licenseFile));
-  const rows = [];
-  for (const subject of ['math', 'english', 'chinese', 'literacy']) {
-    const { default: courses } = await import('../../content/extensions/courses/' + subject + '.mjs');
-    rows.push(...courses);
-  }
+  const rows = await loadCourses();
   const refs = selectReferences(index, rows);
   const count = checkOriginalPrompts(JSON.parse(readFileSync(join(dir, 'data/topics.json'))), rows);
   console.log('PASS', count, 'original prompts compared to the upstream diagnostic prompts');

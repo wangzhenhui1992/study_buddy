@@ -273,6 +273,10 @@ abstract class GameStorageBundle {
   ShopPurchaseRepository get shopPurchases;
   StreakPacingRepository get streakPacing;
 
+  /// Commit the whole activity, including its daily/weekly quests and the
+  /// refreshed snapshot, as a unit. Keep UI side effects outside [activity].
+  Future<T> runActivityTransaction<T>(Future<T> Function() activity);
+
   Future<void> createProfileTransaction(CreateProfileRequest request);
 
   Future<void> completeStoryTransaction(
@@ -366,6 +370,10 @@ abstract class DelegatingGameStorageBundle implements GameStorageBundle {
 
   @override
   StreakPacingRepository get streakPacing => inner.streakPacing;
+
+  @override
+  Future<T> runActivityTransaction<T>(Future<T> Function() activity) =>
+      inner.runActivityTransaction(activity);
 
   @override
   Future<void> createProfileTransaction(CreateProfileRequest request) =>

@@ -604,6 +604,37 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     return ref.read(activeStorageBundleProvider.future);
   }
 
+  /// A tablet may resume with yesterday's board. Sample the clock once, then
+  /// prepare the correct periods, perform the activity and read back its state
+  /// in one transaction. A failed write or readback must leave retries safe.
+  Future<T> _runActivity<T>(
+    Future<T> Function(AppGameState, GameStorageBundle, int) activity,
+  ) {
+    return _runSerialized<T>(() async {
+      final current = state.valueOrNull ?? await future;
+      final storage = await _resolveStorage();
+      final nowMs = ref.read(clockProvider)();
+      final date = DateTime.fromMillisecondsSinceEpoch(nowMs);
+      Future<AppGameState> snapshot() => _reloadUnlocked(
+            storageOverride: storage,
+            activityTimeMs: nowMs,
+            publish: false,
+          );
+
+      final day = LocalDateKeys.formatDateKey(date);
+      final week = LocalDateKeys.formatIsoWeekKey(date);
+      final needsRefresh = current.dailyQuests.firstOrNull?.dateKey != day ||
+          current.weeklyQuests.firstOrNull?.dateKey != week;
+      final (result, refreshed) = await storage.runActivityTransaction(() async {
+        final initial = needsRefresh ? await snapshot() : current;
+        final value = await activity(initial, storage, nowMs);
+        return (value, await snapshot());
+      });
+      _publishSnapshot(refreshed);
+      return result;
+    });
+  }
+
   InstalledPackSummary _fallbackBuiltinSummary(LoadedContentPack builtinPack) {
     return InstalledPackSummary(
       packId: builtinPack.packId,
@@ -722,6 +753,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     required List<InstalledPackSummary> installedPacks,
     String? selectedIslandId,
     required GameStorageBundle storage,
+    int? activityTimeMs,
   }) async {
     final validSelectedIslandId =
         _resolveValidSelectedIslandId(selectedIslandId, pack);
@@ -734,7 +766,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       );
     }
 
-    final nowMs = ref.read(clockProvider)();
+    final nowMs = activityTimeMs ?? ref.read(clockProvider)();
     final localNow = DateTime.fromMillisecondsSinceEpoch(nowMs);
     final todayKey = LocalDateKeys.formatDateKey(localNow);
     final weekKey = LocalDateKeys.formatIsoWeekKey(localNow);
@@ -852,6 +884,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
 
   Future<AppGameState> _reloadUnlocked({
     GameStorageBundle? storageOverride,
+    int? activityTimeMs,
     bool reloadPacks = false,
     bool clearSelectedIsland = false,
     bool publish = true,
@@ -890,6 +923,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       installedPacks: effectiveInstalledPacks,
       selectedIslandId: candidateIslandId,
       storage: storage,
+      activityTimeMs: activityTimeMs,
     );
     if (publish) _publishSnapshot(refreshed);
     return refreshed;
@@ -1107,17 +1141,14 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     required Dungeon dungeon,
     required DungeonSettlementResult settlement,
   }) {
-    return _runSerialized<DungeonSettlementPersistenceResult>(() async {
-      final current = state.valueOrNull ?? await future;
+    return _runActivity((current, storage, nowMs) async {
       final profile = current.profile;
       if (profile == null) {
         throw StateError('Cannot settle dungeon before a child profile exists');
       }
 
-      final storage = await _resolveStorage();
       final calculator = ref.read(avatarGrowthCalculatorProvider);
       final unlockEvaluator = ref.read(dungeonUnlockEvaluatorProvider);
-      final nowMs = ref.read(clockProvider)();
 
       final bonuses = current.effectiveBonuses;
       final bonusesAlreadyApplied =
@@ -1300,7 +1331,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         nowMs: nowMs,
       );
 
-      await _reloadUnlocked();
       return DungeonSettlementPersistenceResult(
         settlement: effectiveSettlement,
         xpUpdate: xpUpdate,
@@ -1327,8 +1357,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     int stardustReward = 10,
     int companionBondReward = 5,
   }) {
-    return _runSerialized<PreviewCompletionPersistenceResult>(() async {
-      final current = state.valueOrNull ?? await future;
+    return _runActivity((current, storage, nowMs) async {
       final profile = current.profile;
       if (profile == null) {
         throw StateError(
@@ -1336,10 +1365,8 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         );
       }
 
-      final storage = await _resolveStorage();
       final calculator = ref.read(avatarGrowthCalculatorProvider);
       final srs = ref.read(srsSchedulerProvider);
-      final nowMs = ref.read(clockProvider)();
 
       final effectiveStardust =
           current.effectiveBonuses.applyStardustBonus(stardustReward);
@@ -1446,7 +1473,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         ),
       );
 
-      await _reloadUnlocked();
       return PreviewCompletionPersistenceResult(
         materialId: material.materialId,
         xpUpdate: xpUpdate,
@@ -1471,8 +1497,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     required VideoLesson video,
     required VideoLessonCompletionResult completion,
   }) {
-    return _runSerialized<PreviewCompletionPersistenceResult>(() async {
-      final current = state.valueOrNull ?? await future;
+    return _runActivity((current, storage, nowMs) async {
       final profile = current.profile;
       if (profile == null) {
         throw StateError(
@@ -1480,10 +1505,8 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         );
       }
 
-      final storage = await _resolveStorage();
       final calculator = ref.read(avatarGrowthCalculatorProvider);
       final srs = ref.read(srsSchedulerProvider);
-      final nowMs = ref.read(clockProvider)();
 
       final xpReward = completion.xpEarned < 0 ? 0 : completion.xpEarned;
       final baseStardust =
@@ -1606,7 +1629,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         ),
       );
 
-      await _reloadUnlocked();
       return PreviewCompletionPersistenceResult(
         materialId: video.videoId,
         xpUpdate: xpUpdate,
@@ -1630,8 +1652,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     int maxHintLevelUsed = 0,
     bool updateMastery = true,
   }) {
-    return _runSerialized<MistakeRecord?>(() async {
-      final current = state.valueOrNull ?? await future;
+    return _runActivity((current, storage, nowMs) async {
       final profile = current.profile;
       if (profile == null) {
         throw StateError(
@@ -1639,9 +1660,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         );
       }
 
-      final storage = await _resolveStorage();
       final srs = ref.read(srsSchedulerProvider);
-      final nowMs = ref.read(clockProvider)();
 
       MistakeRecord? persistedMistake;
       if (!evaluation.isCorrect) {
@@ -1700,7 +1719,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         );
       }
 
-      await _reloadUnlocked();
       return persistedMistake;
     });
   }
@@ -1712,8 +1730,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   Future<CompanionFeedResult> feedActiveCompanion({
     required String snackRewardId,
   }) {
-    return _runSerialized<CompanionFeedResult>(() async {
-      final current = state.valueOrNull ?? await future;
+    return _runActivity((current, storage, nowMs) async {
       final profile = current.profile;
       final companionState = current.activeCompanionState;
       final companionDef = current.activeCompanionDef;
@@ -1742,9 +1759,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         );
       }
 
-      final storage = await _resolveStorage();
       final calculator = ref.read(avatarGrowthCalculatorProvider);
-      final nowMs = ref.read(clockProvider)();
 
       final isFavorite = companionDef.favoriteSnacks.contains(snackRewardId);
       final bondDelta = current.effectiveBonuses
@@ -1773,7 +1788,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         nowMs: nowMs,
       );
 
-      await _reloadUnlocked();
       return CompanionFeedResult(
         succeeded: true,
         snackRewardId: snackRewardId,
@@ -1960,8 +1974,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   /// and atomically deducts ingredients + stardust while granting the crafted,
   /// upgraded, or synthesized output.
   Future<ForgeExecutionResult> executeForgeRecipe(String recipeId) {
-    return _runSerialized<ForgeExecutionResult>(() async {
-      final current = state.valueOrNull ?? await future;
+    return _runActivity((current, storage, nowMs) async {
       final profile = current.profile;
       if (profile == null) {
         throw StateError('Cannot forge before a child profile exists');
@@ -1977,8 +1990,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         );
       }
 
-      final storage = await _resolveStorage();
-      final nowMs = ref.read(clockProvider)();
       final result = ref.read(forgeEngineProvider).execute(
             recipe: recipe,
             profile: profile,
@@ -1999,7 +2010,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         triggerScenario: QuestTriggerScenarios.dailyHabit,
         nowMs: nowMs,
       );
-      await _reloadUnlocked();
       return result;
     });
   }
@@ -2107,13 +2117,16 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     ParentSettings updated, {
     int? grade,
     String? semester,
-  }) {
+  }) async {
+    final checkAccess = _parentAccessGuard();
+    checkAccess();
     return _runSerialized<ParentSettingsRecord>(() async {
+      checkAccess();
       final current = state.valueOrNull ?? await future;
       final profile = current.profile;
-      if (profile == null) {
+      if (profile == null || updated.profileId != profile.id) {
         throw StateError(
-          'Cannot save parent settings before a child profile exists',
+          '当前档案已更改，请重新打开家长设置。',
         );
       }
 
@@ -2144,11 +2157,13 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
                 )
               : null;
 
+      checkAccess();
       await storage.saveParentConfigTransaction(
         SaveParentConfigRequest(
           settings: normalized,
           updatedProfile: updatedProfile,
         ),
+        beforeCommitHook: () async => checkAccess(),
       );
 
       ref.read(audioDuckingControllerProvider).syncPreferences(

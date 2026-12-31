@@ -288,11 +288,12 @@ class _StoreState {
   }
 }
 
-/// Reload may initialize quests or rest cards. Isolate those updates from both
-/// the browser and readers outside the restore callback until a single commit.
-class _RestoreDraft {
-  _RestoreDraft(this.state);
+/// A restore or activity may initialize quests and rest cards while reloading.
+/// Only code in the transaction's zone sees these changes until commit.
+class _StoreDraft {
+  _StoreDraft(this.state);
   _StoreState state;
+  bool dirty = false;
 }
 
 String _pairKey(String a, String b) => '$a::$b';
@@ -323,8 +324,8 @@ class WebLocalGameStore implements GameStorageBundle {
   final KeyValueStoreBackend _backend;
   final String storageKey;
   late _StoreState _live;
-  _RestoreDraft? get _restore => Zone.current[this] as _RestoreDraft?;
-  _StoreState get _state => _restore?.state ?? _live;
+  _StoreDraft? get _draft => Zone.current[this] as _StoreDraft?;
+  _StoreState get _state => _draft?.state ?? _live;
 
   late final ProfileRepository _profilesRepo;
   late final CompanionInventoryRepository _companionInventoryRepo;
@@ -371,7 +372,7 @@ class WebLocalGameStore implements GameStorageBundle {
     Future<void> Function()? beforeCommitHook,
     Future<void> Function()? verifyDraft,
   }) async {
-    final draft = _RestoreDraft(_StoreState.fromBackup(snapshot));
+    final draft = _StoreDraft(_StoreState.fromBackup(snapshot));
     if (verifyDraft != null) {
       await runZoned(
         verifyDraft,
@@ -422,7 +423,11 @@ class WebLocalGameStore implements GameStorageBundle {
   }
 
   void _persist() {
-    if (_restore != null) return;
+    final draft = _draft;
+    if (draft != null) {
+      draft.dirty = true;
+      return;
+    }
     try {
       _backend.write(storageKey, jsonEncode(_state.toJson()));
     } catch (_) {
@@ -433,13 +438,22 @@ class WebLocalGameStore implements GameStorageBundle {
   // Persist before exposing new state. A full browser store is a failed
   // transaction, so the UI must not claim an import or settlement succeeded.
   void _commit(_StoreState draft) {
-    final restore = _restore;
-    if (restore != null) {
-      restore.state = draft;
+    final outer = _draft;
+    if (outer != null) {
+      outer.state = draft;
+      outer.dirty = true;
       return;
     }
     _backend.write(storageKey, jsonEncode(draft.toJson()));
     _live = draft;
+  }
+
+  @override
+  Future<T> runActivityTransaction<T>(Future<T> Function() activity) async {
+    final draft = _StoreDraft(_state.clone());
+    final result = await runZoned(activity, zoneValues: {this: draft});
+    if (draft.dirty) _commit(draft.state);
+    return result;
   }
 
   Future<void> _runAtomic(

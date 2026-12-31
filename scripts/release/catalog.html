@@ -19,10 +19,13 @@ label{display:grid;gap:4px;font-size:.83em;letter-spacing:.035em;color:#255449;f
 select,input,button{border:1px solid #adc7b9;border-radius:10px;background:white;color:#153a30;font:normal 16px/1.3 system-ui;min-height:46px;padding:8px 12px;max-width:100%}
 button{background:#136453;color:white;border-color:#136453;cursor:pointer;padding:8px 20px}
 button:hover{background:#004f42}select,label{min-width:0}
-label:has(input){grid-column:1/4}input,select{width:100%}
+label:has(#search){grid-column:1/4}#search,select{width:100%}
+.added{display:flex;align-items:center;gap:10px;font-size:.94em;letter-spacing:0;min-height:46px;cursor:pointer}
+#added{width:21px;height:21px;min-height:0;margin:0;accent-color:#136453;flex-shrink:0}
+tr[data-added="是"] .lesson:after{content:"新";display:inline-block;vertical-align:2px;margin-left:.5em;padding:2px 5px;font-size:12px;border-radius:5px;background:#fff1c8;color:#764609}
 details{margin:0 0 20px;color:#38524b;font-size:.95em}
 summary{cursor:pointer;font-weight:700;color:#11604c}
-details p{margin:8px 0}#clear{grid-column:4/6;justify-self:end}
+details p{margin:8px 0}#clear{grid-column:5;justify-self:end}
 :focus-visible{outline:3px solid #c88020;outline-offset:2px}
 #count{padding:15px 22px 8px;color:#185e52;font-weight:700}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -39,7 +42,7 @@ td{overflow-wrap:anywhere}td:nth-child(3),td:nth-child(4),td:nth-child(5){width:
 td:nth-child(3) small{color:#796143}.ref{font-family:ui-monospace,monospace;color:#186858;margin-top:4px}
 .lesson{background:transparent;color:#125f52;text-decoration:underline;text-decoration-color:#9dc8bd;text-underline-offset:4px;text-align:left;border:0;padding:4px 0;min-height:42px;font-weight:750}
 .lesson:hover{background:#e7f6ef;color:#00443c}
-dialog{width:min(580px,94vw);max-height:90vh;padding:0;color:#203e40;border:1px solid #94b8a9;border-radius:20px;box-shadow:0 15px 60px #10352c35}
+dialog{width:min(680px,94vw);max-height:90vh;padding:0;color:#203e40;border:1px solid #94b8a9;border-radius:20px;box-shadow:0 15px 60px #10352c35}
 dialog::backdrop{background:#0e292b82}
 dialog header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#e2efe9;padding:14px 22px}
 dialog header button:first-child{background:transparent;color:#136453;border-color:#88b1a6;padding:8px 12px}
@@ -49,33 +52,79 @@ dialog h3{margin:16px 0 6px;font-size:1em}
 #related button{display:block;width:100%;text-align:left;background:#eff7f3;border-color:#c7e3d5;color:#115547;margin:6px 0;padding:10px}
 #related button:hover{background:#dbefe6}
 #reason{font-size:.94em;line-height:1.7;color:#655339;background:#fff4d9;padding:12px 14px;border-radius:12px;margin:16px 0}
+#tools{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
+#print-lesson{color:#136453;background:#fff;border-color:#82ad9d}
+#print-lesson:hover{background:#e7f6ef}
+#edition{border-top:1px solid #dfd8c4;margin-top:8px;padding-top:8px}
+#identity{margin-top:16px}
+#paper,.print-title{display:none}
+.practice{line-height:1.55;overflow-wrap:anywhere}
+.practice h3{margin:18px 0 10px;letter-spacing:.06em;color:#136453}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card,.item{break-inside:avoid}
+.card{background:#f3f7f0;border-radius:12px;padding:12px}
+.card b{color:#285c50}
+.pinyin{font:normal .88em/1.55 system-ui;color:#455f62;letter-spacing:.01em;margin-bottom:4px}
+.item{padding:13px 0;border-bottom:1px dashed #a9bfb7}
+.item b{color:#136453;margin-right:12px;display:inline-block}
+.item p{margin:3px 0}
+.choices{display:flex;gap:6px 24px;flex-wrap:wrap;margin:.35em 0}
+.choices span{display:inline-flex;gap:.4em;align-items:baseline}
+.choices i{font-size:.85em;font-weight:bold;font-style:normal;color:#466d63}
+.pairs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24%;row-gap:8px;margin:.5em 0}
+.pairs span:nth-child(odd){text-align:right}
+.blank{display:inline-block;border-bottom:1px solid #778886;min-width:5.5em;margin-right:.8em}
+.takeaway{padding:16px 0;color:#38524b;break-inside:avoid}
 body:has(dialog[open]){overflow:hidden}
 aside{background:#fff1cf;border-radius:12px;margin:18px 0;padding:14px 20px;color:#614513}
 footer{font-size:.9em;margin-top:25px}
 [hidden]{display:none!important}
-@media(max-width:980px){
-.filters{grid-template-columns:repeat(3,minmax(0,1fr))}label:has(#chapter){grid-column:2/4}label:has(input){grid-column:1/3}#clear{grid-column:3}
+@media(max-width:1050px){
+.filters{grid-template-columns:repeat(3,minmax(0,1fr))}label:has(#chapter){grid-column:2/4}label:has(#search){grid-column:1/3}#clear{grid-column:3;grid-row:4}
+.added{grid-row:4;grid-column:1/3}
 }
 @media(max-width:800px){
 body{padding-top:18px}header{gap:8px}header svg{width:64px}
 .filters{padding:14px;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}select{min-width:0;width:100%}
-label:has(#chapter),label:has(input),#clear{grid-column:1/-1}#clear{justify-self:stretch}
+label:has(#chapter),label:has(#search){grid-column:1/-1}.added,#clear{grid-row:auto;grid-column:auto;justify-self:stretch}
+.cards{grid-template-columns:1fr}.added{font-size:.84em}
+dialog header{padding:10px 14px;gap:7px;font-size:.9em}dialog header button,dialog header button:first-child{padding:6px 10px;white-space:nowrap}
+dialog section{padding:12px 16px}#tools button{padding:8px 12px;flex:1 1 auto}
 thead{display:none}tbody,tr,td{display:block}tr{padding:12px 16px;border-bottom:1px solid #dbe5db}
 td{padding:3px 0;border:none}td:first-child,td:nth-child(2){padding:0 0 5px;display:inline-block;margin-right:12px}
 td:nth-child(3),td:nth-child(4),td:nth-child(5){width:auto}td:last-child{font-size:.94em;color:#216551}
 td:first-child small,td:nth-child(2) small{display:inline;margin-left:6px}
 }
 @media print{
+@page{size:A4;margin:12mm 15mm}
+:root{background:white;color:#152c2a}
 body{padding:0;font-size:10pt}header svg,.filters,button,details,aside{display:none}
 dialog{display:none}.lesson{display:inline;color:inherit;text-decoration:none;min-height:0;font-size:inherit;padding:0}
 table{display:table}tbody{display:table-row-group}tr{display:table-row}td,td:first-child,td:nth-child(2){display:table-cell}
 tr{break-inside:avoid}thead{display:table-header-group}td,th{padding:6px 8px}
+dialog[open],dialog::backdrop{display:none!important}
+body:has(dialog[open]){overflow:visible}body.print-one>:not(#paper){display:none!important}
+body.print-one #paper,.print-title{display:block}
+#paper{font-size:11pt;line-height:1.4;width:100%}
+.print-title{border-bottom:2px solid #285c50;padding:0 0 6pt;break-after:avoid}
+.print-title h2{font-size:18pt;letter-spacing:.04em;margin:2pt 0}
+.print-title p{font-size:10pt}
+.practice h3{margin:9pt 0 5pt;break-after:avoid}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:5pt}
+.card{border:1px solid #abbbb8;border-radius:6pt;padding:6pt 8pt}
+.item{padding:6pt 0}.pinyin{font-size:9pt;line-height:1.4}
+.pairs{row-gap:5pt}.takeaway{padding:10pt 0 0}
+#paper:has(.pinyin) .item{padding:4pt 0}
+#paper:has(.pinyin) .choices{margin:2pt 0}
+#paper:has(.item:nth-of-type(7)) .item{padding:4pt 0}
+#paper:has(.item:nth-of-type(7)) .choices,#paper:has(.item:nth-of-type(7)) .pairs{margin:2pt 0}
+#paper:has(.item:nth-of-type(7)){font-size:10.5pt;line-height:1.35}
 }
 </style>
 <header>
 <div><span class="brand">学伴冒险　/　星光群岛</span>
 <h1>按单元找远航课</h1>
-<p>点下表的活动名，查看对应单元和相关基础。回到岛屿地图点「按单元找课」，即可打开预习、微课或挑战。</p></div>
+<p>点活动名看学习卡、打印本课练习。回到岛屿地图点「按单元找课」，可以预习、看微课或挑战。</p></div>
 <!--logo-->
 </header>
 <details>
@@ -98,9 +147,11 @@ tr{break-inside:avoid}thead{display:table-header-group}td,th{padding:6px 8px}
 <option value="hujiao">沪教数学目录参考</option><option value="legacy">数学旧版过渡</option>
 <option value="theme">沪教英语主题参考</option><option value="tongbian">统编语文单元参考</option>
 <option value="pep">人教英语主题</option><option value="science">教科版科学主题</option>
-<option value="morality">统编道德与法治主题</option><option value="original">原创拓展</option></select></label>
+<option value="morality">统编道德与法治主题</option><option value="original">原创拓展</option>
+<option value="field">课外探索</option></select></label>
 <label>参考单元<select id="chapter"><option value="">全部单元</option></select></label>
 <label>按活动、知识点或图谱编号查找<input type="search" id="search" placeholder="试试 凑十、Unit 2、cnm_p022"></label>
+<label class="added"><input type="checkbox" id="added">只看新增 <!--added--> 课</label>
 <button id="clear">全部显示</button>
 </div>
 <div id="count" role="status"><!--count--></div>
@@ -119,17 +170,24 @@ tr{break-inside:avoid}thead{display:table-header-group}td,th{padding:6px 8px}
 <p id="route"></p>
 <h2 id="activity"></h2>
 <p id="goal"></p>
+<div id="tools">
+<button type="button" id="worksheet" aria-expanded="false" aria-controls="preview">展开练习</button>
+<button type="button" id="print-lesson">打印本课练习</button>
+</div>
+<div id="preview" class="practice" hidden></div>
 <div id="reason"></div>
 <div id="related"></div>
 <small id="identity"></small>
 </section>
 </dialog>
+<article id="paper" class="practice"></article>
 <aside><strong>另附一年级数学样课《米粒的星灯桥》</strong>
 <p>在家长中心导入与设备对应的样课包，可在橡果森林岛体验 100 秒微课和 6 题「星灯邮路」。样课与内置启航包单独计数。</p></aside>
 <footer>
 <p>在「家长 → 内容包管理」安装年级课程。返回地图，选择对应岛屿、上册或下册和学科。可用浏览器打印筛选结果。</p>
 <p>课程与试题原创。目录与先修关系摘选、整理自肖杨（xiaoyang111222）的 cn-math-taxonomy，版本 64a1614。适用 CC BY-NC 4.0，供家庭非商业使用。</p>
 </footer>
+<script type="application/json" id="pages"><!--worksheets--></script>
 <script>
 const byId = (id) => document.getElementById(id);
 const keys = ['grade','term','subject','kind'];
@@ -137,6 +195,90 @@ const rows = [...document.querySelectorAll('tbody tr')];
 const info = byId('info');
 const references = new Map(rows.filter(r=>r.dataset.ref).map(r=>[r.dataset.ref, r]));
 const historyRows = [];
+const preview = byId('preview');
+const sheets = JSON.parse(byId('pages').textContent);
+function add(parent, tag, text, className) {
+  const child = document.createElement(tag);
+  if (className) child.className = className;
+  if (text) child.textContent = text;
+  parent.append(child);
+  return child;
+}
+function options(parent, items) {
+  const line = add(parent, 'div', '', 'choices');
+  items.forEach((choice, index) => {
+    const entry = add(line, 'span');
+    add(entry, 'i', String.fromCharCode(65 + index));
+    entry.append(choice);
+  });
+}
+function writeIn(parent, label) {
+  parent.append(label + ' ');
+  add(parent, 'span', '', 'blank');
+}
+function prepareLesson(row, title, subject) {
+  const d = row.dataset;
+  const lesson = sheets.lessons[d.unit];
+  preview.replaceChildren();
+  preview.hidden = true;
+  byId('worksheet').textContent = '展开练习';
+  byId('worksheet').setAttribute('aria-expanded','false');
+  const head = add(preview, 'div', '', 'print-title');
+  add(head, 'b', ['学伴冒险', d.book, subject, d.chapter || '原创拓展'].join('　/　'));
+  add(head, 'h2', title);
+  add(head, 'p', row.cells[3].querySelector('small').textContent);
+  add(preview, 'h3', '01　先读一读');
+  const cards = add(preview, 'div', '', 'cards');
+  for (const [heading, body, pinyin] of lesson.cards) {
+    const card = add(cards, 'div', '', 'card');
+    add(card, 'b', heading);
+    if (pinyin) add(card, 'div', pinyin, 'pinyin');
+    add(card, 'div', body);
+  }
+  add(preview, 'h3', '02　试一试');
+  lesson.exercises.forEach((q, index) => {
+    const item = add(preview, 'div', '', 'item');
+    if (q.pinyin) add(item, 'div', q.pinyin, 'pinyin');
+    const prompt = add(item, 'p');
+    add(prompt, 'b', (index + 1) + '　' + q.label);
+    add(prompt, 'span', q.text, 'prompt');
+    if (q.read) add(item, 'p', '读一读　' + q.read);
+    if (q.template) add(item, 'p', q.template);
+    if (q.items) options(item, q.items);
+    if (q.groups) q.groups.forEach(group => writeIn(item, group));
+    if (q.kind === 'ordering_sequence') {
+      add(item, 'p', '填序号　' + q.items.map(() => '（　）').join(' → '));
+    }
+    if (q.left) {
+      const pairs = add(item, 'div', '', 'pairs');
+      q.left.forEach((left, i) => {
+        add(pairs, 'span', left + '　·');
+        add(pairs, 'span', '·　' + q.right[i]);
+      });
+    }
+    if (q.steps) q.steps.forEach(([question, choices], i) => {
+      add(item, 'p', '第' + (i + 1) + '步　' + question);
+      options(item, choices);
+    });
+  });
+  const reflection = add(preview, 'div', '', 'takeaway');
+  writeIn(reflection, '想一想，哪一题可以讲给家人听？第');
+  reflection.append('题');
+}
+byId('worksheet').addEventListener('click', () => {
+  preview.hidden = !preview.hidden;
+  byId('worksheet').textContent = preview.hidden ? '展开练习' : '收起练习';
+  byId('worksheet').setAttribute('aria-expanded', String(!preview.hidden));
+});
+byId('print-lesson').addEventListener('click', () => window.print());
+window.addEventListener('beforeprint', () => {
+  document.body.classList.toggle('print-one', info.open);
+  if (info.open) byId('paper').replaceChildren(...Array.from(preview.children, node => node.cloneNode(true)));
+});
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-one');
+  byId('paper').replaceChildren();
+});
 function showActivity(row) {
   const d = row.dataset;
   const field = (column, selector) => row.cells[column].querySelector(selector).textContent;
@@ -145,12 +287,15 @@ function showActivity(row) {
   byId('position').textContent = d.book+' · '+subject;
   byId('route').textContent = [field(0,'small'), d.chapter || '原创拓展'].join('  /  ');
   byId('activity').textContent = title;
-  byId('goal').textContent = field(3,'small')+'　·　'+row.cells[5].firstChild.textContent+' · '+d.questions+' 题';
+  prepareLesson(row, title, subject);
+  byId('goal').textContent = field(3,'small');
+  add(byId('goal'), 'small', row.cells[5].firstChild.textContent+' · '+d.questions+' 题');
   const reason = byId('reason');
   reason.replaceChildren();
   const source = document.createElement('strong');
   source.textContent = field(2,'small');
   reason.append(source, document.createElement('br'), d.intro);
+  add(reason, 'p', sheets.notes[d.book]).id = 'edition';
   if (d.detail) {
     const note = document.createElement('p');
     note.textContent = d.detail;
@@ -203,14 +348,17 @@ for (const row of rows) row.querySelector('.lesson').addEventListener('click', (
   showActivity(row);
 });
 const chapter = byId('chapter');
-const matches = row => keys.every(k => !byId(k).value || row.dataset[k] === byId(k).value);
+const matches = row => (!byId('added').checked || row.dataset.added === '是')
+    && keys.every(k => !byId(k).value || row.dataset[k] === byId(k).value);
 const normalize = text => text.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
 const keywords = new Map(rows.map(row=>[row, normalize(row.textContent + row.dataset.unit)]));
 function applyFilters(event) {
-  if (!event || keys.includes(event.target.id)) {
+  if (!event || keys.includes(event.target.id) || event.target.id === 'added') {
+    const keep = event?.target.id === 'added' ? chapter.value : '';
     const units = new Set(rows.filter(matches).map(row=>row.dataset.chapter).filter(Boolean));
     chapter.replaceChildren(new Option('全部单元',''));
     for (const name of units) chapter.add(new Option(name,name));
+    if (units.has(keep)) chapter.value = keep;
     chapter.disabled = !units.size;
   }
   const value = normalize(byId('search').value);
@@ -228,6 +376,7 @@ function applyFilters(event) {
 }
 document.querySelector('.filters').addEventListener('input', applyFilters);
 byId('clear').addEventListener('click', () => {
+  byId('added').checked = false;
   for (const key of [...keys,'search','chapter']) byId(key).value = '';
   applyFilters();
 });

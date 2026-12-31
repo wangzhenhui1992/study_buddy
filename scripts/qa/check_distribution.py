@@ -14,6 +14,7 @@ from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
 
 from web_offline_smoke import Family, ROOT, packaged_web
+from check_worksheets import check_printing, extract_sheets, verify_paper
 
 
 def check_every_card(page, lessons):
@@ -36,6 +37,9 @@ def check_every_card(page, lessons):
         assert row['知识目标'] in page.inner_text('#goal'), query
         assert (row['参考单元'] or '原创拓展') in page.inner_text('#route'), query
         assert page.inner_text('#identity') == ' · '.join(filter(None, (ref, unit))), query
+        assert page.inner_text('#edition') == row['上海用书范围'], query
+        assert page.locator('#preview .card').count() == 4, query
+        assert page.locator('#preview .prompt').count() == int(row['题数']), query
         expected = [i for key in ('直接先修编号', '建议先修编号') for i in row[key].split('、') if i]
         destinations = [i for i in expected if i in references]
         absent = [i for i in expected if i not in references]
@@ -60,7 +64,7 @@ def check_every_card(page, lessons):
             print(f'Checked {index}/{len(lessons)} offline catalog cards', flush=True)
     page.click('#clear')
     assert visible.count() == len(lessons)
-    assert (links, unlinked) == (358, 251)
+    assert (links, unlinked) == (415, 288)
     return dict(cards=len(lessons), references=len(references),
                 linked_prerequisites=links, listed_only=unlinked)
 
@@ -84,7 +88,7 @@ def catalog(browser, origin, out, lessons, questions, *, every_card=False):
     assert rows.count() == len(lessons)
     assert page.locator('#count').inner_text() == f'{len(lessons)} 课 · {questions} 题'
     page.screenshot(path=out / 'catalog.png')
-    for key, expected in [('hujiao', 171), ('theme', 46), ('legacy', 24)]:
+    for key, expected in [('hujiao', 171), ('theme', 46), ('legacy', 24), ('field', 120), ('original', 125)]:
         page.select_option('#kind', key)
         assert rows.count() == expected
     page.click('#clear')
@@ -108,6 +112,8 @@ def catalog(browser, origin, out, lessons, questions, *, every_card=False):
     page.select_option('#grade','3')
     page.select_option('#term','s1')
     page.select_option('#subject','english')
+    assert page.locator('#chapter option').count() == 12
+    page.select_option('#kind', 'theme')
     assert page.locator('#chapter option').count() == 7
     page.select_option('#chapter','Unit 2 Proud of you, proud of myself')
     assert rows.count() == 4
@@ -140,6 +146,7 @@ def catalog(browser, origin, out, lessons, questions, *, every_card=False):
         page.click('#done')
         page.click('#clear')
         assert rows.count() == len(lessons)
+    check_printing(page, out)
     summary = check_every_card(page, lessons) if every_card else None
     assert not errors, errors
     page.close()
@@ -153,13 +160,16 @@ def verify_courses(packs, app, lessons):
     assert len(by_id) == len(lessons) == sum(book['units'] for book in index)
     questions = sum(int(row['题数']) for row in lessons)
     assert questions == sum(book['questions'] for book in index)
-    assert (len(lessons), questions) == (492, 2149)
+    assert (len(lessons), questions) == (732, 3349)
+    sheets = extract_sheets(packs.read('Courses.html'))
+    assert len(sheets['lessons']) == len(lessons) and len(sheets['notes']) == 10
+    previous = json.loads((ROOT / 'content/extensions/progress-v1.1.json').read_bytes())
     refs = set()
     types = Counter(row['核对状态'] for row in lessons)
     assert types == {
         '沪教数学目录参考': 171, '数学旧版过渡': 24, '沪教英语主题参考': 46,
-        '统编语文单元参考': 80, '教科版科学主题': 29, '统编道德与法治主题': 39,
-        '人教英语主题': 28, '原创拓展': 75,
+        '统编语文单元参考': 102, '教科版科学主题': 43, '统编道德与法治主题': 47,
+        '人教英语主题': 54, '原创拓展': 125, '课外探索': 120,
     }
     counts = list(csv.DictReader(packs.read('Coverage.csv').decode('utf-8-sig').splitlines()))
     groups = {(row['分册'], row['学科'], row['核对状态']) for row in lessons}
@@ -175,17 +185,24 @@ def verify_courses(packs, app, lessons):
     assert not groups
     for book in index:
         raw = packs.read('Grades/' + book['file'])
-        assert book['version'] == '1.1.0'
+        assert book['version'] == '1.2.0'
+        assert len(book['school_notes']) == 2
         assert sha256(raw).hexdigest() == book['sha256']
         assert raw == app.read('web/assets/assets/grade_library/' + book['file'])
         with ZipFile(BytesIO(raw)) as sbp:
             units = json.loads(sbp.read('curriculum.json'))['units']
             stages = json.loads(sbp.read('dungeons/voyage.json'))['dungeons']
+            prompts = {q['question_id']:q for q in json.loads(sbp.read('questions/voyage.json'))['questions']}
+            materials = {m['material_id']:m for m in json.loads(sbp.read('materials/voyage.json'))['materials']}
             by_unit = {d['unit_id']:d for d in stages}
             assert len(units) == len(by_unit) == book['units']
             for unit in units:
                 key = unit['unit_id']
                 row = by_id.pop(key)
+                assert (row['本次新增'] == '是') == (key not in previous[book['pack_id']]['lessons'])
+                note = book['school_notes'][0 if unit['semester'] == 's1' else 1]
+                assert row['上海用书范围'] == sheets['notes'][row['分册']] == note
+                verify_paper(sheets['lessons'].pop(key), by_unit[key], materials, prompts)
                 assert row['知识目标'] == unit['title']
                 assert row['活动'] == by_unit[key]['title']
                 assert row['编写依据'] == unit['textbook_chapter_ref']
@@ -196,10 +213,11 @@ def verify_courses(packs, app, lessons):
                     assert row['图谱提交'].startswith('64a1614') and row['图谱知识点'] in ref['note']
                     refs.add(ref['ref_id'])
                 else:
-                    assert row['核对状态']=='原创拓展' and not unit['knowledge_points'][0]['external_refs']
-    assert not by_id
+                    kind = '课外探索' if row['编写依据'].startswith('课外探索 · ') else '原创拓展'
+                    assert row['核对状态'] == kind and not unit['knowledge_points'][0]['external_refs']
+    assert not by_id and not sheets['lessons']
     assert sum(ref.startswith('cnm_') for ref in refs) == 195
-    assert len(refs) == 417
+    assert len(refs) == 487
     assert refs == set(json.loads((ROOT / 'content/extensions/references.json').read_bytes()))
     return questions
 
@@ -225,8 +243,10 @@ def main():
     with TemporaryDirectory() as temp, ZipFile(web) as app, ZipFile(courses) as packs:
         assert app.testzip() is None and packs.testzip() is None
         questions = verify_courses(packs, app, lessons)
-        for name in ['Coverage.csv','Textbook-review.csv','Textbook-guide.md']:
+        for name in ['Coverage.csv','Textbook-review.csv','Textbook-guide.md','SHANGHAI_SCHOOL_BOOKS.md']:
             assert app.read(name) == packs.read(name) == (directory / name).read_bytes()
+        assert b'](Textbook-guide.md)' in app.read('SHANGHAI_SCHOOL_BOOKS.md')
+        assert b'](SHANGHAI_SCHOOL_BOOKS.md)' in app.read('Textbook-guide.md')
         for name in ['Notices/Taxonomy.json','Notices/CC-BY-NC-4.0.txt']:
             assert app.read(name) == packs.read(name)
         assert app.read('web/assets/assets/licenses/CC-BY-NC-4.0.txt') == packs.read('Notices/CC-BY-NC-4.0.txt')

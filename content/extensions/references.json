@@ -4804,6 +4804,120 @@
       "cne_p265"
     ]
   },
+  "cne_p008": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 1,
+    "unit": "第1单元 Making friends",
+    "name": "读懂自我介绍",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p007"
+    ]
+  },
+  "cne_p036": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 1,
+    "unit": "第2单元 Different families",
+    "name": "Who is 询问是谁",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p006"
+    ],
+    "soft": [
+      "cne_p035"
+    ]
+  },
+  "cne_p042": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 1,
+    "unit": "第3单元 Our animal friends",
+    "name": "读懂动物园的句子",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p041"
+    ]
+  },
+  "cne_p051": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 1,
+    "unit": "第4单元 Plants around us",
+    "name": "Do you like 一般疑问句",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p021"
+    ],
+    "soft": [
+      "cne_p050"
+    ]
+  },
+  "cne_p053": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 1,
+    "unit": "第4单元 Plants around us",
+    "name": "读懂水果喜好",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p052"
+    ]
+  },
+  "cne_p029": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第1单元 Meeting new people",
+    "name": "短元音 a",
+    "standards": [
+      {
+        "id": "ces-2022:1.PH.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p001"
+    ],
+    "soft": [
+      "cne_p028"
+    ]
+  },
   "cne_p031": {
     "subject": "english",
     "basis": "pep",
@@ -4842,6 +4956,24 @@
       "cne_p014"
     ]
   },
+  "cne_p058": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第3单元 Tools and senses for learning",
+    "name": "教室物品",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p057"
+    ]
+  },
   "cne_p059": {
     "subject": "english",
     "basis": "pep",
@@ -4860,6 +4992,24 @@
       "cne_p058"
     ]
   },
+  "cne_p065": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第3单元 Tools and senses for learning",
+    "name": "读懂书包里的物品",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p064"
+    ]
+  },
   "cne_p078": {
     "subject": "english",
     "basis": "pep",
@@ -4876,6 +5026,24 @@
     "hard": [],
     "soft": [
       "cne_p077"
+    ]
+  },
+  "cne_p079": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第4单元 Healthy food",
+    "name": "读懂晚餐对话",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p078"
     ]
   },
   "cne_p045": {
@@ -4914,6 +5082,98 @@
     ],
     "soft": [
       "cne_p054"
+    ]
+  },
+  "cne_p056": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第6单元 Numbers in life",
+    "name": "读懂 11 到 20 的数量",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p055"
+    ]
+  },
+  "cne_p075": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 1,
+    "unit": "第3单元 Places we live in",
+    "name": "读懂家里的位置",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p074"
+    ]
+  },
+  "cne_p217": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 1,
+    "unit": "第4单元 Helping in the community",
+    "name": "读懂学校帮手介绍",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p216"
+    ],
+    "soft": []
+  },
+  "cne_p101": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 1,
+    "unit": "第6单元 Changing for the seasons",
+    "name": "Whose 与名词所有格",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p100"
+    ]
+  },
+  "cne_p221": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 1,
+    "unit": "第6单元 Changing for the seasons",
+    "name": "读懂旅行卡片",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p220"
+    ],
+    "soft": [
+      "cne_p102"
     ]
   },
   "cne_p246": {
@@ -4955,6 +5215,24 @@
     ],
     "soft": []
   },
+  "cne_p231": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第2单元 Family rules",
+    "name": "读懂家规短文",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p230"
+    ],
+    "soft": []
+  },
   "cne_p248": {
     "subject": "english",
     "basis": "pep",
@@ -4993,6 +5271,26 @@
       "cne_p104"
     ]
   },
+  "cne_p251": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第4单元 Going shopping",
+    "name": "读懂购物小票与价签",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p250"
+    ],
+    "soft": [
+      "cne_p107"
+    ]
+  },
   "cne_p097": {
     "subject": "english",
     "basis": "pep",
@@ -5011,6 +5309,26 @@
     ],
     "soft": [
       "cne_p096"
+    ]
+  },
+  "cne_p253": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第5单元 Farms and us",
+    "name": "There be 说农场有什么",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p252"
+    ],
+    "soft": [
+      "cne_p097"
     ]
   },
   "cne_p234": {
@@ -5053,6 +5371,24 @@
       "cne_p090"
     ]
   },
+  "cne_p257": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "复习 A great weekend plan",
+    "name": "读懂周末计划短文",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p256"
+    ],
+    "soft": []
+  },
   "cne_p198": {
     "subject": "english",
     "basis": "pep",
@@ -5071,6 +5407,24 @@
     ],
     "soft": [
       "cne_p108"
+    ]
+  },
+  "cne_p112": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第1单元 Different friends",
+    "name": "读懂老师介绍",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p111"
     ]
   },
   "cne_p168": {
@@ -5093,6 +5447,24 @@
       "cne_p167"
     ]
   },
+  "cne_p170": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第3单元 Work and play",
+    "name": "读懂笔友介绍",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p169"
+    ]
+  },
   "cne_p116": {
     "subject": "english",
     "basis": "pep",
@@ -5109,6 +5481,24 @@
     "hard": [],
     "soft": [
       "cne_p115"
+    ]
+  },
+  "cne_p117": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第4单元 Healthy habits",
+    "name": "读懂一周课程",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p116"
     ]
   },
   "cne_p119": {
@@ -5149,6 +5539,24 @@
       "cne_p125"
     ]
   },
+  "cne_p132": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第6单元 Nature and us",
+    "name": "读懂自然公园",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p131"
+    ]
+  },
   "cne_p258": {
     "subject": "english",
     "basis": "pep",
@@ -5183,6 +5591,26 @@
     "hard": [],
     "soft": [
       "cne_p137"
+    ]
+  },
+  "cne_p262": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第2单元 My favourite season",
+    "name": "读懂季节与理由短文",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p261"
+    ],
+    "soft": [
+      "cne_p139"
     ]
   },
   "cne_p143": {
@@ -5221,6 +5649,24 @@
     ],
     "soft": []
   },
+  "cne_p146": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第4单元 When is the art show",
+    "name": "读懂日期通知",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p145"
+    ]
+  },
   "cne_p147": {
     "subject": "english",
     "basis": "pep",
@@ -5241,6 +5687,26 @@
       "cne_p146"
     ]
   },
+  "cne_p150": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第5单元 Whose dog is it",
+    "name": "读懂正在做的事",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p148"
+    ],
+    "soft": [
+      "cne_p149"
+    ]
+  },
   "cne_p274": {
     "subject": "english",
     "basis": "pep",
@@ -5258,6 +5724,27 @@
       "cne_p272"
     ],
     "soft": []
+  },
+  "cne_p275": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第6单元 Work quietly",
+    "name": "读懂公共场所规则",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p273"
+    ],
+    "soft": [
+      "cne_p274",
+      "cne_p154"
+    ]
   },
   "cne_p160": {
     "subject": "english",
@@ -5351,6 +5838,24 @@
       "cnc_p003"
     ]
   },
+  "cnc_p006": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第1单元 识字·天地人",
+    "name": "语文园地一·我说你做",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p005"
+    ]
+  },
   "cnc_p008": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -5406,6 +5911,24 @@
     ],
     "soft": [
       "cnc_p018"
+    ]
+  },
+  "cnc_p023": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第4单元 汉语拼音·复韵母",
+    "name": "语文园地四·给音节标调",
+    "standards": [
+      {
+        "id": "ccs-2022:1.PY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p022"
     ]
   },
   "cnc_p028": {
@@ -5483,6 +6006,42 @@
     "soft": [
       "cnc_p038"
     ]
+  },
+  "cnc_p042": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第1单元 识字·春夏秋冬",
+    "name": "识字：春夏秋冬",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p041"
+    ]
+  },
+  "cnc_p045": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第1单元 识字·春夏秋冬",
+    "name": "识字：猜字谜",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p044"
+    ],
+    "soft": []
   },
   "cnc_p046": {
     "subject": "chinese",
@@ -5636,6 +6195,24 @@
       "cnc_p078"
     ]
   },
+  "cnc_p082": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第1单元 课文·小蝌蚪找妈妈",
+    "name": "阅读《植物妈妈有办法》",
+    "standards": [
+      {
+        "id": "ccs-2022:1.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p081"
+    ]
+  },
   "cnc_p083": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -5672,6 +6249,26 @@
     ],
     "soft": [
       "cnc_p088"
+    ]
+  },
+  "cnc_p090": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第2单元 识字·场景歌",
+    "name": "语文园地二·偏旁归类",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p001"
+    ],
+    "soft": [
+      "cnc_p089"
     ]
   },
   "cnc_p094": {
@@ -5786,6 +6383,26 @@
       "cnc_p117"
     ]
   },
+  "cnc_p119": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第1单元 古诗·咏柳",
+    "name": "古诗《咏柳》",
+    "standards": [
+      {
+        "id": "ccs-2022:1.GS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p096"
+    ],
+    "soft": [
+      "cnc_p118"
+    ]
+  },
   "cnc_p124": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -5840,6 +6457,24 @@
     "hard": [],
     "soft": [
       "cnc_p129"
+    ]
+  },
+  "cnc_p131": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第3单元 识字·神州谣",
+    "name": "识字：《「贝」的故事》",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p130"
     ]
   },
   "cnc_p137": {
@@ -5957,6 +6592,46 @@
       "cnc_p160"
     ]
   },
+  "cnc_p162": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第1单元 课文·大青树下的小学",
+    "name": "语文园地一·部首查字典",
+    "standards": [
+      {
+        "id": "ccs-2022:2.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p090"
+    ],
+    "soft": [
+      "cnc_p161"
+    ]
+  },
+  "cnc_p164": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第2单元 古诗·山行",
+    "name": "古诗《山行》",
+    "standards": [
+      {
+        "id": "ccs-2022:2.GS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p143"
+    ],
+    "soft": [
+      "cnc_p163"
+    ]
+  },
   "cnc_p169": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -5975,6 +6650,26 @@
     ],
     "soft": [
       "cnc_p168"
+    ]
+  },
+  "cnc_p170": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第2单元 古诗·山行",
+    "name": "语文园地二·ABB 和 AABB 式词语",
+    "standards": [
+      {
+        "id": "ccs-2022:2.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p070"
+    ],
+    "soft": [
+      "cnc_p169"
     ]
   },
   "cnc_p174": {
@@ -6087,6 +6782,24 @@
       "cnc_p198"
     ]
   },
+  "cnc_p205": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第1单元 古诗·绝句",
+    "name": "阅读《昆虫备忘录》",
+    "standards": [
+      {
+        "id": "ccs-2022:2.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p204"
+    ]
+  },
   "cnc_p206": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -6149,6 +6862,24 @@
       "cnc_p215"
     ]
   },
+  "cnc_p221": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第4单元 古诗·元日",
+    "name": "阅读《赵州桥》",
+    "standards": [
+      {
+        "id": "ccs-2022:2.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p220"
+    ]
+  },
   "cnc_p223": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -6202,6 +6933,24 @@
     "hard": [],
     "soft": [
       "cnc_p230"
+    ]
+  },
+  "cnc_p232": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第7单元 课文·火烧云",
+    "name": "阅读《火烧云》",
+    "standards": [
+      {
+        "id": "ccs-2022:2.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p231"
     ]
   },
   "cnc_p235": {
@@ -6278,6 +7027,24 @@
       "cnc_p247"
     ]
   },
+  "cnc_p249": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第2单元 课文·一个豆荚里的五粒豆",
+    "name": "语文园地二·同音字：在和再、做和作",
+    "standards": [
+      {
+        "id": "ccs-2022:2.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p248"
+    ]
+  },
   "cnc_p255": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -6314,6 +7081,24 @@
     "hard": [],
     "soft": [
       "cnc_p259"
+    ]
+  },
+  "cnc_p261": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第4单元 神话·盘古开天地",
+    "name": "快乐读书吧：很久很久以前",
+    "standards": [
+      {
+        "id": "ccs-2022:2.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p260"
     ]
   },
   "cnc_p264": {
@@ -6413,6 +7198,24 @@
       "cnc_p286"
     ]
   },
+  "cnc_p292": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第2单元 课文·琥珀",
+    "name": "语文园地二·多音字：假、散、便、发",
+    "standards": [
+      {
+        "id": "ccs-2022:2.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p291"
+    ]
+  },
   "cnc_p293": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -6429,6 +7232,24 @@
     "hard": [],
     "soft": [
       "cnc_p292"
+    ]
+  },
+  "cnc_p294": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第2单元 课文·琥珀",
+    "name": "快乐读书吧：十万个为什么",
+    "standards": [
+      {
+        "id": "ccs-2022:2.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p293"
     ]
   },
   "cnc_p299": {
@@ -6587,6 +7408,26 @@
       "cnc_p332"
     ]
   },
+  "cnc_p334": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第2单元 课文·冀中的地道战",
+    "name": "语文园地二·成语运用",
+    "standards": [
+      {
+        "id": "ccs-2022:3.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p211"
+    ],
+    "soft": [
+      "cnc_p333"
+    ]
+  },
   "cnc_p337": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -6658,6 +7499,24 @@
       "cnc_p351"
     ],
     "soft": []
+  },
+  "cnc_p353": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第6单元 课文·慈母情深",
+    "name": "语文园地六·形近字：戴、载、裁",
+    "standards": [
+      {
+        "id": "ccs-2022:3.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p352"
+    ]
   },
   "cnc_p359": {
     "subject": "chinese",
@@ -6733,6 +7592,24 @@
     ],
     "soft": []
   },
+  "cnc_p377": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第2单元 名著·草船借箭",
+    "name": "语文园地二·成语（神机妙算、完好无缺等）",
+    "standards": [
+      {
+        "id": "ccs-2022:3.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p376"
+    ]
+  },
   "cnc_p379": {
     "subject": "chinese",
     "basis": "tongbian",
@@ -6789,6 +7666,24 @@
       "cnc_p332",
       "cnc_p390",
       "cnc_p388"
+    ],
+    "soft": []
+  },
+  "cnc_p395": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第6单元 文言文·自相矛盾",
+    "name": "习作：神奇的探险之旅",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p394"
     ],
     "soft": []
   },
@@ -6850,6 +7745,24 @@
     ],
     "soft": [
       "cnc_p404"
+    ]
+  },
+  "cnd_p003": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 1,
+    "unit": "第1单元 我是小学生啦",
+    "name": "这是我们的校园",
+    "standards": [
+      {
+        "id": "cds-2022:1.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p002"
     ]
   },
   "cnd_p004": {
@@ -6944,6 +7857,24 @@
       "cnd_p017"
     ]
   },
+  "cnd_p022": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 2,
+    "unit": "第2单元 我们一起长大",
+    "name": "请帮我一下",
+    "standards": [
+      {
+        "id": "cds-2022:1.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p021"
+    ]
+  },
   "cnd_p024": {
     "subject": "morality",
     "basis": "morality",
@@ -7015,6 +7946,24 @@
     "soft": [
       "cnd_p034"
     ]
+  },
+  "cnd_p038": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 1,
+    "unit": "第2单元 我爱我们班",
+    "name": "班级生活有规则",
+    "standards": [
+      {
+        "id": "cds-2022:1.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p037"
+    ],
+    "soft": []
   },
   "cnd_p039": {
     "subject": "morality",
@@ -7106,6 +8055,24 @@
       "cnd_p054"
     ]
   },
+  "cnd_p056": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 2,
+    "unit": "第2单元 大自然，谢谢您",
+    "name": "我是一张纸",
+    "standards": [
+      {
+        "id": "cds-2022:1.ZR.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p055"
+    ],
+    "soft": []
+  },
   "cnd_p058": {
     "subject": "morality",
     "basis": "morality",
@@ -7196,6 +8163,24 @@
     "hard": [],
     "soft": [
       "cnd_p072"
+    ]
+  },
+  "cnd_p075": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 1,
+    "unit": "第4单元 公共生活靠大家",
+    "name": "我们都是热心人",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p074"
     ]
   },
   "cnd_p076": {
@@ -7291,6 +8276,27 @@
     "hard": [],
     "soft": [
       "cnd_p085"
+    ]
+  },
+  "cnd_p089": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 2,
+    "unit": "第4单元 我们来交往",
+    "name": "待人要诚信",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p087"
+    ],
+    "soft": [
+      "cnd_p088",
+      "cnd_p058"
     ]
   },
   "cnd_p092": {
@@ -7408,6 +8414,26 @@
     "soft": [
       "cnd_p105",
       "cnd_p100"
+    ]
+  },
+  "cnd_p107": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 2,
+    "unit": "第2单元 做聪明的消费者",
+    "name": "有多少浪费本可以避免",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p106"
+    ],
+    "soft": [
+      "cnd_p101"
     ]
   },
   "cnd_p108": {
@@ -7559,6 +8585,25 @@
       "cnd_p076"
     ]
   },
+  "cnd_p132": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 5,
+    "term": 2,
+    "unit": "第2单元 公共生活靠大家",
+    "name": "我参与 我奉献",
+    "standards": [
+      {
+        "id": "cds-2022:3.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p131",
+      "cnd_p075"
+    ]
+  },
   "cnd_p134": {
     "subject": "morality",
     "basis": "morality",
@@ -7593,6 +8638,24 @@
     "hard": [],
     "soft": [
       "cns_p001"
+    ]
+  },
+  "cns_p004": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 1,
+    "term": 1,
+    "unit": "第1单元 周围的植物",
+    "name": "给植物画张「像」",
+    "standards": [
+      {
+        "id": "css-2022:1.SM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p003"
     ]
   },
   "cns_p009": {
@@ -7631,6 +8694,24 @@
       "cns_p016"
     ]
   },
+  "cns_p018": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 1,
+    "term": 2,
+    "unit": "第1单元 身边的物体",
+    "name": "比较物体的轻重",
+    "standards": [
+      {
+        "id": "css-2022:1.WZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p017"
+    ]
+  },
   "cns_p027": {
     "subject": "science",
     "basis": "science",
@@ -7664,6 +8745,24 @@
     ],
     "hard": [],
     "soft": []
+  },
+  "cns_p034": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 2,
+    "term": 1,
+    "unit": "第1单元 造房子",
+    "name": "设计小房子",
+    "standards": [
+      {
+        "id": "css-2022:1.JG.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p033"
+    ]
   },
   "cns_p041": {
     "subject": "science",
@@ -7701,6 +8800,24 @@
       "cns_p047"
     ]
   },
+  "cns_p050": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 2,
+    "term": 2,
+    "unit": "第1单元 探秘恐龙",
+    "name": "复原恐龙",
+    "standards": [
+      {
+        "id": "css-2022:1.SM.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p049"
+    ]
+  },
   "cns_p054": {
     "subject": "science",
     "basis": "science",
@@ -7733,6 +8850,26 @@
     "hard": [],
     "soft": [
       "cns_p063"
+    ]
+  },
+  "cns_p065": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 1,
+    "unit": "第1单元 天气",
+    "name": "观测风",
+    "standards": [
+      {
+        "id": "css-2022:2.DQ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p040"
+    ],
+    "soft": [
+      "cns_p064"
     ]
   },
   "cns_p068": {
@@ -7771,6 +8908,24 @@
     ],
     "soft": [
       "cns_p072"
+    ]
+  },
+  "cns_p078": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 1,
+    "unit": "第3单元 物体的运动",
+    "name": "直线运动和曲线运动",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p077"
     ]
   },
   "cns_p079": {
@@ -7849,6 +9004,46 @@
       "cns_p093"
     ]
   },
+  "cns_p095": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 2,
+    "unit": "第3单元 只有一个地球",
+    "name": "地球的卫星",
+    "standards": [
+      {
+        "id": "css-2022:2.DQ.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p044"
+    ],
+    "soft": [
+      "cns_p094"
+    ]
+  },
+  "cns_p097": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 2,
+    "unit": "第3单元 只有一个地球",
+    "name": "一天中影子的变化",
+    "standards": [
+      {
+        "id": "css-2022:2.DQ.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p082"
+    ],
+    "soft": [
+      "cns_p096"
+    ]
+  },
   "cns_p101": {
     "subject": "science",
     "basis": "science",
@@ -7902,6 +9097,62 @@
     ],
     "hard": [],
     "soft": []
+  },
+  "cns_p116": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 1,
+    "unit": "第3单元 声音",
+    "name": "声音的高低",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p114"
+    ],
+    "soft": [
+      "cns_p115"
+    ]
+  },
+  "cns_p119": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 1,
+    "unit": "第3单元 声音",
+    "name": "保护听力",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p118"
+    ]
+  },
+  "cns_p121": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 2,
+    "unit": "第1单元 植物的生长变化",
+    "name": "种子长出了根",
+    "standards": [
+      {
+        "id": "css-2022:2.SM.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p228"
+    ]
   },
   "cns_p125": {
     "subject": "science",
@@ -7993,6 +9244,42 @@
       "cns_p235"
     ]
   },
+  "cns_p147": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 1,
+    "unit": "第2单元 工具与技术",
+    "name": "妙用滑轮",
+    "standards": [
+      {
+        "id": "css-2022:3.JG.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p146"
+    ]
+  },
+  "cns_p149": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 1,
+    "unit": "第2单元 工具与技术",
+    "name": "社会发展与工具和技术",
+    "standards": [
+      {
+        "id": "css-2022:3.JG.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p148"
+    ]
+  },
   "cns_p154": {
     "subject": "science",
     "basis": "science",
@@ -8030,6 +9317,24 @@
     ],
     "soft": [
       "cns_p160"
+    ]
+  },
+  "cns_p166": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 2,
+    "unit": "第1单元 生物与环境",
+    "name": "当环境改变了",
+    "standards": [
+      {
+        "id": "css-2022:3.SM.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p165"
     ]
   },
   "cns_p167": {

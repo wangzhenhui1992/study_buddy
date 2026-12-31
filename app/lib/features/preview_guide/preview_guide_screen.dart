@@ -518,8 +518,8 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
         gameState.pack.packRoot,
       );
     } catch (_) {
-      _playSfx(SfxCue.gentleRetry, gameState.pack.packRoot);
       if (mounted) {
+        _playSfx(SfxCue.gentleRetry, gameState.pack.packRoot);
         setState(() {
           _completionErrorMessage = '保存预习收获时遇到一点小波动，请再点一次按钮重试哦！';
         });

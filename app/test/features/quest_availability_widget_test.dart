@@ -118,6 +118,7 @@ void main() {
       final mathOnly = settings.copyWith(enabledSubjects: ['math']);
       final partial = quest.copyWith(progressCount: 1);
       await db.sessions.upsertDailyQuests([partial]);
+      providers.read(parentGateTokenProvider.notifier).grantAccess();
       await controller.saveParentSettings(mathOnly);
       await _tap(t, 'quests_tab_weekly');
       expect(_key('quest_paused_${quest.id}'), findsOneWidget);

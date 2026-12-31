@@ -11,7 +11,7 @@ from threading import Event, Thread
 
 from playwright.sync_api import sync_playwright
 
-from web_family_smoke import TouchFamily, local_build
+from web_family_smoke import TouchFamily, grade_book, local_build
 from web_offline_smoke import BUILD, ROOT, Handler, packaged_web
 
 
@@ -38,14 +38,14 @@ def upgrade_site(previous, current, upgraded):
             server.shutdown()
 
 
-def load_app(family, expected_js, *, reload=False):
+def load_app(family, expected_js, *, reload=False, expected=None):
     with family.page.expect_response(re.compile(r"/main\.dart\.js(?:\?.*)?$"), timeout=60000) as js:
         if reload:
             family.page.reload()
         else:
             family.page.goto(family.origin, wait_until="load", timeout=60000)
     assert sha256(js.value.body()).hexdigest() == expected_js, "Unexpected Web release loaded"
-    family.ready(PREPARE if reload else "开启冒险")
+    family.ready(expected or (PREPARE if reload else "开启冒险"))
 
 
 def onboard(family, *, previous):
@@ -127,12 +127,12 @@ def install(family, book, checkpoint):
         family.tap(digit)
     family.tap("确认验证")
     family.expect("家长守护中心")
-    family.expect(book["title"])
+    family.expect_book(book)
     family.expect("安装课程")
     family.check(checkpoint + "-preselected")
     family.tap("安装课程")
     family.expect("SHA-256 校验通过", timeout=30000)
-    family.expect(f"已安装「{book['title']}」")
+    family.expect(f"已安装「{book['title']}」 · v{book['version']}")
     family.check(checkpoint + "-installed")
     family.tap("返回冒险")
     family.expect(BOOK)
@@ -191,7 +191,7 @@ def main():
     parser = ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--bundle", type=Path, help="Extracted folder containing start_web.py")
-    mode.add_argument("--previous", type=Path, help="Serve a 1.2.0 Web root before the current build")
+    mode.add_argument("--previous", type=Path, help="Serve a 1.1.0, 1.2.0 or 1.2.1 Web root first")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--width", type=int, choices=(1024, 1280), default=1024)
     args = parser.parse_args()
@@ -199,7 +199,7 @@ def main():
     out = args.out or ROOT / "app/build" / f"qa-grade{suffix}-{args.width}"
     web = args.bundle / "web" if args.bundle else BUILD
     index = web / "assets/assets/grade_library/catalog.json"
-    book = next(p for p in json.loads(index.read_bytes())["packs"] if p["grade"] == 3)
+    book = grade_book(web, 3)
     report = {
         "checks": [], "errors": [], "external_requests": [], "local_requests": 0,
         "viewports": {}, "passed": False, "pack": book["pack_id"],
@@ -207,11 +207,13 @@ def main():
         "version": json.loads((web / "version.json").read_bytes()),
         "web_js_sha256": sha256((web / "main.dart.js").read_bytes()).hexdigest(),
         "grade_catalog_sha256": sha256(index.read_bytes()).hexdigest(),
+        "course_version": book["version"],
+        "units": book["units"], "questions": book["questions"],
     }
     if args.previous:
         report["previous_version"] = json.loads((args.previous / "version.json").read_bytes())
         report["previous_js_sha256"] = sha256((args.previous / "main.dart.js").read_bytes()).hexdigest()
-        assert report["previous_version"]["version"] == "1.2.0"
+        assert report["previous_version"]["version"] in ("1.1.0", "1.2.0", "1.2.1")
         assert report["previous_js_sha256"] != report["web_js_sha256"], "Build the new Web release first"
         upgraded = Event()
         site = upgrade_site(args.previous, web, upgraded)
@@ -226,14 +228,24 @@ def main():
         family = TouchFamily(browser, origin, out / "grade", report, size)
         try:
             load_app(family, report.get("previous_js_sha256", report["web_js_sha256"]))
-            onboard(family, previous=bool(args.previous))
+            # 1.2.1 introduced the grade preparation screen. Older releases
+            # showed grade-one challenges even after selecting grade three.
+            wrong_island = args.previous and report["previous_version"]["version"] != "1.2.1"
+            onboard(family, previous=bool(wrong_island))
             if args.previous:
+                if not wrong_island:
+                    waiting(family, "01-previous-awaiting-install")
                 upgraded.set()
                 load_app(family, report["web_js_sha256"], reload=True)
             trial_and_cancel(family)
             install(family, book, "08-install")
+            family.expect("下一站")
+            family.center("去挑战 珊瑚灯亮了")
             learn(family)
+            family.expect("接着学")
+            family.center("去挑战 珊瑚灯亮了")
             reinstall(family, book)
+            assert not report["errors"], report["errors"]
             report["passed"] = True
         except Exception as error:
             report["errors"].append(str(error)[:480] or repr(error))

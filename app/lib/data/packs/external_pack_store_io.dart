@@ -143,6 +143,7 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
 
   final String? _customRootPath;
   final SbpFileGateway _fileGateway;
+  static const _receiptName = '.study-buddy-install.sha256';
 
   @override
   SbpFileGateway get fileGateway => _fileGateway;
@@ -158,6 +159,10 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
     final dir = Directory(rootPath);
     if (!dir.existsSync()) {
       dir.createSync(recursive: true);
+    }
+    if (FileSystemEntity.typeSync(rootPath, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      throw FileSystemException('无法读取本机课程目录。', rootPath);
     }
     return dir;
   }
@@ -182,21 +187,54 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
     return root.path;
   }
 
-  @override
-  Future<bool> hasLocalPackPayload(String packId) async {
-    try {
-      final dirPath = await _packDirectoryPath(packId);
-      final manifestFile = File(p.join(dirPath, 'pack.manifest.json'));
-      return manifestFile.existsSync();
-    } catch (_) {
-      return false;
+  // existsSync also returns false on access errors. Only an absent directory
+  // means there is nothing to replace. A missing manifest is a damaged copy.
+  List<FileSystemEntity>? _payloadEntries(String path) {
+    final entry = Directory(path)
+        .parent
+        .listSync(followLinks: false)
+        .where((item) => item.path == path)
+        .firstOrNull;
+    if (entry == null) return null;
+    if (entry is! Directory) {
+      throw FileSystemException('无法读取本机课程目录。', path);
     }
+    return entry.listSync(followLinks: false);
   }
 
   @override
-  Future<PackAssetSource> openLocalPackSource(String packId) async {
-    final dirPath = await _packDirectoryPath(packId);
-    return DirectoryPackAssetSource(directoryPath: dirPath);
+  Future<bool> hasLocalPackPayload(String packId) async =>
+      _payloadEntries(await _packDirectoryPath(packId)) != null;
+
+  @override
+  Future<PackAssetSource> openLocalPackSource(
+    String packId, {
+    required String expectedChecksum,
+  }) async => _verifiedSource(
+        await _packDirectoryPath(packId),
+        expectedChecksum,
+        allowLegacy: true,
+      );
+
+  Future<PackAssetSource> _verifiedSource(
+    String path,
+    String expectedChecksum, {
+    bool allowLegacy = false,
+  }) async {
+    final receipt = _payloadEntries(path)
+        ?.where((item) => p.basename(item.path) == _receiptName)
+        .firstOrNull;
+    // Older IO installs only saved the individual file checksums. These
+    // cannot recover the archive SHA-256 of the original compressed bytes.
+    if (receipt != null || !allowLegacy) {
+      const digestBytes = 7 + 64; // sha256: followed by 64 lowercase hex digits.
+      if (receipt is! File ||
+          receipt.lengthSync() != digestBytes ||
+          await receipt.readAsString() != expectedChecksum) {
+        throw const FormatException('本机保存的课程与安装记录不符。');
+      }
+    }
+    return DirectoryPackAssetSource(directoryPath: path);
   }
 
   @override
@@ -253,6 +291,12 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
       );
       await checksumsFile.writeAsBytes(decoded.rawChecksumsBytes, flush: true);
 
+      // Never overwrite an archive entry with an app-owned receipt. A
+      // collision aborts staging before touching an existing installation.
+      final receipt = File(p.join(canonicalStaging, _receiptName));
+      await receipt.create(exclusive: true);
+      await receipt.writeAsString(decoded.archiveSha256, flush: true);
+
       // Quick sanity check on staged manifest before touching target directory.
       final stagedManifest = File(p.join(canonicalStaging, 'pack.manifest.json'));
       if (!stagedManifest.existsSync()) {
@@ -268,10 +312,11 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
 
       // 2. Move any existing version to `.rollback` before atomic rename.
       final targetDir = Directory(targetPath);
+      final replacing = _payloadEntries(targetPath) != null;
       if (rollbackDir.existsSync()) {
         rollbackDir.deleteSync(recursive: true);
       }
-      if (targetDir.existsSync()) {
+      if (replacing) {
         targetDir.renameSync(rollbackDir.path);
         movedExistingToRollback = true;
       }
@@ -286,7 +331,7 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
 
       // 4. The live directory can fail reads even after a successful rename.
       final verified = await validate(
-        DirectoryPackAssetSource(directoryPath: targetPath),
+        await _verifiedSource(targetPath, newRecord.checksum),
       );
       // 5. Commit installed_packs metadata row.
       await storage.profiles.upsertInstalledPack(newRecord);
