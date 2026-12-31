@@ -5,9 +5,20 @@
 
 ---
 
+## 下载 Android 家庭验收版
+
+支持 Android 7.0 及以上平板。**不确定设备型号时，选[通用版 ZIP（42.6 MiB）](https://github.com/wangzhenhui1992/study_buddy/archive/refs/tags/android-1.2.0-universal.zip)**。解压后打开文件夹，点击其中的 APK。已安装旧版的家庭请先到「家长 → 离线备份 → 另存到设备」导出档案，再覆盖安装。遇到签名冲突时请保留原应用和数据。
+
+| 设备 | 直接安装 | 压缩下载 | 核对解压后的 APK |
+| --- | --- | --- | --- |
+| 通用版，支持 ARM64、32 位 ARM 和 x86_64 | [APK · 78.9 MiB](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/689da78fe727b9b0bc9ad58981576fdf308073c5/StudyBuddy-1.2.0-internal-release.apk) | [ZIP · 42.6 MiB](https://github.com/wangzhenhui1992/study_buddy/archive/refs/tags/android-1.2.0-universal.zip) | [SHA-256](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/689da78fe727b9b0bc9ad58981576fdf308073c5/SHA256SUMS.txt) |
+| 仅限 ARM64，课程和功能相同 | [APK · 35.1 MiB](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/285583205300b73cf8e4dc88a16ca4d64b3554f4/StudyBuddy-1.2.0-arm64.apk) | [ZIP · 22.8 MiB](https://github.com/wangzhenhui1992/study_buddy/archive/refs/tags/android-1.2.0-arm64.zip) | [SHA-256](https://raw.githubusercontent.com/wangzhenhui1992/study_buddy/285583205300b73cf8e4dc88a16ca4d64b3554f4/SHA256SUMS.txt) |
+
+[查看 v1.2.0 预发布说明](https://github.com/wangzhenhui1992/study_buddy/releases/tag/v1.2.0) · [安装与备份指南](docs/RELEASE.md)
+
 ## 当前状态
 
-**1.2.0（构建号 3）家庭内部验收版**，支持 Android 横屏平板和本地 Web。初次使用请看[家庭安装与备份指南](docs/RELEASE.md)。两份 APK 使用同一调试证书，日常试用请选 Release。升级前请将学习档案另存到应用之外，私下保管。
+**1.2.0（构建号 3）家庭内部验收版**，支持 Android 横屏平板和本地 Web。以上两个安装包均为 Release 构建，使用同一调试证书签名，仅供家庭非商业试用。请妥善保管未加密的学习备份。
 
 原启航包保持不变。家长可在「内容包管理」离线选装[五份分级拓展](content/extensions/README.md)，覆盖一至五年级上下册的语文、数学、英语和综合素养，共 492 课、2149 题。每课配导学、互动分镜和副本。家长可按学期与学科选课，卸载课程后保留学习历史。旧家庭可在「内容包管理」确认将课程 1.0.0 切换到 1.1.0。
 
