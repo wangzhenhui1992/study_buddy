@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_router.dart';
+import '../../content_engine/pack_asset_source.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../domain/equipment/equipment.dart';
 import '../../domain/models/models.dart';
@@ -141,11 +142,18 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
     super.dispose();
   }
 
-  void _playVoice(VoiceScript script, String packRoot) {
+  PackLocation? _locationFor(String entityId) => ref
+      .read(gameSessionControllerProvider)
+      .valueOrNull
+      ?.pack
+      .locationForEntity(entityId);
+
+  void _playVoice(VoiceScript script, String packRoot, String ownerId) {
     unawaited(
       ref.read(audioVoiceServiceProvider).speak(
             script,
             packRootPath: packRoot,
+            packLocation: _locationFor(ownerId),
           ),
     );
   }
@@ -175,7 +183,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
     });
     unawaited(_hopController.forward(from: 0));
     _playSfx(SfxCue.tap, packRoot);
-    _playVoice(petTapScript, packRoot);
+    _playVoice(petTapScript, packRoot, companion.companionId);
   }
 
   Future<void> _handleFeedSnack({
@@ -216,7 +224,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
       });
       unawaited(_hopController.forward(from: 0));
       _playSfx(result.evolved ? SfxCue.victory : SfxCue.correct, packRoot);
-      _playVoice(feedScript, packRoot);
+      _playVoice(feedScript, packRoot, companion.companionId);
 
       if (result.evolved) {
         await _showEvolutionCelebrationDialog(
@@ -366,7 +374,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
       });
       unawaited(_hopController.forward(from: 0));
       _playSfx(SfxCue.stageAdvance, packRoot);
-      _playVoice(target.greetingVoice, packRoot);
+      _playVoice(target.greetingVoice, packRoot, target.companionId);
     } catch (_) {
       if (!mounted) {
         return;
@@ -421,7 +429,11 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
       unawaited(_hopController.forward(from: 0));
       _playSfx(SfxCue.correct, packRoot);
       if (isPetGear && companion.petInteractions?.equipGear != null) {
-        _playVoice(companion.petInteractions!.equipGear, packRoot);
+        _playVoice(
+          companion.petInteractions!.equipGear,
+          packRoot,
+          companion.companionId,
+        );
       }
     } catch (_) {
       if (!mounted) {
@@ -483,7 +495,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
     StorybookPage page,
     String packRoot,
   ) async {
-    _playVoice(page.voiceScript, packRoot);
+    _playVoice(page.voiceScript, packRoot, page.pageId);
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -501,6 +513,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
                       mediaRef: page.visual,
                       fallbackKey: page.pageId,
                       packRootPath: packRoot,
+                      packLocation: _locationFor(page.pageId),
                       height: 200,
                       borderRadius: 20,
                     ),
@@ -532,7 +545,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
                           ),
                           label: '重听朗读',
                           onPressed: () =>
-                              _playVoice(page.voiceScript, packRoot),
+                              _playVoice(page.voiceScript, packRoot, page.pageId),
                         ),
                         const Spacer(),
                         TactileGameButton(
@@ -1546,6 +1559,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
             mediaRef: snack.visual,
             fallbackKey: snack.rewardId,
             packRootPath: packRoot,
+            packLocation: _locationFor(snack.rewardId),
             width: 54,
             height: 54,
             borderRadius: 14,
@@ -1992,6 +2006,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
             mediaRef: reward.visual,
             fallbackKey: reward.rewardId,
             packRootPath: packRoot,
+            packLocation: _locationFor(reward.rewardId),
             width: 48,
             height: 48,
             borderRadius: 12,
@@ -2208,6 +2223,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
                           mediaRef: decor.visual,
                           fallbackKey: decor.rewardId,
                           packRootPath: packRoot,
+                          packLocation: _locationFor(decor.rewardId),
                           width: 48,
                           height: 48,
                           borderRadius: 12,
@@ -2373,6 +2389,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
                       mediaRef: page.visual,
                       fallbackKey: page.pageId,
                       packRootPath: packRoot,
+                      packLocation: _locationFor(page.pageId),
                       width: 82,
                       height: 66,
                       borderRadius: 12,
@@ -2410,7 +2427,8 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
                         'treehouse_page_voice_${page.pageId}',
                       ),
                       size: StudyBuddyColors.minButtonHeight,
-                      onPressed: () => _playVoice(page.voiceScript, packRoot),
+                      onPressed: () =>
+                          _playVoice(page.voiceScript, packRoot, page.pageId),
                     ),
                   ],
                 ),
@@ -2553,6 +2571,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
               mediaRef: badge.visual,
               fallbackKey: badge.rewardId,
               packRootPath: packRoot,
+              packLocation: _locationFor(badge.rewardId),
               width: 44,
               height: 44,
               borderRadius: 12,

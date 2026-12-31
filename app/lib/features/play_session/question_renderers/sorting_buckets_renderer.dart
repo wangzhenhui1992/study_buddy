@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import '../../shared/art/art.dart';
 import '../../shared/theme/theme.dart';
@@ -15,6 +16,7 @@ class SortingBucketsRenderer extends StatefulWidget {
     super.key,
     required this.question,
     required this.packRootPath,
+    this.packLocation,
     required this.isLockedCorrect,
     required this.lastWasWrong,
     required this.retryShakeNonce,
@@ -24,6 +26,7 @@ class SortingBucketsRenderer extends StatefulWidget {
 
   final QuestionItem question;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool isLockedCorrect;
   final bool lastWasWrong;
   final int retryShakeNonce;
@@ -337,6 +340,7 @@ class _SortingBucketsRendererState extends State<SortingBucketsRenderer> {
               mediaRef: item.media,
               fallbackKey: item.media!.path,
               packRootPath: widget.packRootPath,
+              packLocation: widget.packLocation,
               width: 44,
               height: 44,
               borderRadius: 10,

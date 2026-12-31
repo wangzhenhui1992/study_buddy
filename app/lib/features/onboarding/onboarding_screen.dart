@@ -322,10 +322,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     key: ValueKey<String>('preset_nickname_$name'),
                     onPressed: () => _selectPresetNickname(name),
                     minHeight: StudyBuddyColors.minButtonHeight,
-                    minWidth: 72,
+                    // Keep all six presets on one line on a 1024 × 600 tablet,
+                    // including the area reserved for Android system bars.
+                    minWidth: compact ? 60 : 72,
                     borderRadius: 18,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 10 : 14,
                       vertical: 10,
                     ),
                     backgroundColor: _nicknameController.text.trim() == name

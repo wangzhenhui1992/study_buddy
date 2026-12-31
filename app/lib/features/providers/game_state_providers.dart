@@ -55,6 +55,7 @@ class AppGameState {
     this.kpMasteryById = const <String, KpMasteryRecord>{},
     this.mistakes = const <MistakeRecord>[],
     this.recentSessions = const <SessionLogRecord>[],
+    this.completedLessonKeys = const <(String, String)>{},
     this.streakState,
     this.dailyQuests = const <DailyQuestRecord>[],
     this.weeklyQuests = const <DailyQuestRecord>[],
@@ -93,6 +94,7 @@ class AppGameState {
   final Map<String, KpMasteryRecord> kpMasteryById;
   final List<MistakeRecord> mistakes;
   final List<SessionLogRecord> recentSessions;
+  final Set<(String, String)> completedLessonKeys;
   final StreakStateRecord? streakState;
   final List<DailyQuestRecord> dailyQuests;
   final List<DailyQuestRecord> weeklyQuests;
@@ -268,13 +270,15 @@ class AppGameState {
         for (final m in activeMistakes) m.questionId: m,
       });
 
-  bool isMaterialPreviewed(String materialId) => recentSessions.any(
+  bool isMaterialPreviewed(String materialId) =>
+      completedLessonKeys.contains(('preview', materialId)) || recentSessions.any(
         (s) => s.scenarioType == 'preview' && s.dungeonId == materialId,
       );
 
   /// True when the child has completed the offline micro-lesson [videoId] at
   /// least once (`session_logs.scenario_type == 'video_lesson'`).
-  bool isVideoCompleted(String videoId) => recentSessions.any(
+  bool isVideoCompleted(String videoId) =>
+      completedLessonKeys.contains(('video_lesson', videoId)) || recentSessions.any(
         (s) => s.scenarioType == 'video_lesson' && s.dungeonId == videoId,
       );
 
@@ -397,6 +401,7 @@ class AppGameState {
       kpMasteryById: kpMasteryById ?? this.kpMasteryById,
       mistakes: mistakes ?? this.mistakes,
       recentSessions: recentSessions ?? this.recentSessions,
+      completedLessonKeys: completedLessonKeys,
       streakState: streakState ?? this.streakState,
       dailyQuests: dailyQuests ?? this.dailyQuests,
       weeklyQuests: weeklyQuests ?? this.weeklyQuests,
@@ -664,6 +669,9 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     final mastery = await storage.dungeons.getKpMasteryMap(profile.id);
     final mistakes = await storage.dungeons.listMistakes(profile.id);
     final logs = await storage.sessions.listSessionLogs(profile.id, limit: 200);
+    final completedLessons = logs.length == 200
+        ? await storage.sessions.completedLessonKeys(profile.id)
+        : const <(String, String)>{};
 
     // 1. Idempotently ensure daily (3-5) and weekly (3) quests for today.
     final existingQuests = await storage.sessions.listDailyQuests(profile.id);
@@ -742,6 +750,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       kpMasteryById: mastery,
       mistakes: mistakes,
       recentSessions: logs,
+      completedLessonKeys: completedLessons,
       streakState: ensuredStreak,
       dailyQuests: questSnapshot.dailyQuests,
       weeklyQuests: questSnapshot.weeklyQuests,
@@ -1302,25 +1311,25 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
           ),
       ];
 
+      final checkinAndQuests = _planLearningCheckinAndQuests(
+        current: current,
+        latestProfile: updatedProfile,
+        triggerScenario: QuestTriggerScenarios.preview,
+        count: 1,
+        subject: material.subject,
+        nowMs: nowMs,
+      );
+
       await storage.completePreviewTransaction(
         PreviewCompletionWriteRequest(
           updatedProfile: updatedProfile,
+          checkin: checkinAndQuests.checkinResult.writeRequest,
           updatedCompanion: bondUpdate?.state,
           kpMasteryUpdates: kpUpdates,
           sessionLog: sessionLog,
           mistakeUpdates: mistakeUpdates,
           nowMs: nowMs,
         ),
-      );
-
-      final checkinAndQuests = await _applyLearningCheckinAndQuests(
-        current: current,
-        latestProfile: updatedProfile,
-        storage: storage,
-        triggerScenario: QuestTriggerScenarios.preview,
-        count: 1,
-        subject: material.subject,
-        nowMs: nowMs,
       );
 
       await _reloadUnlocked();
@@ -1440,10 +1449,10 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         durationSec: completion.watchedDurationSec < 1
             ? 1
             : completion.watchedDurationSec,
-        correctCount: safeCorrect,
+        correctCount: completion.pauseCheckFirstTryCorrectCount.clamp(0, safeTotal),
         totalCount: safeTotal,
         correctRate: rate,
-        hintsUsed: 0,
+        hintsUsed: completion.hintsUsed,
         starsEarned: 3,
         xpEarned: xpReward,
         stardustEarned: effectiveStardust,
@@ -1462,25 +1471,25 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
           ),
       ];
 
+      final checkinAndQuests = _planLearningCheckinAndQuests(
+        current: current,
+        latestProfile: updatedProfile,
+        triggerScenario: QuestTriggerScenarios.preview,
+        count: 1,
+        subject: video.subject,
+        nowMs: nowMs,
+      );
+
       await storage.completePreviewTransaction(
         PreviewCompletionWriteRequest(
           updatedProfile: updatedProfile,
+          checkin: checkinAndQuests.checkinResult.writeRequest,
           updatedCompanion: bondUpdate?.state,
           kpMasteryUpdates: kpUpdates,
           sessionLog: sessionLog,
           mistakeUpdates: mistakeUpdates,
           nowMs: nowMs,
         ),
-      );
-
-      final checkinAndQuests = await _applyLearningCheckinAndQuests(
-        current: current,
-        latestProfile: updatedProfile,
-        storage: storage,
-        triggerScenario: QuestTriggerScenarios.preview,
-        count: 1,
-        subject: video.subject,
-        nowMs: nowMs,
       );
 
       await _reloadUnlocked();
@@ -2214,6 +2223,30 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     String? subject,
     required int nowMs,
   }) async {
+    final planned = _planLearningCheckinAndQuests(
+      current: current,
+      latestProfile: latestProfile,
+      triggerScenario: triggerScenario,
+      count: count,
+      subject: subject,
+      nowMs: nowMs,
+    );
+    final checkin = planned.checkinResult;
+    if (checkin.didCheckIn || checkin.writeRequest.questUpdates.isNotEmpty) {
+      await storage.recordStreakCheckinTransaction(checkin.writeRequest);
+    }
+    return planned;
+  }
+
+  ({StreakCheckinResult checkinResult, List<String> newlyCompletedQuestIds})
+      _planLearningCheckinAndQuests({
+    required AppGameState current,
+    required ChildProfile latestProfile,
+    required String triggerScenario,
+    required int count,
+    String? subject,
+    required int nowMs,
+  }) {
     final localNow = DateTime.fromMillisecondsSinceEpoch(nowMs);
     final questUpdate = ref.read(questBoardEngineProvider).applyActivity(
           activeQuests: current.allActiveQuests,
@@ -2236,10 +2269,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
           rewardsById: current.pack.rewardsById,
           questUpdates: questUpdate.changedQuests,
         );
-
-    if (checkinResult.didCheckIn || questUpdate.hasChanges) {
-      await storage.recordStreakCheckinTransaction(checkinResult.writeRequest);
-    }
 
     return (
       checkinResult: checkinResult,

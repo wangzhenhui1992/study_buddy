@@ -1727,7 +1727,7 @@ class _StarlightShopScreenState extends ConsumerState<StarlightShopScreen> {
   }
 }
 
-class _ShopRewardIcon extends StatelessWidget {
+class _ShopRewardIcon extends ConsumerWidget {
   const _ShopRewardIcon({
     required this.reward,
     required this.fallbackKey,
@@ -1741,7 +1741,7 @@ class _ShopRewardIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       width: size,
       height: size,
@@ -1756,6 +1756,12 @@ class _ShopRewardIcon extends StatelessWidget {
                 mediaRef: reward!.visual,
                 fallbackKey: fallbackKey,
                 packRootPath: packRoot,
+                packLocation: ref.watch(
+                  gameSessionControllerProvider.select(
+                    (state) => state.valueOrNull?.pack
+                        .locationForReward(reward!.rewardId),
+                  ),
+                ),
                 width: size - 4,
                 height: size - 4,
                 borderRadius: 14,

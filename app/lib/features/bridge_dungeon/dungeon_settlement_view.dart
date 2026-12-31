@@ -484,6 +484,7 @@ class DungeonSettlementView extends StatelessWidget {
             mediaRef: item?.visual,
             fallbackKey: rewardId,
             packRootPath: pack.packRoot,
+            packLocation: pack.locationForReward(rewardId),
             width: 36,
             height: 36,
             borderRadius: 10,

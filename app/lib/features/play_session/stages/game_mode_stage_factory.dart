@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/dungeon/dungeon.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import '../../shared/art/art.dart';
@@ -20,6 +21,7 @@ class GameModeStageFactory {
     required int evolutionStage,
     required int sparkleNonce,
     String? packRootPath,
+    PackLocation? packLocation,
     String? equippedPetGearId,
   }) {
     final modeKind = session.dungeon.gameMode?.kind;
@@ -83,6 +85,7 @@ class GameModeStageFactory {
           equippedPetGearId: equippedPetGearId,
           bossVisual: bossVisual,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           sparkleNonce: sparkleNonce,
         );
       case 'treasure_hunt':

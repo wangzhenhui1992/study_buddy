@@ -40,6 +40,7 @@ Widget buildPackImageWidget({
           final resolvedFilePath = packLocation.resolvePath(cleanPath);
           return platform_file_image.buildLocalFilePackImage(
             filePath: resolvedFilePath,
+            packLocation: packLocation,
             fallback: fallback,
             width: width,
             height: height,

@@ -17,6 +17,7 @@ import 'features/quests/quests.dart';
 import 'features/shop/shop.dart';
 import 'features/story_theater/story_theater_screen.dart';
 import 'features/treehouse/treehouse_screen.dart';
+import 'features/video_theater/video_theater.dart';
 
 /// Canonical application route path constants shared across navigation & tests.
 abstract final class AppRoutes {
@@ -29,6 +30,9 @@ abstract final class AppRoutes {
   static const String quests = '/quests';
   static const String parent = '/parent';
   static const String preview = '/preview';
+  static const String videos = '/videos';
+  static String video(String videoId) =>
+      '/video/${Uri.encodeComponent(videoId)}';
   static const String homework = '/homework';
   static const String mistakes = '/mistakes';
   static const String mistakeSession = '/mistake-session';
@@ -94,17 +98,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return AppRoutes.island;
       }
 
-      // Hard Parent Gate route guard: direct navigation to `/parent` without
-      // an active verification token redirects safely back to `/island`.
-      if (location == AppRoutes.parent ||
-          location.startsWith('${AppRoutes.parent}/')) {
-        final hasValidParentToken =
-            ref.read(parentGateTokenProvider.notifier).hasValidToken();
-        if (!hasValidParentToken) {
-          return AppRoutes.island;
-        }
-      }
-
       return null;
     },
     routes: <RouteBase>[
@@ -113,7 +106,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final asyncGame = ref.watch(gameSessionControllerProvider);
           return BootSplashScreen(
-            errorMessage: asyncGame.hasError ? '加载本地学习绘本时遇到一点小问题，请重试一下吧！' : null,
+            errorMessage: asyncGame.hasError
+                ? '加载本地学习绘本时遇到一点小问题，请重试一下吧！'
+                : null,
             onRetry: asyncGame.hasError
                 ? () => ref.invalidate(gameSessionControllerProvider)
                 : null,
@@ -129,10 +124,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final storyId = state.pathParameters['storyId'] ?? '';
           final nextRoute = state.uri.queryParameters['next'];
-          return StoryTheaterScreen(
-            storyId: storyId,
-            nextRoute: nextRoute,
-          );
+          return StoryTheaterScreen(storyId: storyId, nextRoute: nextRoute);
         },
       ),
       GoRoute(
@@ -157,7 +149,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.parent,
+        // Guard the route itself. GoRouter accepts mixed-case deep links, so
+        // checking the raw URL for a lowercase prefix is insufficient.
+        redirect: (context, state) =>
+            ref.read(parentGateTokenProvider.notifier).hasValidToken()
+                ? null
+                : AppRoutes.island,
         builder: (context, state) => const ParentHubScreen(),
+        onExit: (context, state) {
+          // Browser history and deep links can exit without using the hub's
+          // own back button. End the verified session on every route exit.
+          if (ref.read(parentGateTokenProvider) != null) {
+            ref.read(parentGateTokenProvider.notifier).revoke();
+          }
+          return true;
+        },
       ),
       GoRoute(
         path: '/dungeon/:dungeonId',
@@ -174,6 +180,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.preview,
         builder: (context, state) => const PreviewGuideHubScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.videos,
+        builder: (context, state) => VideoTheaterHubScreen(
+          fromPreview: state.uri.queryParameters['from'] == 'preview',
+        ),
+      ),
+      GoRoute(
+        path: '/video/:videoId',
+        builder: (context, state) => VideoLessonPlayerScreen(
+          videoId: state.pathParameters['videoId'] ?? '',
+          fromPreview: state.uri.queryParameters['from'] == 'preview',
+        ),
       ),
       GoRoute(
         path: '/preview/:materialId',
@@ -211,4 +230,3 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   return router;
 });
-

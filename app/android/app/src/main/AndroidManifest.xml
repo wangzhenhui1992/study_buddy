@@ -6,6 +6,7 @@
         tools:node="remove" />
     <application
         android:label="学伴冒险"
+        android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

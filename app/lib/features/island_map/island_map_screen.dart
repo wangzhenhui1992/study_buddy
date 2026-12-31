@@ -14,6 +14,7 @@ import '../parent_hub/parent_hub.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
+import 'island_switcher.dart';
 
 /// Data-driven 2D picture-book fog-of-war map for the active island
 /// (e.g. Acorn Forest Island). Renders all map nodes strictly from
@@ -93,8 +94,9 @@ class IslandMapScreen extends ConsumerWidget {
   }) {
     final stageTitle = gameState.currentGrowthStage?.title ?? '见习小芽';
     final xpTarget = gameState.xpToNextLevel;
-    final xpFraction =
-        xpTarget <= 0 ? 0.0 : (profile.xp / xpTarget).clamp(0.0, 1.0);
+    final xpFraction = xpTarget <= 0
+        ? 0.0
+        : (profile.xp / xpTarget).clamp(0.0, 1.0);
     final companionId = profile.activeCompanionId;
     final claimableQuests = gameState.claimableQuestCount;
     final questBadgeText = claimableQuests > 99 ? '99+' : '$claimableQuests';
@@ -274,10 +276,7 @@ class IslandMapScreen extends ConsumerWidget {
         decoration: BoxDecoration(
           color: StudyBuddyColors.starlightSoft,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: StudyBuddyColors.starlightGold,
-            width: 2,
-          ),
+          border: Border.all(color: StudyBuddyColors.starlightGold, width: 2),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -428,7 +427,7 @@ class IslandMapScreen extends ConsumerWidget {
           foregroundColor: fgColor,
           borderRadius: 20,
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 14,
+            horizontal: compact ? 6 : 12,
             vertical: compact ? 6 : 8,
           ),
           semanticLabel: badge == null ? title : '$title，待清雾 $badge 题',
@@ -436,7 +435,7 @@ class IslandMapScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               Icon(icon, size: compact ? 22 : 24, color: fgColor),
-              const SizedBox(width: 8),
+              SizedBox(width: compact ? 5 : 8),
               Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -525,7 +524,18 @@ class IslandMapScreen extends ConsumerWidget {
             bgColor: StudyBuddyColors.skySoft,
             shadowColor: StudyBuddyColors.skyDeep,
             fgColor: StudyBuddyColors.inkPrimary,
-            onPressed: () => context.go('/preview'),
+            onPressed: () => context.go(AppRoutes.preview),
+          ),
+          const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+          buildDockItem(
+            buttonKey: const ValueKey<String>('island_dock_videos_btn'),
+            title: '微课剧场',
+            subtitle: '边看边答',
+            icon: Icons.movie_rounded,
+            bgColor: StudyBuddyColors.coralSoft,
+            shadowColor: StudyBuddyColors.warmCoral,
+            fgColor: StudyBuddyColors.inkPrimary,
+            onPressed: () => context.go(AppRoutes.videos),
           ),
           const SizedBox(width: StudyBuddyColors.minTouchSpacing),
           buildDockItem(
@@ -575,26 +585,6 @@ class IslandMapScreen extends ConsumerWidget {
     required List<Dungeon> dungeons,
     required bool compact,
   }) {
-    final byId = <String, Dungeon>{
-      for (final d in dungeons) d.dungeonId: d,
-    };
-    final trailSegments = <(Offset, Offset)>[];
-    for (final d in dungeons) {
-      final node = d.mapNode;
-      if (node == null) {
-        continue;
-      }
-      final from = Offset(node.xPct / 100.0, node.yPct / 100.0);
-      for (final targetId in node.connectedDungeonIds) {
-        final targetNode = byId[targetId]?.mapNode;
-        if (targetNode != null) {
-          trailSegments.add(
-            (from, Offset(targetNode.xPct / 100.0, targetNode.yPct / 100.0)),
-          );
-        }
-      }
-    }
-
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
@@ -602,136 +592,256 @@ class IslandMapScreen extends ConsumerWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(25),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final h = constraints.maxHeight;
-            final shortest = math.min(w, h);
-
-            return Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                if (island != null && island.backgroundVisual.isReady)
-                  PackArtworkView(
-                    mediaRef: island.backgroundVisual,
-                    fallbackKey: island.islandId,
-                    packRootPath: gameState.pack.packRoot,
-                    borderRadius: 0,
-                  )
-                else
-                  CustomPaint(
-                    painter: IslandMapBackdropPainter(
-                      trailSegments: trailSegments,
-                    ),
-                  ),
-                // Soft fog-of-war cloud patches over uncleared nodes
-                for (final dungeon in dungeons)
-                  if (dungeon.mapNode != null &&
-                      !(gameState.dungeonProgressById[dungeon.dungeonId]
-                              ?.isCleared ??
-                          false))
-                    _buildFogPatch(
-                      dungeon: dungeon,
-                      canvasWidth: w,
-                      canvasHeight: h,
-                      shortestSide: shortest,
-                    ),
-                // Island title ribbon
-                if (island != null)
-                  Positioned(
-                    top: 12,
-                    left: 14,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: StudyBuddyColors.warmPaper.withAlpha(235),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: StudyBuddyColors.outlineWarm,
-                          width: 2,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const Icon(
-                            Icons.park_rounded,
-                            color: StudyBuddyColors.forestEmerald,
-                            size: 22,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Only the island layer animates. The parent gate and ferry stay
+            // put so the hit areas remain stable even during a quick change.
+            TweenAnimationBuilder<double>(
+              key: ValueKey<String>('island_canvas_${island?.islandId}'),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 250),
+              tween: Tween(begin: 0.0, end: 1.0),
+              curve: Curves.easeOut,
+              builder: (_, t, child) => Opacity(opacity: t, child: child),
+              child: LayoutBuilder(
+                builder: (context, constraints) => _buildIslandScene(
+                  context: context,
+                  ref: ref,
+                  gameState: gameState,
+                  island: island,
+                  dungeons: dungeons,
+                  viewport: constraints.biggest,
+                  compact: compact,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 12,
+              left: 14,
+              right: 14,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        if (island != null)
+                          Flexible(child: _islandTitle(island, compact)),
+                        if (gameState.allIslands.length > 1) ...[
+                          const SizedBox(
+                            width: StudyBuddyColors.minTouchSpacing,
                           ),
-                          const SizedBox(width: 6),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Text(
-                                island.title,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w900,
-                                  color: StudyBuddyColors.inkPrimary,
-                                ),
-                              ),
-                              if (!compact)
-                                Text(
-                                  island.subtitle,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: StudyBuddyColors.inkSecondary,
-                                  ),
-                                ),
-                            ],
-                          ),
+                          IslandSwitcher(gameState: gameState),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                // Declarative interactive dungeon map nodes
-                for (final dungeon in dungeons)
-                  if (dungeon.mapNode != null)
-                    _buildMapNodeMarker(
-                      context: context,
-                      ref: ref,
-                      gameState: gameState,
-                      allDungeons: dungeons,
-                      dungeon: dungeon,
-                      canvasWidth: w,
-                      canvasHeight: h,
-                      compact: compact,
-                    ),
-                // Subtle top-right corner 2-second long-press Parent Gate entry
-                Positioned(
-                  top: 12,
-                  right: 14,
-                  child: ParentGateLongPressButton(
+                  const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+                  ParentGateLongPressButton(
                     key: const ValueKey<String>('island_parent_gate_btn'),
                     onLongPressCompleted: () =>
                         unawaited(_openParentGate(context)),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
+  Widget _islandTitle(IslandDefinition island, bool compact) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: StudyBuddyColors.warmPaper.withAlpha(245),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: StudyBuddyColors.outlineWarm, width: 2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.park_rounded, color: islandTint(island), size: 24),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  island.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    color: StudyBuddyColors.inkPrimary,
+                  ),
+                ),
+                if (!compact)
+                  Text(
+                    island.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: StudyBuddyColors.inkSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIslandScene({
+    required BuildContext context,
+    required WidgetRef ref,
+    required AppGameState gameState,
+    required IslandDefinition? island,
+    required List<Dungeon> dungeons,
+    required Size viewport,
+    required bool compact,
+  }) {
+    // Reserve the header's hit area even if a pack places a node at (0, 0).
+    const top = 80.0;
+    const gap = StudyBuddyColors.minTouchSpacing;
+    final width = viewport.width;
+    final height = viewport.height;
+    final markerWidth = compact ? 156.0 : 176.0;
+    final scaler = MediaQuery.textScalerOf(context);
+    final markerHeight =
+        80 +
+        scaler.scale(13.5) * 1.5 +
+        math.max(16.0, scaler.scale(11.5) * 1.5);
+    final bounds = <String, Rect>{};
+    var crowded = top + markerHeight + gap > height;
+    for (final dungeon in dungeons) {
+      if (crowded) break;
+      final node = dungeon.mapNode!;
+      final target = Rect.fromLTWH(
+        (width * node.xPct / 100 - markerWidth / 2).clamp(
+          gap,
+          math.max(gap, width - markerWidth - gap),
+        ),
+        (height * node.yPct / 100 - markerHeight * .45).clamp(
+          top,
+          height - markerHeight - gap,
+        ),
+        markerWidth,
+        markerHeight,
+      );
+      crowded = bounds.values.any(target.inflate(gap).overlaps);
+      bounds[dungeon.dungeonId] = target;
+    }
+    final trails = <(Offset, Offset)>[];
+    if (!crowded) {
+      Offset anchor(Rect rect) =>
+          Offset(rect.center.dx / width, (rect.top + 31) / height);
+      for (final dungeon in dungeons) {
+        for (final id in dungeon.mapNode!.connectedDungeonIds) {
+          final target = bounds[id];
+          if (target != null) {
+            trails.add((anchor(bounds[dungeon.dungeonId]!), anchor(target)));
+          }
+        }
+      }
+    }
+
+    Widget marker(Dungeon dungeon) {
+      final cleared =
+          gameState.dungeonProgressById[dungeon.dungeonId]?.isCleared ?? false;
+      return SizedBox(
+        width: markerWidth,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            if (!cleared)
+              _buildFogPatch(
+                dungeon: dungeon,
+                markerWidth: markerWidth,
+                shortestSide: viewport.shortestSide,
+              ),
+            _buildMapNodeMarker(
+              context: context,
+              ref: ref,
+              gameState: gameState,
+              allDungeons: dungeons,
+              dungeon: dungeon,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (island != null && island.backgroundVisual.isReady)
+          PackArtworkView(
+            mediaRef: island.backgroundVisual,
+            fallbackKey: island.islandId,
+            packLocation: gameState.pack.locationForIsland(island.islandId),
+            borderRadius: 0,
+          )
+        else
+          CustomPaint(
+            painter: IslandMapBackdropPainter(trailSegments: trails),
+            child: island != null && gameState.allIslands.length > 1
+                ? ColoredBox(color: islandTint(island).withAlpha(45))
+                : null,
+          ),
+        if (dungeons.isEmpty)
+          const Center(
+            child: Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('这里还没有关卡，先去微课剧场看看吧！'),
+              ),
+            ),
+          )
+        else if (crowded)
+          // Coincident nodes are legal in different packs. Keep each one
+          // reachable without shrinking the touch target or hiding the ferry.
+          Positioned.fill(
+            top: top,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(gap),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: gap,
+                runSpacing: gap,
+                children: dungeons.map(marker).toList(),
+              ),
+            ),
+          )
+        else
+          for (final dungeon in dungeons)
+            Positioned(
+              left: bounds[dungeon.dungeonId]!.left,
+              top: bounds[dungeon.dungeonId]!.top,
+              child: marker(dungeon),
+            ),
+      ],
+    );
+  }
+
   Widget _buildFogPatch({
     required Dungeon dungeon,
-    required double canvasWidth,
-    required double canvasHeight,
+    required double markerWidth,
     required double shortestSide,
   }) {
     final node = dungeon.mapNode!;
     final fogPct = (node.fogRadiusPct ?? 16.0).clamp(10.0, 28.0);
     final diameter = shortestSide * (fogPct / 100.0) * 1.45;
-    final cx = canvasWidth * (node.xPct / 100.0);
-    final cy = canvasHeight * (node.yPct / 100.0);
+    final cx = markerWidth * 0.5;
+    const cy = 31.0;
 
     return Positioned(
       left: cx - diameter * 0.5,
@@ -762,25 +872,12 @@ class IslandMapScreen extends ConsumerWidget {
     required AppGameState gameState,
     required List<Dungeon> allDungeons,
     required Dungeon dungeon,
-    required double canvasWidth,
-    required double canvasHeight,
-    required bool compact,
   }) {
-    final node = dungeon.mapNode!;
     final unlock = gameState.unlockStatusFor(dungeon.dungeonId);
     final capability = gameState.capabilityFor(dungeon.dungeonId);
     final progress = gameState.dungeonProgressById[dungeon.dungeonId];
     final bestStars = progress?.bestStars ?? 0;
     final isCleared = progress?.isCleared ?? false;
-
-    final markerWidth = compact ? 156.0 : 176.0;
-    final markerHeight = compact ? 114.0 : 124.0;
-    final targetLeft = (canvasWidth * (node.xPct / 100.0) - markerWidth * 0.5)
-        .clamp(8.0, math.max(8.0, canvasWidth - markerWidth - 8.0))
-        .toDouble();
-    final targetTop = (canvasHeight * (node.yPct / 100.0) - markerHeight * 0.45)
-        .clamp(compact ? 48.0 : 58.0, math.max(48.0, canvasHeight - markerHeight - 8.0))
-        .toDouble();
 
     final Color beaconColor;
     final Color beaconShadow;
@@ -809,94 +906,90 @@ class IslandMapScreen extends ConsumerWidget {
       statusTag = '可挑战';
     }
 
-    return Positioned(
-      left: targetLeft,
-      top: targetTop,
-      width: markerWidth,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          TactileGameButton(
-            key: ValueKey<String>('map_node_${dungeon.dungeonId}'),
-            onPressed: () => _handleNodeTap(
-              context: context,
-              ref: ref,
-              gameState: gameState,
-              allDungeons: allDungeons,
-              dungeon: dungeon,
-              unlock: unlock,
-              capability: capability,
-            ),
-            minHeight: 62,
-            minWidth: 62,
-            borderRadius: 31,
-            padding: const EdgeInsets.all(10),
-            backgroundColor: beaconColor,
-            shadowColor: beaconShadow,
-            foregroundColor:
-                isCleared ? StudyBuddyColors.inkPrimary : Colors.white,
-            semanticLabel: '${dungeon.title}，$statusTag',
-            child: Icon(beaconIcon, size: 30),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        TactileGameButton(
+          key: ValueKey<String>('map_node_${dungeon.dungeonId}'),
+          onPressed: () => _handleNodeTap(
+            context: context,
+            ref: ref,
+            gameState: gameState,
+            allDungeons: allDungeons,
+            dungeon: dungeon,
+            unlock: unlock,
+            capability: capability,
           ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: StudyBuddyColors.warmPaper.withAlpha(245),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: unlock.isUnlocked
-                    ? beaconColor
-                    : StudyBuddyColors.outlineWarm,
-                width: 2,
-              ),
+          minHeight: 62,
+          minWidth: 62,
+          borderRadius: 31,
+          padding: const EdgeInsets.all(10),
+          backgroundColor: beaconColor,
+          shadowColor: beaconShadow,
+          foregroundColor: isCleared
+              ? StudyBuddyColors.inkPrimary
+              : Colors.white,
+          semanticLabel: '${dungeon.title}，$statusTag',
+          child: Icon(beaconIcon, size: 30),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: StudyBuddyColors.warmPaper.withAlpha(245),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: unlock.isUnlocked
+                  ? beaconColor
+                  : StudyBuddyColors.outlineWarm,
+              width: 2,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                dungeon.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w900,
+                  color: StudyBuddyColors.inkPrimary,
+                ),
+              ),
+              if (bestStars > 0)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    for (var s = 1; s <= 3; s++)
+                      Icon(
+                        s <= bestStars
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        size: 16,
+                        color: s <= bestStars
+                            ? StudyBuddyColors.starlightGold
+                            : StudyBuddyColors.outlineWarm,
+                      ),
+                  ],
+                )
+              else
                 Text(
-                  dungeon.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    color: StudyBuddyColors.inkPrimary,
+                  statusTag,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: unlock.isUnlocked
+                        ? beaconShadow
+                        : StudyBuddyColors.inkSecondary,
                   ),
                 ),
-                if (bestStars > 0)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      for (var s = 1; s <= 3; s++)
-                        Icon(
-                          s <= bestStars
-                              ? Icons.star_rounded
-                              : Icons.star_outline_rounded,
-                          size: 16,
-                          color: s <= bestStars
-                              ? StudyBuddyColors.starlightGold
-                              : StudyBuddyColors.outlineWarm,
-                        ),
-                    ],
-                  )
-                else
-                  Text(
-                    statusTag,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: unlock.isUnlocked
-                          ? beaconShadow
-                          : StudyBuddyColors.inkSecondary,
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -945,8 +1038,7 @@ class IslandMapScreen extends ConsumerWidget {
         gameState: gameState,
         dialogKey: const ValueKey<String>('map_teaser_dialog'),
         title: '${dungeon.title} · 即将开放',
-        message: capability.previewMessage ??
-            '这片新玩法舞台正在精心搭建中，先去已经开放的景点玩吧！',
+        message: capability.previewMessage ?? '这片新玩法舞台正在精心搭建中，先去已经开放的景点玩吧！',
         expression: CompanionExpression.curious,
         recommendedDungeon: firstPlayable,
       );
@@ -988,13 +1080,13 @@ class IslandMapScreen extends ConsumerWidget {
       audioStatus: 'tts_only',
     );
     unawaited(
-      ref.read(audioVoiceServiceProvider).speak(
-            voiceScript,
-            packRootPath: gameState.pack.packRoot,
-          ),
+      ref
+          .read(audioVoiceServiceProvider)
+          .speak(voiceScript, packRootPath: gameState.pack.packRoot),
     );
 
-    final companionId = gameState.profile?.activeCompanionId ??
+    final companionId =
+        gameState.profile?.activeCompanionId ??
         gameState.pack.starterCompanions.first.companionId;
 
     await showDialog<void>(
@@ -1053,7 +1145,9 @@ class IslandMapScreen extends ConsumerWidget {
                       VoiceSpeakerButton(
                         onPressed: () {
                           unawaited(
-                            ref.read(audioVoiceServiceProvider).speak(
+                            ref
+                                .read(audioVoiceServiceProvider)
+                                .speak(
                                   voiceScript,
                                   packRootPath: gameState.pack.packRoot,
                                 ),

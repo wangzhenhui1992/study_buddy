@@ -101,11 +101,14 @@ class SbpArchiveCodec {
 
     final segments = normalized.split('/');
     for (final segment in segments) {
-      if (segment.isEmpty || segment == '.' || segment == '..') {
+      if (segment.isEmpty ||
+          segment != segment.trim() ||
+          segment == '.' ||
+          segment == '..') {
         throw SbpPackException(
           code: SbpFailureCode.zipSlipDetected,
           filePath: rawPath,
-          message: '检测到危险的路径穿越片段（.. 或 .），已拦截导入。',
+          message: '路径包含空白边界、空目录名或路径穿越片段，已拦截导入。',
           technicalDetail: rawPath,
         );
       }

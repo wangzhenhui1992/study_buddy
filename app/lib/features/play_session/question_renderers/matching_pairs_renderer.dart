@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import '../../shared/art/art.dart';
 import '../../shared/theme/theme.dart';
@@ -15,6 +16,7 @@ class MatchingPairsRenderer extends StatefulWidget {
     super.key,
     required this.question,
     required this.packRootPath,
+    this.packLocation,
     required this.isLockedCorrect,
     required this.lastWasWrong,
     required this.retryShakeNonce,
@@ -24,6 +26,7 @@ class MatchingPairsRenderer extends StatefulWidget {
 
   final QuestionItem question;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool isLockedCorrect;
   final bool lastWasWrong;
   final int retryShakeNonce;
@@ -307,6 +310,7 @@ class _MatchingPairsRendererState extends State<MatchingPairsRenderer> {
         label: pair.leftLabel,
         media: pair.leftMedia,
         packRootPath: widget.packRootPath,
+        packLocation: widget.packLocation,
         isSelected: isSelected,
         isConnected: isConnected,
         isLockedCorrect: widget.isLockedCorrect,
@@ -334,6 +338,7 @@ class _MatchingPairsRendererState extends State<MatchingPairsRenderer> {
         label: pair.rightLabel,
         media: pair.rightMedia,
         packRootPath: widget.packRootPath,
+        packLocation: widget.packLocation,
         isSelected: isSelected,
         isConnected: isConnected,
         isLockedCorrect: widget.isLockedCorrect,
@@ -351,6 +356,7 @@ class _MatchEndpointCard extends StatelessWidget {
     required this.label,
     required this.media,
     required this.packRootPath,
+    this.packLocation,
     required this.isSelected,
     required this.isConnected,
     required this.isLockedCorrect,
@@ -363,6 +369,7 @@ class _MatchEndpointCard extends StatelessWidget {
   final String label;
   final MediaRef? media;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool isSelected;
   final bool isConnected;
   final bool isLockedCorrect;
@@ -440,6 +447,7 @@ class _MatchEndpointCard extends StatelessWidget {
                 mediaRef: media,
                 fallbackKey: media!.path,
                 packRootPath: packRootPath,
+                packLocation: packLocation,
                 width: 48,
                 height: 48,
                 borderRadius: 10,

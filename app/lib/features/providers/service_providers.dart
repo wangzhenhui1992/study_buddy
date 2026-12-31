@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../content_engine/content_engine.dart';
@@ -284,9 +286,13 @@ class ParentGateTokenNotifier extends Notifier<ParentGateToken?> {
   static const int kDefaultSessionTtlMs = 15 * 60 * 1000;
 
   int _sequence = 0;
+  Timer? _expiry;
 
   @override
-  ParentGateToken? build() => null;
+  ParentGateToken? build() {
+    ref.onDispose(() => _expiry?.cancel());
+    return null;
+  }
 
   bool hasValidToken({int? nowMs}) {
     final token = state;
@@ -310,6 +316,8 @@ class ParentGateTokenNotifier extends Notifier<ParentGateToken?> {
       expiresAtMs: nowMs + safeTtl,
       verificationMethod: verificationMethod,
     );
+    _expiry?.cancel();
+    _expiry = Timer(Duration(milliseconds: safeTtl), revoke);
     state = token;
     return token;
   }
@@ -317,15 +325,14 @@ class ParentGateTokenNotifier extends Notifier<ParentGateToken?> {
   /// Validates and immediately revokes the token for one-shot parent actions
   /// (such as eye-rest skip or +15m daily extension).
   bool consumeOneShotToken({int? nowMs}) {
-    if (!hasValidToken(nowMs: nowMs)) {
-      state = null;
-      return false;
-    }
-    state = null;
-    return true;
+    final valid = hasValidToken(nowMs: nowMs);
+    revoke();
+    return valid;
   }
 
   void revoke() {
+    _expiry?.cancel();
+    _expiry = null;
     state = null;
   }
 }

@@ -305,7 +305,7 @@ void main() {
       expect(s0Resumed.isPlaying, isTrue);
 
       // sc01 -> sc02
-      final s1 = fsm.nextScene(s0Resumed);
+      final s1 = fsm.nextScene(fsm.onPositionUpdated(s0Resumed, 3500));
       expect(s1.currentSceneIndex, 1);
       expect(s1.currentScene.sceneId, 'sc02');
       expect(s1.positionMs, 18000);
@@ -348,7 +348,11 @@ void main() {
       expect(s2Wrong2.mistakeDrafts, hasLength(1));
 
       // Correct answer completes sc03 and auto-advances storyboard to sc04!
-      final s3 = fsm.completePauseCheck(s2Wrong2, 'sc03');
+      final active = fsm.onInteractionTick(
+        fsm.recordHintUnlocked(s2Wrong2),
+        const Duration(milliseconds: 2500),
+      );
+      final s3 = fsm.completePauseCheck(active, 'sc03');
       expect(s3.isPausedForCheck, isFalse);
       expect(s3.isPlaying, isTrue);
       expect(s3.completedPauseSceneIds, contains('sc03'));
@@ -392,7 +396,10 @@ void main() {
         result.kpMasteryBonus,
         VideoLessonSessionFsm.kDefaultKpMasteryBonus,
       );
-      expect(result.watchedDurationSec, greaterThanOrEqualTo(95));
+      // 3.5s of playback + 2.5s of interactive work. Jumps, retries and
+      // going back over the same scene never award extra nominal duration.
+      expect(result.watchedDurationSec, 6);
+      expect(result.hintsUsed, 1);
       expect(result.pauseCheckCorrectCount, 1);
       expect(result.pauseCheckTotalCount, 1);
       expect(result.pauseCheckFirstTryCorrectCount, 0);

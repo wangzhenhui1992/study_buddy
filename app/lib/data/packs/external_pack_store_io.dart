@@ -70,11 +70,23 @@ class LocalDirectorySbpFileGateway implements SbpFileGateway {
   @override
   Future<Uint8List> readSbpFile(String path) async {
     final file = File(path);
+    if (!path.toLowerCase().endsWith('.sbp')) {
+      throw const SbpPackException(
+        code: SbpFailureCode.invalidArchive,
+        message: '请选择扩展名为 .sbp 的内容包。',
+      );
+    }
     if (!file.existsSync()) {
       throw SbpPackException(
         code: SbpFailureCode.packNotFound,
         filePath: path,
         message: '未找到本地 .sbp 内容包文件：$path。',
+      );
+    }
+    if (await file.length() > SbpArchiveCodec.kMaxTotalUncompressedBytes) {
+      throw const SbpPackException(
+        code: SbpFailureCode.archiveLimitExceeded,
+        message: '内容包超过 256 MiB，请选择较小的分包。',
       );
     }
     return file.readAsBytes();
@@ -188,7 +200,8 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
   }
 
   @override
-  Future<PackAssetSource> persistPackAtomically({
+  Future<LoadedContentPack> persistPackAtomically({
+    required Future<LoadedContentPack> Function(PackAssetSource) validate,
     required DecodedSbpArchive decoded,
     required InstalledPackRecord newRecord,
     required InstalledPackRecord? previousRecord,
@@ -270,25 +283,20 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
         await afterDiskSwapBeforeDbHook();
       }
 
-      // 4. Commit installed_packs metadata row.
+      // 4. The live directory can fail reads even after a successful rename.
+      final verified = await validate(
+        DirectoryPackAssetSource(directoryPath: targetPath),
+      );
+      // 5. Commit installed_packs metadata row.
       await storage.profiles.upsertInstalledPack(newRecord);
       dbUpdated = true;
-
-      // 5. Verify target directory is readable.
-      final liveSource = DirectoryPackAssetSource(directoryPath: targetPath);
-      if (!await liveSource.exists('pack.manifest.json')) {
-        throw const SbpPackException(
-          code: SbpFailureCode.installFailed,
-          message: '安装后复验 pack.manifest.json 失败。',
-        );
-      }
 
       // 6. Success: remove `.rollback` directory.
       if (movedExistingToRollback && rollbackDir.existsSync()) {
         _safeDeleteDirectory(rollbackDir);
       }
 
-      return liveSource;
+      return verified;
     } catch (error) {
       // Lossless rollback on ANY failure during swap or DB commit.
       if (swappedStagingToTarget) {
@@ -323,7 +331,8 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
   @override
   Future<void> deleteLocalPackPayload(String packId) async {
     final dirPath = await _packDirectoryPath(packId);
-    _safeDeleteDirectory(Directory(dirPath));
+    final directory = Directory(dirPath);
+    if (await directory.exists()) await directory.delete(recursive: true);
   }
 
   void _safeDeleteDirectory(Directory dir) {

@@ -24,11 +24,9 @@ class _BrowserLocalStorageBackend implements KeyValueStoreBackend {
 
   @override
   void write(String key, String value) {
-    try {
-      _browserLocalStorage?.setItem(key.toJS, value.toJS);
-    } catch (_) {
-      // Ignore quota / restricted browser storage errors gracefully.
-    }
+    final storage = _browserLocalStorage;
+    if (storage == null) throw StateError('浏览器未提供本地存储空间。');
+    storage.setItem(key.toJS, value.toJS);
   }
 
   @override

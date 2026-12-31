@@ -86,6 +86,9 @@ abstract class DungeonProgressRepository {
 }
 
 abstract class SessionLogRepository {
+  /// Distinct (scenario, content ID) pairs, independent of recent history.
+  Future<Set<(String, String)>> completedLessonKeys(String profileId);
+
   Future<List<SessionLogRecord>> listSessionLogs(
     String profileId, {
     int? limit,

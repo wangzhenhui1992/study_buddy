@@ -70,6 +70,7 @@ ThemeData buildStudyBuddyTheme() {
     scaffoldBackgroundColor: StudyBuddyColors.creamCanvas,
     fontFamilyFallback: const <String>[
       'Noto Sans SC',
+      'Noto Sans Symbols 2',
       'PingFang SC',
       'Microsoft YaHei',
       'sans-serif',

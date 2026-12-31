@@ -4,6 +4,8 @@ import '../domain/pack_models/pack_models.dart';
 import 'pack_asset_source.dart';
 import 'pack_security_guard.dart';
 
+part 'question_validation.dart';
+
 /// Thrown when a content pack fails JSON decoding, schema structure, timeline,
 /// story DAG, ready-asset, dependency, or cross-file reference integrity checks.
 class PackFormatException implements Exception {
@@ -205,6 +207,12 @@ class PackParser {
         sourceFile: file,
       );
       securityGuard.validateQuestions(doc.questions, sourceFile: file);
+      if (doc.questions.isEmpty) {
+        throw PackFormatException('Empty question bank', sourceFile: file);
+      }
+      for (final question in doc.questions) {
+        _validateQuestionInteraction(question, sourceFile: file);
+      }
       questions.addAll(doc.questions);
     }
 
@@ -377,7 +385,12 @@ class PackParser {
     );
 
     _validateUniqueLocalIds(bundle);
-    _validateCrossReferences(bundle, dependencyPacks: dependencyPacks);
+    // Match content-kit's declared dependency semantics. A pack which merely
+    // happens to be installed must never silently supply undeclared assets.
+    _validateCrossReferences(bundle, dependencyPacks: [
+      for (final view in dependencyPacks)
+        if (view.providedPackIds.every(manifest.dependencies.contains)) view,
+    ]);
     _validateVideoTimelines(bundle);
     _validateStoryGraphs(bundle);
 
@@ -788,6 +801,12 @@ class PackParser {
       }
       for (final scene in video.scenes) {
         final pauseQId = scene.pauseQuestionId;
+        if (scene.beatType == 'pause_check' &&
+            (pauseQId == null || pauseQId.trim().isEmpty)) {
+          throw PackFormatException(
+            'Video "${video.videoId}" scene "${scene.sceneId}" of type pause_check requires a pause_question_id',
+          );
+        }
         if (pauseQId != null && !questionIds.contains(pauseQId)) {
           throw PackFormatException(
             'Video "${video.videoId}" scene "${scene.sceneId}" references unknown pause_question_id "$pauseQId"',

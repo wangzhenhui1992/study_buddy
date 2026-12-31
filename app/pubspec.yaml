@@ -33,7 +33,23 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Ship every font locally. Flutter Web otherwise fetches Roboto and CJK
+  # glyphs at runtime, including on the first screen.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+    - family: Noto Sans SC
+      fonts:
+        - asset: assets/fonts/NotoSansSC-Regular.otf
+    - family: Noto Sans Symbols 2
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols2-Regular.ttf
   assets:
+    - assets/fonts/Noto_LICENSE.txt
+    - assets/fonts/Roboto_LICENSE.txt
     - assets/packs/sh-2026-g1s1-starter/
     - assets/packs/sh-2026-g1s1-starter/materials/
     - assets/packs/sh-2026-g1s1-starter/questions/

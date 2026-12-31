@@ -952,9 +952,8 @@ class _ParentSettingsTabState extends ConsumerState<ParentSettingsTab> {
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
               ? StudyBuddyColors.forestEmerald
@@ -967,13 +966,19 @@ class _ParentSettingsTabState extends ConsumerState<ParentSettingsTab> {
             width: selected ? 2.2 : 1.6,
           ),
         ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : StudyBuddyColors.inkPrimary,
+        child: Center(
+          // Size grade choices to their labels inside Wrap. Full-width pills
+          // would push the semester controls below the compact two-row header.
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+              color: selected ? Colors.white : StudyBuddyColors.inkPrimary,
+            ),
           ),
         ),
       ),

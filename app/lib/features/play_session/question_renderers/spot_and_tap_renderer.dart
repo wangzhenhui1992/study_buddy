@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/dungeon/dungeon.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import '../../shared/art/art.dart';
@@ -16,6 +17,7 @@ class SpotAndTapRenderer extends StatefulWidget {
     super.key,
     required this.question,
     required this.packRootPath,
+    this.packLocation,
     required this.isLockedCorrect,
     required this.lastWasWrong,
     required this.onSubmitAnswer,
@@ -24,6 +26,7 @@ class SpotAndTapRenderer extends StatefulWidget {
 
   final QuestionItem question;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool isLockedCorrect;
   final bool lastWasWrong;
   final ValueChanged<Object?> onSubmitAnswer;
@@ -132,6 +135,7 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
                         fallbackKey: widget.question.prompt.media?.path ??
                             widget.question.questionId,
                         packRootPath: widget.packRootPath,
+                        packLocation: widget.packLocation,
                         borderRadius: 0,
                       ),
                       // Subtle hotspot rings & selected highlight badges

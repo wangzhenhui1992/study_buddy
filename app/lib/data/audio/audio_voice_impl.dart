@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../content_engine/pack_asset_source.dart';
 import '../../domain/pack_models/common_models.dart';
 import 'audio_ducking_controller.dart';
 import 'audio_voice_service.dart';
+import 'offline_speech_native.dart'
+    if (dart.library.js_interop) 'offline_speech_web.dart';
 
 /// Thin driver interfaces allowing deterministic unit testing without native plugins.
 abstract class LocalAssetAudioDriver {
@@ -28,32 +31,36 @@ typedef AssetExistsChecker = Future<bool> Function(String assetPath);
 
 class JustAudioAssetDriver implements LocalAssetAudioDriver {
   AudioPlayer? _player;
+  int _generation = 0;
 
   AudioPlayer _ensurePlayer() => _player ??= AudioPlayer();
 
   @override
-  Future<void> playAsset(String assetPath) async {
-    final player = _ensurePlayer();
-    await player.stop();
-    await player.setAsset(assetPath);
-    await player.play();
-  }
+  Future<void> playAsset(String assetPath) =>
+      _play((player) => player.setAsset(assetPath));
 
   @override
-  Future<void> playFile(String filePath) async {
+  Future<void> playFile(String filePath) =>
+      _play((player) => player.setFilePath(filePath));
+
+  Future<void> _play(Future<void> Function(AudioPlayer player) load) async {
+    final generation = ++_generation;
     final player = _ensurePlayer();
     await player.stop();
-    await player.setFilePath(filePath);
-    await player.play();
+    if (generation != _generation) return;
+    await load(player);
+    if (generation == _generation) await player.play();
   }
 
   @override
   Future<void> stop() async {
+    _generation++;
     await _player?.stop();
   }
 
   @override
   Future<void> dispose() async {
+    _generation++;
     final player = _player;
     _player = null;
     if (player != null) {
@@ -63,9 +70,8 @@ class JustAudioAssetDriver implements LocalAssetAudioDriver {
 }
 
 class FlutterTtsOfflineDriver implements OfflineTtsDriver {
-  FlutterTts? _tts;
-
-  FlutterTts _ensureTts() => _tts ??= FlutterTts();
+  final _speech = OfflineSpeech();
+  Completer<void>? _interrupt;
 
   @override
   Future<void> speak({
@@ -73,27 +79,42 @@ class FlutterTtsOfflineDriver implements OfflineTtsDriver {
     required String language,
     required double speechRate,
   }) async {
-    final tts = _ensureTts();
-    await tts.stop();
-    await tts.setLanguage(language);
-    await tts.setSpeechRate(speechRate);
-    await tts.setVolume(1.0);
-    await tts.setPitch(1.05);
-    await tts.speak(text);
+    final previous = _interrupt == null ? null : stop();
+    final interrupt = Completer<void>();
+    _interrupt = interrupt;
+    bool current() => identical(_interrupt, interrupt);
+
+    // Some engines omit the completion event on stop, failure or suspension.
+    Future<void> waitFor(Future<void> work, Duration limit) async {
+      await Future.any([work, interrupt.future]).timeout(limit);
+      if (!current()) throw StateError('Speech interrupted');
+    }
+
+    try {
+      const setup = Duration(seconds: 3);
+      if (previous != null) await waitFor(previous, setup);
+      await waitFor(_speech.prepare(language, speechRate, current), setup);
+      final seconds = (text.runes.length ~/ 2 + 8).clamp(10, 90);
+      await waitFor(_speech.speak(text), Duration(seconds: seconds));
+    } catch (_) {
+      if (current()) await stop();
+      rethrow;
+    } finally {
+      if (current()) _interrupt = null;
+    }
   }
 
   @override
   Future<void> stop() async {
-    await _tts?.stop();
-  }
-}
-
-Future<bool> _defaultAssetExists(String assetPath) async {
-  try {
-    await rootBundle.load(assetPath);
-    return true;
-  } catch (_) {
-    return false;
+    final interrupt = _interrupt;
+    if (interrupt == null) return;
+    _interrupt = null;
+    interrupt.complete();
+    try {
+      await _speech.stop().timeout(const Duration(milliseconds: 600));
+    } catch (_) {
+      // Native speech can disappear while a page is being suspended.
+    }
   }
 }
 
@@ -111,7 +132,7 @@ class AudioVoiceImpl implements AudioVoiceService {
   })  : _assetDriver = assetDriver ?? JustAudioAssetDriver(),
         _sfxDriver = sfxDriver ?? JustAudioAssetDriver(),
         _ttsDriver = ttsDriver ?? FlutterTtsOfflineDriver(),
-        _assetExists = assetExists ?? _defaultAssetExists,
+        _assetExists = assetExists ?? bundledAssetLookup(rootBundle),
         _duckingController = duckingController ?? AudioDuckingController();
 
   final LocalAssetAudioDriver _assetDriver;
@@ -123,6 +144,8 @@ class AudioVoiceImpl implements AudioVoiceService {
   final String defaultPackRoot;
 
   bool _isSpeaking = false;
+  bool _disposed = false;
+  int _generation = 0;
 
   @override
   bool get isSpeaking => _isSpeaking;
@@ -147,7 +170,14 @@ class AudioVoiceImpl implements AudioVoiceService {
       );
     }
 
-    await stop();
+    final interrupted = VoicePlaybackResult(
+      channel: VoicePlaybackChannel.silentFallback,
+      spokenText: trimmed,
+    );
+    if (_disposed) return interrupted;
+    final generation = ++_generation;
+    await _stopDrivers();
+    if (generation != _generation) return interrupted;
     _isSpeaking = true;
     _duckingController.beginVoice();
 
@@ -164,8 +194,10 @@ class AudioVoiceImpl implements AudioVoiceService {
                 final exists = fileExists != null
                     ? await fileExists!(resolvedFilePath)
                     : await packLocation.exists(rawAudioPath);
+                if (generation != _generation) return interrupted;
                 if (exists) {
                   await _assetDriver.playFile(resolvedFilePath);
+                  if (generation != _generation) return interrupted;
                   return VoicePlaybackResult(
                     channel: VoicePlaybackChannel.localFileAudio,
                     spokenText: trimmed,
@@ -176,8 +208,10 @@ class AudioVoiceImpl implements AudioVoiceService {
                 final resolvedAssetPath =
                     packLocation.resolvePath(rawAudioPath);
                 final exists = await _assetExists(resolvedAssetPath);
+                if (generation != _generation) return interrupted;
                 if (exists) {
                   await _assetDriver.playAsset(resolvedAssetPath);
+                  if (generation != _generation) return interrupted;
                   return VoicePlaybackResult(
                     channel: VoicePlaybackChannel.assetAudio,
                     spokenText: trimmed,
@@ -199,8 +233,10 @@ class AudioVoiceImpl implements AudioVoiceService {
           );
           try {
             final exists = await _assetExists(resolvedPath);
+            if (generation != _generation) return interrupted;
             if (exists) {
               await _assetDriver.playAsset(resolvedPath);
+              if (generation != _generation) return interrupted;
               return VoicePlaybackResult(
                 channel: VoicePlaybackChannel.assetAudio,
                 spokenText: trimmed,
@@ -214,12 +250,14 @@ class AudioVoiceImpl implements AudioVoiceService {
       }
 
       // Track 2: Local device offline TTS with child-friendly speech rate.
+      if (generation != _generation) return interrupted;
       try {
         await _ttsDriver.speak(
           text: trimmed,
           language: mapTtsLocale(script.locale),
           speechRate: mapSpeechRate(script.speed),
         );
+        if (generation != _generation) return interrupted;
         return VoicePlaybackResult(
           channel: VoicePlaybackChannel.tts,
           spokenText: trimmed,
@@ -233,8 +271,11 @@ class AudioVoiceImpl implements AudioVoiceService {
         );
       }
     } finally {
-      _isSpeaking = false;
-      _duckingController.endVoice();
+      // A cancelled utterance must not undo a newer utterance's ducking.
+      if (generation == _generation) {
+        _isSpeaking = false;
+        _duckingController.endVoice();
+      }
     }
   }
 
@@ -324,23 +365,27 @@ class AudioVoiceImpl implements AudioVoiceService {
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() {
+    _generation++;
+    return _stopDrivers();
+  }
+
+  Future<void> _stopDrivers() async {
     _isSpeaking = false;
     _duckingController.resetVoice();
-    try {
-      await _assetDriver.stop();
-    } catch (_) {
-      // Ignore platform audio errors on stop.
+    Future<void> safely(Future<void> Function() stop) async {
+      try {
+        await stop().timeout(const Duration(seconds: 1));
+      } catch (_) {
+        // A broken platform channel must not block the other audio driver.
+      }
     }
-    try {
-      await _ttsDriver.stop();
-    } catch (_) {
-      // Ignore platform TTS errors on stop.
-    }
+    await Future.wait([safely(_assetDriver.stop), safely(_ttsDriver.stop)]);
   }
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
     await stop();
     try {
       await _assetDriver.dispose();

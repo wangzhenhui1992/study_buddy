@@ -505,6 +505,22 @@ void runSharedStorageContractSuite(
       // 5) completePreviewTransaction rollback + commit parity!
       const tPreview = tWrongAgain + 3 * dayMs;
       final previewReq = PreviewCompletionWriteRequest(
+        checkin: const StreakCheckinWriteRequest(
+          profileId: 'child_m2',
+          streakState: StreakStateRecord(
+            profileId: 'child_m2', currentStreak: 1, longestStreak: 1,
+            restCardMonthKey: '2026-12', updatedAt: tPreview,
+          ),
+          questUpdates: [
+            DailyQuestRecord(
+              id: 'daily_preview', profileId: 'child_m2',
+              dateKey: '2026-12-31', templateId: 'qt.preview',
+              cadence: 'daily', targetCount: 1, progressCount: 1,
+              claimed: false, updatedAt: tPreview,
+            ),
+          ],
+          nowMs: tPreview,
+        ),
         updatedProfile: baseProfile.copyWith(
           xp: 90,
           stardust: 35,
@@ -566,7 +582,15 @@ void runSharedStorageContractSuite(
       expect((await bundle.profiles.getProfileById('child_m2'))!.xp, 70);
       expect(await bundle.dungeons.listActiveMistakes('child_m2'), hasLength(1));
 
+      expect(await bundle.streakPacing.getStreakState('child_m2'), isNull);
+      expect(await bundle.sessions.getDailyQuest('child_m2', 'daily_preview'), isNull);
+      expect(await bundle.sessions.completedLessonKeys('child_m2'), isEmpty);
       await bundle.completePreviewTransaction(previewReq);
+      expect((await bundle.streakPacing.getStreakState('child_m2'))?.currentStreak, 1);
+      expect((await bundle.sessions.getDailyQuest('child_m2', 'daily_preview'))?.progressCount, 1);
+      expect(await bundle.sessions.completedLessonKeys('child_m2'),
+          {('preview', 'mat.g1s1.math.u01_add10_preview')});
+      expect(await bundle.sessions.completedLessonKeys('another_child'), isEmpty);
       expect((await bundle.profiles.getProfileById('child_m2'))!.xp, 90);
       expect((await bundle.profiles.getProfileById('child_m2'))!.stardust, 35);
       expect(

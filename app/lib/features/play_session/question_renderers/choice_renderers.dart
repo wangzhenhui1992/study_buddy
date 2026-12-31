@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import '../../shared/art/art.dart';
 import '../../shared/theme/theme.dart';
@@ -43,6 +44,7 @@ class SingleChoiceVisualRenderer extends StatelessWidget {
     super.key,
     required this.question,
     required this.packRootPath,
+    this.packLocation,
     required this.showPinyin,
     required this.isLockedCorrect,
     required this.lastSubmittedAnswer,
@@ -53,6 +55,7 @@ class SingleChoiceVisualRenderer extends StatelessWidget {
 
   final QuestionItem question;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool showPinyin;
   final bool isLockedCorrect;
   final Object? lastSubmittedAnswer;
@@ -97,6 +100,7 @@ class SingleChoiceVisualRenderer extends StatelessWidget {
                   ),
                   option: option,
                   packRootPath: packRootPath,
+                  packLocation: packLocation,
                   showPinyin: showPinyin,
                   visualState: _cardStateFor(option.id),
                   enabled: !isLockedCorrect,
@@ -222,6 +226,7 @@ class AudioListenPickRenderer extends StatefulWidget {
     super.key,
     required this.question,
     required this.packRootPath,
+    this.packLocation,
     required this.showPinyin,
     required this.isLockedCorrect,
     required this.lastSubmittedAnswer,
@@ -233,6 +238,7 @@ class AudioListenPickRenderer extends StatefulWidget {
 
   final QuestionItem question;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool showPinyin;
   final bool isLockedCorrect;
   final Object? lastSubmittedAnswer;
@@ -351,6 +357,7 @@ class _AudioListenPickRendererState extends State<AudioListenPickRenderer> {
                       ),
                       option: option,
                       packRootPath: widget.packRootPath,
+                      packLocation: widget.packLocation,
                       showPinyin: widget.showPinyin,
                       visualState: _cardStateFor(option.id),
                       enabled: !widget.isLockedCorrect,
@@ -377,6 +384,7 @@ class MultiChoiceVisualRenderer extends StatefulWidget {
     super.key,
     required this.question,
     required this.packRootPath,
+    this.packLocation,
     required this.showPinyin,
     required this.isLockedCorrect,
     required this.lastSubmittedAnswer,
@@ -388,6 +396,7 @@ class MultiChoiceVisualRenderer extends StatefulWidget {
 
   final QuestionItem question;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool showPinyin;
   final bool isLockedCorrect;
   final Object? lastSubmittedAnswer;
@@ -500,6 +509,7 @@ class _MultiChoiceVisualRendererState extends State<MultiChoiceVisualRenderer> {
                       ),
                       option: option,
                       packRootPath: widget.packRootPath,
+                      packLocation: widget.packLocation,
                       showPinyin: widget.showPinyin,
                       visualState: _visualStateFor(option.id),
                       enabled: !widget.isLockedCorrect,
@@ -557,6 +567,7 @@ class _ChoiceCardBody extends StatelessWidget {
     required this.cardKey,
     required this.option,
     required this.packRootPath,
+    this.packLocation,
     required this.showPinyin,
     required this.visualState,
     required this.enabled,
@@ -570,6 +581,7 @@ class _ChoiceCardBody extends StatelessWidget {
   final Key cardKey;
   final ChoiceOption option;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool showPinyin;
   final AnswerCardVisualState visualState;
   final bool enabled;
@@ -596,6 +608,7 @@ class _ChoiceCardBody extends StatelessWidget {
               mediaRef: option.media,
               fallbackKey: option.media!.path,
               packRootPath: packRootPath,
+              packLocation: packLocation,
               width: 62,
               height: 52,
               borderRadius: 12,

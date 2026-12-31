@@ -39,6 +39,27 @@ void main() {
     return sections;
   }
 
+  test('Web boots with local engine and fonts, blocking third-party resources', () {
+    final html = File('web/index.html').readAsStringSync();
+    final bootstrap = File('web/flutter_bootstrap.js').readAsStringSync();
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(html, contains('Content-Security-Policy'));
+    expect(html, contains("connect-src 'self' blob:;"));
+    expect(bootstrap, contains("canvasKitBaseUrl: new URL('canvaskit/'"));
+    expect(bootstrap, contains("fontFallbackBaseUrl: new URL('assets/"));
+    expect(bootstrap, isNot(contains('https://')));
+    expect(pubspec, contains('family: Roboto'));
+    expect(pubspec, contains('family: Noto Sans SC'));
+    for (final asset in [
+      'Roboto-Regular.ttf',
+      'NotoSansSC-Regular.otf',
+      'Roboto_LICENSE.txt',
+      'Noto_LICENSE.txt',
+    ]) {
+      expect(File('assets/fonts/$asset').lengthSync(), greaterThan(0));
+    }
+  });
+
   List<File> listDartFiles(Directory dir) {
     if (!dir.existsSync()) {
       return const <File>[];
@@ -51,6 +72,23 @@ void main() {
   }
 
   group('Child-safety dependency & static guard', () {
+    for (final mode in ['debug', 'profile']) {
+      test('Android $mode overlay cannot add network or microphone access', () {
+        final overlay = File(
+          '${appRoot.path}/android/app/src/$mode/AndroidManifest.xml',
+        );
+        for (final tag in RegExp(
+          r'<uses-permission\b[^>]*>',
+        ).allMatches(overlay.readAsStringSync())) {
+          final permission = tag[0]!;
+          if (RegExp(
+            r'android\.permission\.(INTERNET|RECORD_AUDIO|ACCESS_NETWORK_STATE)',
+          ).hasMatch(permission)) {
+            expect(permission, contains('tools:node="remove"'));
+          }
+        }
+      });
+    }
     test('pubspec.yaml contains zero forbidden packages and stays in allowlist',
         () {
       final pubspecFile = File('${appRoot.path}/pubspec.yaml');

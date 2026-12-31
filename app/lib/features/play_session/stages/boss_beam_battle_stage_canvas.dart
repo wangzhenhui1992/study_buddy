@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/dungeon/boss_battle_fsm.dart';
 import '../../../domain/pack_models/common_models.dart';
 import '../../shared/art/art.dart';
@@ -26,6 +27,7 @@ class BossBeamBattleStageCanvas extends StatefulWidget {
     this.equippedPetGearId,
     this.bossVisual,
     this.packRootPath,
+    this.packLocation,
     this.sparkleNonce = 0,
   });
 
@@ -36,6 +38,7 @@ class BossBeamBattleStageCanvas extends StatefulWidget {
   final String? equippedPetGearId;
   final MediaRef? bossVisual;
   final String? packRootPath;
+  final PackLocation? packLocation;
   final int sparkleNonce;
 
   @override
@@ -151,6 +154,7 @@ class _BossBeamBattleStageCanvasState extends State<BossBeamBattleStageCanvas>
                   mediaRef: widget.bossVisual,
                   fallbackKey: _resolveBossFallbackKey(boss),
                   packRootPath: widget.packRootPath,
+                  packLocation: widget.packLocation,
                   companionExpression: _mapBossExpression(boss.bossExpression),
                   width: actorSize * 1.04,
                   height: actorSize * 1.04,

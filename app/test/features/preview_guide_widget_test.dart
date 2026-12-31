@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:study_buddy/app.dart';
 import 'package:study_buddy/data/audio/audio_voice_service.dart';
 import 'package:study_buddy/domain/pack_models/pack_models.dart';
 import 'package:study_buddy/domain/repositories/repositories.dart';
@@ -57,9 +58,8 @@ void main() {
         ),
         GoRoute(
           path: '/dungeon/:dungeonId',
-          builder: (_, state) => PlaySessionScreen(
-            dungeonId: state.pathParameters['dungeonId']!,
-          ),
+          builder: (_, state) =>
+              PlaySessionScreen(dungeonId: state.pathParameters['dungeonId']!),
         ),
         GoRoute(
           path: '/story/:storyId',
@@ -70,7 +70,8 @@ void main() {
         ),
         GoRoute(
           path: '/island',
-          builder: (_, _) => const Scaffold(body: Center(child: Text('ISLAND'))),
+          builder: (_, _) =>
+              const Scaffold(body: Center(child: Text('ISLAND'))),
         ),
       ],
     );
@@ -85,6 +86,39 @@ void main() {
   }
 
   group('Task 5.1 - Preview Guide Hub & Interactive Picture-Book Screen', () {
+    for (final viewport in const [Size(1024, 600), Size(1280, 800)]) {
+      testWidgets('opens the theater and returns to preview at $viewport', (
+        tester,
+      ) async {
+        setTabletViewport(tester, size: viewport);
+        final storage = createMemoryDriftBundle();
+        addTearDown(storage.close);
+        await seedCompletedOnboardingProfile(storage);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: buildTestOverrides(
+              storage: storage,
+              voiceService: RecordingAudioVoiceService(),
+            ),
+            child: const StudyBuddyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('island_dock_preview_btn')));
+        await tester.pumpAndSettle();
+        final videos = find.byKey(const ValueKey('preview_hub_videos_btn'));
+        expect(tester.getSize(videos).height, greaterThanOrEqualTo(56));
+        expect(tester.getSize(videos).width, greaterThanOrEqualTo(56));
+        await tester.tap(videos);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('video_hub')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('video_hub_back_btn')));
+        await tester.pumpAndSettle();
+        expect(find.byType(PreviewGuideHubScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets(
       'completes math preview (count_tap + tap_reveal + 2 quick checks), persists preview log & rewards, shows previewed badge, and jumps to Forest Bridge at 1024x600',
       (tester) async {
@@ -109,7 +143,9 @@ void main() {
 
         // Verify >= 56dp button size
         final openMathBtn = find.byKey(
-          const ValueKey<String>('preview_open_mat.g1s1.math.u01_add10_preview'),
+          const ValueKey<String>(
+            'preview_open_mat.g1s1.math.u01_add10_preview',
+          ),
         );
         expect(tester.getSize(openMathBtn).height, greaterThanOrEqualTo(56));
 
@@ -125,8 +161,9 @@ void main() {
         expect(voice.spokenScripts, isNotEmpty);
 
         // Speaker button >= 56dp replays voice
-        final speakerBtn =
-            find.byKey(const ValueKey<String>('preview_slide_voice_btn'));
+        final speakerBtn = find.byKey(
+          const ValueKey<String>('preview_slide_voice_btn'),
+        );
         expect(tester.getSize(speakerBtn).height, greaterThanOrEqualTo(56));
         final beforeSpeakerCount = voice.spokenScripts.length;
         await tester.tap(speakerBtn);
@@ -152,16 +189,14 @@ void main() {
         );
 
         // Slide 1 interactive_action: count_tap
-        final countBtn =
-            find.byKey(const ValueKey<String>('preview_action_btn_s01'));
+        final countBtn = find.byKey(
+          const ValueKey<String>('preview_action_btn_s01'),
+        );
         expect(tester.getSize(countBtn).height, greaterThanOrEqualTo(56));
         await tester.ensureVisible(countBtn);
         await tester.tap(countBtn);
         await tester.pumpAndSettle();
-        expect(
-          find.text('数得真仔细！6 和 4 合起来就是 10！'),
-          findsOneWidget,
-        );
+        expect(find.text('数得真仔细！6 和 4 合起来就是 10！'), findsOneWidget);
         expect(find.text('已数 1 / 10'), findsOneWidget);
 
         // Go to Slide 2: tap_reveal
@@ -171,15 +206,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('“又来了”就是加法'), findsOneWidget);
 
-        final revealBtn =
-            find.byKey(const ValueKey<String>('preview_action_btn_s02'));
+        final revealBtn = find.byKey(
+          const ValueKey<String>('preview_action_btn_s02'),
+        );
         await tester.ensureVisible(revealBtn);
         await tester.tap(revealBtn);
         await tester.pumpAndSettle();
-        expect(
-          find.text('4 往后数 3 下：5、6、7！一共有 7 颗松果！'),
-          findsOneWidget,
-        );
+        expect(find.text('4 往后数 3 下：5、6、7！一共有 7 颗松果！'), findsOneWidget);
 
         // Enter Quick Check (2 questions)
         await tester.tap(
@@ -301,14 +334,16 @@ void main() {
 
         const qId = 'q.g1s1.literacy.u01_kp01_001';
         Future<void> sortItem(String itemId, String bucketId) async {
-          final itemFinder =
-              find.byKey(ValueKey<String>('sort_item_${qId}_$itemId'));
+          final itemFinder = find.byKey(
+            ValueKey<String>('sort_item_${qId}_$itemId'),
+          );
           await tester.ensureVisible(itemFinder);
           await tester.tap(itemFinder);
           await tester.pumpAndSettle();
 
-          final bucketFinder =
-              find.byKey(ValueKey<String>('sort_bucket_${qId}_$bucketId'));
+          final bucketFinder = find.byKey(
+            ValueKey<String>('sort_bucket_${qId}_$bucketId'),
+          );
           await tester.ensureVisible(bucketFinder);
           await tester.tap(bucketFinder);
           await tester.pumpAndSettle();
@@ -319,8 +354,9 @@ void main() {
         await sortItem('it_box', 'recyclable');
         await sortItem('it_apple', 'wet_waste');
 
-        final submitSorting =
-            find.byKey(const ValueKey<String>('sort_submit_btn_$qId'));
+        final submitSorting = find.byKey(
+          const ValueKey<String>('sort_submit_btn_$qId'),
+        );
         await tester.ensureVisible(submitSorting);
         await tester.tap(submitSorting);
         await tester.pumpAndSettle();

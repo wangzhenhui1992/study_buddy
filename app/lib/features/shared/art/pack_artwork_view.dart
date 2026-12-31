@@ -12,7 +12,7 @@ import 'treehouse_backdrop_painter.dart';
 
 /// Unified artwork renderer implementing Design Decision 5:
 /// - When `mediaRef.status == 'ready'`, renders via [PackLocation] (`Image.asset`
-///   for bundled assets, `Image.file` for local `.sbp` packs on IO, `Image.memory`
+///   for bundled assets, a pack-specific `FileImage` on IO, `Image.memory`
 ///   for Web/in-memory packs) or legacy [packRootPath].
 /// - When `status == 'planned'` or asset is missing/unreadable, seamlessly renders
 ///   rich picture-book `CustomPainter` vector artwork keyed by [fallbackKey].

@@ -304,8 +304,9 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
   /// Atomically writes [decoded] files for [packId] and updates [storage] with
   /// [newRecord], rolling back BOTH local payload and DB metadata on failure.
   ///
-  /// Returns the live [PackAssetSource] pointing to the persisted pack.
-  Future<PackAssetSource> persistPackAtomically({
+  /// Validate the actual persisted location before discarding rollback data.
+  Future<LoadedContentPack> persistPackAtomically({
+    required Future<LoadedContentPack> Function(PackAssetSource) validate,
     required DecodedSbpArchive decoded,
     required InstalledPackRecord newRecord,
     required InstalledPackRecord? previousRecord,
@@ -353,12 +354,18 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
     };
 
     for (final record in externalRecords) {
-      final exists = await hasLocalPackPayload(record.packId);
-      if (!exists) {
-        missingPackIds.add(record.packId);
-        continue;
+      try {
+        codec.validateSafePackId(record.packId);
+        if (!await hasLocalPackPayload(record.packId)) {
+          missingPackIds.add(record.packId);
+          continue;
+        }
+        candidateSources[record.packId] = await openLocalPackSource(record.packId);
+      } catch (_) {
+        // Decode errors in an individual Web asset or an unreadable directory
+        // on Android must not hide other families' installed lessons.
+        skippedErrorsByPackId[record.packId] = '无法读取本地内容包，请重新导入。';
       }
-      candidateSources[record.packId] = await openLocalPackSource(record.packId);
     }
 
     // Multi-pass dependency resolution: parse any pack whose dependencies are
@@ -385,6 +392,10 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
             packSource: kExternalSbpPackSource,
             verifyReadyAssets: true,
           );
+          if (parsed.packId != packId ||
+              parsed.manifest.version != recordByPackId[packId]!.version) {
+            throw const PackFormatException('本地内容包的标识或版本与安装记录不一致，请重新导入。');
+          }
           final loaded = LoadedContentPack.fromParsed(parsed);
           // Ensure this pack does not conflict with already-loaded packs.
           LoadedContentPack.merge(
@@ -502,9 +513,6 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
         );
       }
     }
-
-    // Keep recordByPackId referenced cleanly (no unused warning).
-    assert(recordByPackId.length == externalRecords.length);
 
     return LoadedExternalPacksSnapshot(
       loadedPacks: List<LoadedContentPack>.unmodifiable(loadedOrder),
@@ -637,6 +645,17 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
         builtinPack,
         <LoadedContentPack>[...otherExternals, stagedPack],
       );
+      // A valid replacement can still break an installed lesson by removing
+      // an ID. Revalidate direct consumers against the staged version before
+      // any disk or metadata changes. Transitive consumers keep the same IDs.
+      for (final other in otherExternals) {
+        if (!other.manifest.dependencies.contains(targetPackId)) continue;
+        await parser.parseFromSource(
+          other.primaryLocation.assetSource,
+          dependencyPacks: [builtinPack, ...otherExternals, stagedPack],
+          packSource: kExternalSbpPackSource,
+        );
+      }
     } on PackMergeConflictException catch (err) {
       throw SbpPackException(
         code: SbpFailureCode.entityIdConflict,
@@ -663,7 +682,18 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
       installedAt: timestampMs,
     );
 
-    final persistedSource = await persistPackAtomically(
+    final livePack = await persistPackAtomically(
+      validate: (source) async {
+        final live = await parser.parseFromSource(
+          source,
+          dependencyPacks: [builtinPack, ...otherExternals],
+          packSource: kExternalSbpPackSource,
+        );
+        if (live.packId != targetPackId || live.checksum != parsed.checksum) {
+          throw const PackFormatException('安装内容与校验结果不一致。');
+        }
+        return LoadedContentPack.fromParsed(live);
+      },
       decoded: decoded,
       newRecord: newRecord,
       previousRecord: existingRecord,
@@ -671,16 +701,6 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
       beforeCommitHook: beforeCommitHook,
       afterDiskSwapBeforeDbHook: afterDiskSwapBeforeDbHook,
     );
-
-    // Re-bind LoadedContentPack to the persisted PackAssetSource so callers
-    // receive live PackLocation (DirectoryPackAssetSource on IO, Memory on Web).
-    final liveParsed = await parser.parseFromSource(
-      persistedSource,
-      dependencyPacks: <PackDependencyView>[builtinPack, ...otherExternals],
-      packSource: kExternalSbpPackSource,
-      verifyReadyAssets: true,
-    );
-    final livePack = LoadedContentPack.fromParsed(liveParsed);
 
     return ExternalPackImportResult(
       installedPack: livePack,
@@ -747,6 +767,15 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
     // Remove installed_packs row ONLY — never delete kp_mastery, dungeon_progress,
     // mistake_records, session_logs, inventory_items, or story_progress!
     await storage.profiles.deleteInstalledPack(packId);
-    await deleteLocalPackPayload(packId);
+    try {
+      await deleteLocalPackPayload(packId);
+    } catch (error) {
+      if (record != null) await storage.profiles.upsertInstalledPack(record);
+      throw SbpPackException(
+        code: SbpFailureCode.storageUnavailable,
+        message: '未能移除本地文件，已保留安装记录，请稍后重试。',
+        technicalDetail: '$error',
+      );
+    }
   }
 }

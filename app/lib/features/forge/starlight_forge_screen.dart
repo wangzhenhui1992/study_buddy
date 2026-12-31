@@ -1786,7 +1786,7 @@ class _ForgeHammerRitualDialogState extends State<_ForgeHammerRitualDialog>
   }
 }
 
-class _RewardIconBadge extends StatelessWidget {
+class _RewardIconBadge extends ConsumerWidget {
   const _RewardIconBadge({
     required this.reward,
     required this.fallbackKey,
@@ -1800,7 +1800,7 @@ class _RewardIconBadge extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       width: size,
       height: size,
@@ -1820,6 +1820,12 @@ class _RewardIconBadge extends StatelessWidget {
               mediaRef: reward!.visual,
               fallbackKey: fallbackKey,
               packRootPath: packRoot,
+              packLocation: ref.watch(
+                gameSessionControllerProvider.select(
+                  (state) => state.valueOrNull?.pack
+                      .locationForReward(reward!.rewardId),
+                ),
+              ),
               width: size - 4,
               height: size - 4,
               borderRadius: 15,

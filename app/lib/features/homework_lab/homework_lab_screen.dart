@@ -131,11 +131,18 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     }
   }
 
+  PackLocation? get _activeQuestionLocation {
+    final id = _activeQuestionId;
+    final pack = ref.read(gameSessionControllerProvider).valueOrNull?.pack;
+    return id == null ? null : pack?.locationForQuestion(id);
+  }
+
   void _speak(VoiceScript script, String packRoot) {
     unawaited(
       ref.read(audioVoiceServiceProvider).speak(
             script,
             packRootPath: packRoot,
+            packLocation: _activeQuestionLocation,
           ),
     );
   }
@@ -145,6 +152,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
       ref.read(audioVoiceServiceProvider).playSfx(
             cue,
             packRootPath: packRoot,
+            packLocation: _activeQuestionLocation,
           ),
     );
   }
@@ -1001,6 +1009,8 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                           mediaRef: question.prompt.media,
                           fallbackKey: question.prompt.media!.path,
                           packRootPath: pack.packRoot,
+                          packLocation:
+                              pack.locationForQuestion(question.questionId),
                           width: compact ? 104 : 132,
                           height: compact ? 60 : 74,
                           borderRadius: 14,
@@ -1085,6 +1095,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                   QuestionInteractionPanel(
                     question: question,
                     packRootPath: pack.packRoot,
+                    packLocation: pack.locationForQuestion(question.questionId),
                     showPinyin: showPinyin,
                     isLockedCorrect: _isLockedCorrect,
                     lastSubmittedAnswer: eval?.submittedAnswer,

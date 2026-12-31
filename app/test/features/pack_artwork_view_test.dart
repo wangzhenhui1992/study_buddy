@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,51 @@ final Uint8List _kValid1x1PngBytes = base64Decode(
 
 void main() {
   group('PackArtworkView multi-source PackLocation rendering', () {
+    testWidgets('updates cached art after a same-path local pack upgrade', (
+      tester,
+    ) async {
+      final dir = Directory.systemTemp.createTempSync('pack_art_upgrade_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/bay.png');
+      PackLocation loadPack() => PackLocation(
+        packId: 'sh-2026-bay',
+        kind: PackLocationKind.localDirectory,
+        rootPath: dir.path,
+        source: 'external_sbp',
+        assetSource: DirectoryPackAssetSource(directoryPath: dir.path),
+      );
+      Future<void> install(int width) async {
+        await tester.runAsync(() async {
+          final image = await createTestImage(width: width, cache: false);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          image.dispose();
+          file.writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
+      }
+
+      Image picture(PackLocation location) => buildPackImageWidget(
+        relativePath: 'bay.png',
+        packLocation: location,
+        fallback: const SizedBox.shrink(),
+      ) as Image;
+      Future<int> displayedWidth(Image widget) async {
+        await precacheTestImage(widget.image);
+        await tester.pumpWidget(MaterialApp(home: widget));
+        return tester.widget<RawImage>(find.byType(RawImage)).image!.width;
+      }
+
+      await install(2);
+      final original = loadPack();
+      final first = picture(original);
+      expect(await displayedWidth(first), 2);
+      expect(picture(original).image, first.image);
+
+      await install(3);
+      final updated = picture(loadPack());
+      expect(await displayedWidth(updated), 3);
+      expect(updated.image, isNot(first.image));
+    });
+
     testWidgets(
       'renders Image.file for PackLocationKind.localDirectory when file exists and falls back to vector art when missing',
       (tester) async {

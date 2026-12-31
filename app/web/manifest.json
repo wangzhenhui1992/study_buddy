@@ -1,12 +1,13 @@
 {
-    "name": "study_buddy",
-    "short_name": "study_buddy",
+    "name": "学伴冒险 · 星光群岛",
+    "short_name": "学伴冒险",
+    "lang": "zh-CN",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#FFF9EE",
+    "theme_color": "#2E8B57",
+    "description": "与学伴探索星光群岛，听故事、看微课、挑战益智副本。",
+    "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [
         {

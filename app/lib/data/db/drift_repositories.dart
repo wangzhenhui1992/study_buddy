@@ -136,6 +136,10 @@ class DriftGameStorageBundle implements GameStorageBundle {
         }
       }
 
+      final checkin = request.checkin;
+      if (checkin != null) {
+        await _applyCheckin(checkin);
+      }
       if (beforeCommitHook != null) {
         await beforeCommitHook();
       }
@@ -689,31 +693,35 @@ class DriftGameStorageBundle implements GameStorageBundle {
     });
   }
 
+  Future<void> _applyCheckin(StreakCheckinWriteRequest request) async {
+    await _streakPacing.saveStreakState(request.streakState);
+
+    if (request.updatedProfile != null) {
+      await _profiles.saveProfile(request.updatedProfile!);
+    }
+
+    for (final rewardId in request.milestoneRewardIds) {
+      await _companionInventory.addInventoryQuantity(
+        profileId: request.profileId,
+        rewardId: rewardId,
+        category: request.rewardCategoryById[rewardId] ?? 'badge',
+        delta: 1,
+        nowMs: request.nowMs,
+      );
+    }
+
+    for (final quest in request.questUpdates) {
+      await _sessions.upsertDailyQuest(quest);
+    }
+  }
+
   @override
   Future<void> recordStreakCheckinTransaction(
     StreakCheckinWriteRequest request, {
     Future<void> Function()? beforeCommitHook,
   }) {
     return database.transaction(() async {
-      await _streakPacing.saveStreakState(request.streakState);
-
-      if (request.updatedProfile != null) {
-        await _profiles.saveProfile(request.updatedProfile!);
-      }
-
-      for (final rewardId in request.milestoneRewardIds) {
-        await _companionInventory.addInventoryQuantity(
-          profileId: request.profileId,
-          rewardId: rewardId,
-          category: request.rewardCategoryById[rewardId] ?? 'badge',
-          delta: 1,
-          nowMs: request.nowMs,
-        );
-      }
-
-      for (final quest in request.questUpdates) {
-        await _sessions.upsertDailyQuest(quest);
-      }
+      await _applyCheckin(request);
 
       if (beforeCommitHook != null) {
         await beforeCommitHook();
@@ -1396,6 +1404,20 @@ class DriftSessionLogRepository implements SessionLogRepository {
   DriftSessionLogRepository(this._db);
 
   final AppDatabase _db;
+
+  @override
+  Future<Set<(String, String)>> completedLessonKeys(String profileId) async {
+    final table = _db.sessionLogsTable;
+    final query = _db.selectOnly(table, distinct: true)
+      ..addColumns([table.scenarioType, table.dungeonId])
+      ..where(table.profileId.equals(profileId) &
+          table.scenarioType.isIn(['preview', 'video_lesson']));
+    final rows = await query.get();
+    return Set.unmodifiable({
+      for (final row in rows)
+        (row.read(table.scenarioType)!, row.read(table.dungeonId)!),
+    });
+  }
 
   @override
   Future<List<SessionLogRecord>> listSessionLogs(

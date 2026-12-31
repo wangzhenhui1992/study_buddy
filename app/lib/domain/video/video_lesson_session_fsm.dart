@@ -102,6 +102,7 @@ class VideoLessonCompletionResult {
     required this.pauseCheckFirstTryCorrectCount,
     required this.pauseCheckTotalCount,
     required this.pauseCheckAttempts,
+    this.hintsUsed = 0,
     required this.mistakeDrafts,
     required this.completedAtMs,
   });
@@ -120,6 +121,7 @@ class VideoLessonCompletionResult {
   final int pauseCheckFirstTryCorrectCount;
   final int pauseCheckTotalCount;
   final int pauseCheckAttempts;
+  final int hintsUsed;
   final List<MistakeDraft> mistakeDrafts;
   final int completedAtMs;
 
@@ -150,6 +152,7 @@ class VideoLessonSessionState {
     this.completedPauseSceneIds = const <String>{},
     this.activePauseSceneId,
     this.pauseCheckAttempts = 0,
+    this.hintsUsed = 0,
     this.pauseCheckCorrectCount = 0,
     this.pauseCheckFirstTryCorrectCount = 0,
     this.wrongAttemptPauseSceneIds = const <String>{},
@@ -174,6 +177,7 @@ class VideoLessonSessionState {
   final Set<String> completedPauseSceneIds;
   final String? activePauseSceneId;
   final int pauseCheckAttempts;
+  final int hintsUsed;
   final int pauseCheckCorrectCount;
   final int pauseCheckFirstTryCorrectCount;
   final Set<String> wrongAttemptPauseSceneIds;
@@ -244,6 +248,7 @@ class VideoLessonSessionState {
     String? activePauseSceneId,
     bool clearActivePauseSceneId = false,
     int? pauseCheckAttempts,
+    int? hintsUsed,
     int? pauseCheckCorrectCount,
     int? pauseCheckFirstTryCorrectCount,
     Set<String>? wrongAttemptPauseSceneIds,
@@ -276,6 +281,7 @@ class VideoLessonSessionState {
           ? null
           : (activePauseSceneId ?? this.activePauseSceneId),
       pauseCheckAttempts: pauseCheckAttempts ?? this.pauseCheckAttempts,
+      hintsUsed: hintsUsed ?? this.hintsUsed,
       pauseCheckCorrectCount:
           pauseCheckCorrectCount ?? this.pauseCheckCorrectCount,
       pauseCheckFirstTryCorrectCount:
@@ -515,7 +521,11 @@ class VideoLessonSessionFsm {
       );
     }
 
-    final sceneIndex = _sceneIndexForPositionMs(state.scenes, state.positionMs);
+    // If decoding fails during an end-of-video catch-up check, the media
+    // position may already be past the unanswered question.
+    final sceneIndex = state.isPausedForCheck
+        ? state.currentSceneIndex
+        : _sceneIndexForPositionMs(state.scenes, state.positionMs);
     final scene = state.scenes[sceneIndex];
     final shouldPauseForCheck = autoPlay &&
         scene.isPauseCheck &&
@@ -580,7 +590,7 @@ class VideoLessonSessionFsm {
     int newPositionMs, {
     int? nowMs,
   }) {
-    if (state.isCompleted || state.isLoading || state.isPausedForCheck) {
+    if (!state.isPlaying) {
       return state;
     }
 
@@ -761,27 +771,10 @@ class VideoLessonSessionFsm {
       return state;
     }
 
-    final current = state.scenes[state.currentSceneIndex];
-    final nextWatchedMs = state.watchedDurationMs + current.durationMs;
-
+    // A manual jump is a seek. Never credit the skipped scene's nominal
+    // duration in addition to the actual player ticks already recorded.
     if (state.currentSceneIndex + 1 < state.scenes.length) {
-      final nextIndex = state.currentSceneIndex + 1;
-      final next = state.scenes[nextIndex];
-      if (next.isPauseCheck &&
-          !state.completedPauseSceneIds.contains(next.sceneId)) {
-        return state.copyWith(
-          currentSceneIndex: nextIndex,
-          positionMs: next.startMs,
-          watchedDurationMs: nextWatchedMs,
-          phase: VideoSessionPhase.awaitingPauseCheck,
-          activePauseSceneId: next.sceneId,
-        );
-      }
-      return state.copyWith(
-        currentSceneIndex: nextIndex,
-        positionMs: next.startMs,
-        watchedDurationMs: nextWatchedMs,
-      );
+      return goToScene(state, state.currentSceneIndex + 1, nowMs: nowMs);
     }
 
     // Reached end of final scene: ensure no uncompleted `pause_check` was skipped.
@@ -794,7 +787,6 @@ class VideoLessonSessionFsm {
       return state.copyWith(
         currentSceneIndex: pendingIndex,
         positionMs: pendingScene.startMs,
-        watchedDurationMs: nextWatchedMs,
         phase: VideoSessionPhase.awaitingPauseCheck,
         activePauseSceneId: pendingScene.sceneId,
         pendingCompletionAfterPauseChecks: true,
@@ -802,10 +794,7 @@ class VideoLessonSessionFsm {
     }
 
     return _completeSession(
-      state.copyWith(
-        positionMs: state.totalDurationMs,
-        watchedDurationMs: nextWatchedMs,
-      ),
+      state.copyWith(positionMs: state.totalDurationMs),
       nowMs: nowMs,
     );
   }
@@ -817,6 +806,25 @@ class VideoLessonSessionFsm {
       return state;
     }
     return goToScene(state, state.currentSceneIndex - 1);
+  }
+
+  /// Only foreground ticks from the active question count towards learning
+  /// time. The playback position stays frozen throughout an interaction.
+  VideoLessonSessionState onInteractionTick(
+    VideoLessonSessionState state,
+    Duration elapsed,
+  ) {
+    final ms = elapsed.inMilliseconds;
+    if (!state.isPausedForCheck || ms <= 0 || ms > _kMaxContinuousTickDeltaMs) {
+      return state;
+    }
+    return state.copyWith(watchedDurationMs: state.watchedDurationMs + ms);
+  }
+
+  /// Count a newly unlocked hint once. Replaying its narration is free.
+  VideoLessonSessionState recordHintUnlocked(VideoLessonSessionState state) {
+    if (!state.isPausedForCheck) return state;
+    return state.copyWith(hintsUsed: state.hintsUsed + 1);
   }
 
   /// Records a non-punitive wrong attempt during an interactive `pause_check`,
@@ -904,18 +912,12 @@ class VideoLessonSessionFsm {
         ? state.pauseCheckFirstTryCorrectCount + 1
         : state.pauseCheckFirstTryCorrectCount;
 
-    final nextWatchedMs =
-        state.playbackMode == VideoPlaybackMode.storyboardSlideshow
-            ? state.watchedDurationMs + scene.durationMs
-            : state.watchedDurationMs;
-
     final baseUpdated = state.copyWith(
       completedPauseSceneIds: nextCompletedIds,
       clearActivePauseSceneId: true,
       pauseCheckAttempts: nextAttempts,
       pauseCheckCorrectCount: nextCorrect,
       pauseCheckFirstTryCorrectCount: nextFirstTryCorrect,
-      watchedDurationMs: nextWatchedMs,
     );
 
     // 1) If triggered at end-of-video catch-up, check for any remaining check
@@ -1015,14 +1017,9 @@ class VideoLessonSessionFsm {
     int? nowMs,
   }) {
     final effectiveCompletedAtMs = nowMs ?? state.startedAtMs;
-    final wallElapsedSec =
-        (nowMs != null && nowMs > state.startedAtMs)
-            ? (nowMs - state.startedAtMs) ~/ 1000
-            : 0;
-    final watchedSec = math.max(
-      1,
-      math.max(state.watchedDurationMs ~/ 1000, wallElapsedSec),
-    );
+    // Wall clock also includes loading, screen locks, eye breaks and pauses.
+    // It is useful for dating a completion, never as a learning duration.
+    final watchedSec = math.max(1, state.watchedDurationMs ~/ 1000);
 
     final result = VideoLessonCompletionResult(
       videoId: state.lesson.videoId,
@@ -1039,6 +1036,7 @@ class VideoLessonSessionFsm {
       pauseCheckFirstTryCorrectCount: state.pauseCheckFirstTryCorrectCount,
       pauseCheckTotalCount: state.totalPauseChecks,
       pauseCheckAttempts: state.pauseCheckAttempts,
+      hintsUsed: state.hintsUsed,
       mistakeDrafts: state.mistakeDrafts,
       completedAtMs: effectiveCompletedAtMs,
     );

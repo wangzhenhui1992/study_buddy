@@ -5,6 +5,22 @@ import 'package:flutter/services.dart';
 /// Built-in starter content pack root path inside Flutter bundled assets.
 const String kBuiltinStarterPackRoot = 'assets/packs/sh-2026-g1s1-starter';
 
+// Optional content-pack media is often absent. A failed fetch still produces
+// a network request and a browser error, so inspect the bundled index once.
+Future<bool> Function(String) bundledAssetLookup(AssetBundle bundle) {
+  Future<Set<String>>? entries;
+  return (String assetPath) async {
+    try {
+      entries ??= AssetManifest.loadFromAssetBundle(bundle)
+          .then((manifest) => manifest.listAssets().toSet());
+      return (await entries!).contains(assetPath);
+    } catch (_) {
+      entries = null;
+      return false;
+    }
+  };
+}
+
 /// Provenance kind of a loaded content pack's underlying asset storage.
 enum PackLocationKind {
   /// Bundled read-only Flutter asset inside the APK / Web bundle.
@@ -97,6 +113,7 @@ class FlutterPackAssetSource implements PackAssetSource {
   }) : _bundle = bundle ?? rootBundle;
 
   final AssetBundle _bundle;
+  late final _contains = bundledAssetLookup(_bundle);
 
   @override
   final String rootPath;
@@ -127,8 +144,7 @@ class FlutterPackAssetSource implements PackAssetSource {
   @override
   Future<bool> assetExists(String packRelativePath) async {
     try {
-      await _bundle.load(resolveAssetKey(packRelativePath));
-      return true;
+      return await _contains(resolveAssetKey(packRelativePath));
     } catch (_) {
       return false;
     }

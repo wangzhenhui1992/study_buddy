@@ -89,6 +89,9 @@ void main() {
         './curriculum.json',
         'sub/./curriculum.json',
         'sub//curriculum.json',
+        'curriculum.json ',
+        ' content/pack.manifest.json',
+        'images/ cover.webp',
         'bad\u0000name.json',
       ];
 

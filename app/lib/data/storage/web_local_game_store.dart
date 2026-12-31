@@ -281,8 +281,7 @@ class WebLocalGameStore implements GameStorageBundle {
     if (beforeCommitHook != null) {
       await beforeCommitHook();
     }
-    _state = draft;
-    _persist();
+    _commit(draft);
   }
 
   /// Validates and atomically replaces the Web store state from a JSON string.
@@ -330,6 +329,13 @@ class WebLocalGameStore implements GameStorageBundle {
     }
   }
 
+  // Persist before exposing new state. A full browser store is a failed
+  // transaction, so the UI must not claim an import or settlement succeeded.
+  void _commit(_StoreState draft) {
+    _backend.write(storageKey, jsonEncode(draft.toJson()));
+    _state = draft;
+  }
+
   Future<void> _runAtomic(
     Future<void> Function(_StoreState draft) action, {
     Future<void> Function()? beforeCommitHook,
@@ -339,8 +345,7 @@ class WebLocalGameStore implements GameStorageBundle {
     if (beforeCommitHook != null) {
       await beforeCommitHook();
     }
-    _state = draft;
-    _persist();
+    _commit(draft);
   }
 
   void _addInventoryInState(
@@ -557,6 +562,10 @@ class WebLocalGameStore implements GameStorageBundle {
           } else {
             _upsertMistakeInState(draft, mistake);
           }
+        }
+        final checkin = request.checkin;
+        if (checkin != null) {
+          _applyCheckin(draft, checkin);
         }
       },
       beforeCommitHook: beforeCommitHook,
@@ -1062,6 +1071,29 @@ class WebLocalGameStore implements GameStorageBundle {
     );
   }
 
+  void _applyCheckin(_StoreState draft, StreakCheckinWriteRequest request) {
+    draft.streakStates[request.profileId] = request.streakState;
+
+    if (request.updatedProfile != null) {
+      draft.profiles[request.updatedProfile!.id] = request.updatedProfile!;
+    }
+
+    for (final rewardId in request.milestoneRewardIds) {
+      _addInventoryInState(
+        draft,
+        profileId: request.profileId,
+        rewardId: rewardId,
+        category: request.rewardCategoryById[rewardId] ?? 'badge',
+        delta: 1,
+        nowMs: request.nowMs,
+      );
+    }
+
+    for (final quest in request.questUpdates) {
+      draft.dailyQuests[quest.id] = quest;
+    }
+  }
+
   @override
   Future<void> recordStreakCheckinTransaction(
     StreakCheckinWriteRequest request, {
@@ -1069,26 +1101,7 @@ class WebLocalGameStore implements GameStorageBundle {
   }) {
     return _runAtomic(
       (draft) async {
-        draft.streakStates[request.profileId] = request.streakState;
-
-        if (request.updatedProfile != null) {
-          draft.profiles[request.updatedProfile!.id] = request.updatedProfile!;
-        }
-
-        for (final rewardId in request.milestoneRewardIds) {
-          _addInventoryInState(
-            draft,
-            profileId: request.profileId,
-            rewardId: rewardId,
-            category: request.rewardCategoryById[rewardId] ?? 'badge',
-            delta: 1,
-            nowMs: request.nowMs,
-          );
-        }
-
-        for (final quest in request.questUpdates) {
-          draft.dailyQuests[quest.id] = quest;
-        }
+        _applyCheckin(draft, request);
       },
       beforeCommitHook: beforeCommitHook,
     );
@@ -1159,8 +1172,14 @@ class _WebProfileRepository implements ProfileRepository {
 
   @override
   Future<void> upsertInstalledPack(InstalledPackRecord pack) async {
-    _store._state.installedPacks[pack.packId] = pack;
-    _store._persist();
+    if (pack.source == 'builtin') {
+      _store._state.installedPacks[pack.packId] = pack;
+      _store._persist();
+      return;
+    }
+    final draft = _store._state.clone();
+    draft.installedPacks[pack.packId] = pack;
+    _store._commit(draft);
   }
 
   @override
@@ -1172,8 +1191,9 @@ class _WebProfileRepository implements ProfileRepository {
     if (existing.source == 'builtin') {
       throw StateError('Cannot delete builtin installed pack "$packId"');
     }
-    _store._state.installedPacks.remove(packId);
-    _store._persist();
+    final draft = _store._state.clone();
+    draft.installedPacks.remove(packId);
+    _store._commit(draft);
   }
 }
 
@@ -1418,6 +1438,15 @@ class _WebSessionLogRepository implements SessionLogRepository {
   _WebSessionLogRepository(this._store);
 
   final WebLocalGameStore _store;
+
+  @override
+  Future<Set<(String, String)>> completedLessonKeys(String profileId) async =>
+      Set.unmodifiable({
+        for (final log in _store._state.sessionLogs)
+          if (log.profileId == profileId &&
+              (log.scenarioType == 'preview' || log.scenarioType == 'video_lesson'))
+            (log.scenarioType, log.dungeonId),
+      });
 
   @override
   Future<List<SessionLogRecord>> listSessionLogs(

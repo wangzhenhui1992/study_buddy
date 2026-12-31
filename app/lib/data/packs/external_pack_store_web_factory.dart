@@ -38,9 +38,9 @@ class _BrowserExternalPackKvBackend implements KeyValueStoreBackend {
 
   @override
   void remove(String key) {
-    try {
-      _browserLocalStorage?.removeItem(key.toJS);
-    } catch (_) {}
+    final storage = _browserLocalStorage;
+    if (storage == null) throw StateError('浏览器未提供本地存储空间。');
+    storage.removeItem(key.toJS);
   }
 }
 

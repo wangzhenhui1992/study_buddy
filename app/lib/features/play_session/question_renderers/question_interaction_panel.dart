@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/dungeon/dungeon.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import 'choice_renderers.dart';
@@ -29,6 +30,7 @@ class QuestionInteractionPanel extends StatelessWidget {
     super.key,
     required this.question,
     required this.packRootPath,
+    this.packLocation,
     required this.showPinyin,
     required this.isLockedCorrect,
     required this.lastSubmittedAnswer,
@@ -46,6 +48,7 @@ class QuestionInteractionPanel extends StatelessWidget {
 
   final QuestionItem question;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool showPinyin;
   final bool isLockedCorrect;
   final Object? lastSubmittedAnswer;
@@ -87,6 +90,7 @@ class QuestionInteractionPanel extends StatelessWidget {
         return AudioListenPickRenderer(
           question: question,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           showPinyin: showPinyin,
           isLockedCorrect: isLockedCorrect,
           lastSubmittedAnswer: lastSubmittedAnswer,
@@ -104,6 +108,7 @@ class QuestionInteractionPanel extends StatelessWidget {
         return MultiChoiceVisualRenderer(
           question: question,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           showPinyin: showPinyin,
           isLockedCorrect: isLockedCorrect,
           lastSubmittedAnswer: lastSubmittedAnswer,
@@ -116,6 +121,7 @@ class QuestionInteractionPanel extends StatelessWidget {
         return OrderingSequenceRenderer(
           question: question,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           isLockedCorrect: isLockedCorrect,
           lastWasWrong: lastWasWrong,
           retryShakeNonce: retryShakeNonce,
@@ -126,6 +132,7 @@ class QuestionInteractionPanel extends StatelessWidget {
         return MatchingPairsRenderer(
           question: question,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           isLockedCorrect: isLockedCorrect,
           lastWasWrong: lastWasWrong,
           retryShakeNonce: retryShakeNonce,
@@ -136,6 +143,7 @@ class QuestionInteractionPanel extends StatelessWidget {
         return SortingBucketsRenderer(
           question: question,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           isLockedCorrect: isLockedCorrect,
           lastWasWrong: lastWasWrong,
           retryShakeNonce: retryShakeNonce,
@@ -146,6 +154,7 @@ class QuestionInteractionPanel extends StatelessWidget {
         return StepByStepGuidedRenderer(
           question: question,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           showPinyin: showPinyin,
           isLockedCorrect: isLockedCorrect,
           retryShakeNonce: retryShakeNonce,
@@ -159,6 +168,7 @@ class QuestionInteractionPanel extends StatelessWidget {
         return SpotAndTapRenderer(
           question: question,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           isLockedCorrect: isLockedCorrect,
           lastWasWrong: lastWasWrong,
           onSubmitAnswer: onSubmitAnswer,
@@ -180,6 +190,7 @@ class QuestionInteractionPanel extends StatelessWidget {
         return SingleChoiceVisualRenderer(
           question: question,
           packRootPath: packRootPath,
+          packLocation: packLocation,
           showPinyin: showPinyin,
           isLockedCorrect: isLockedCorrect,
           lastSubmittedAnswer: lastSubmittedAnswer,

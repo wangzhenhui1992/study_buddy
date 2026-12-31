@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app_router.dart';
 import '../../content_engine/content_engine.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../domain/pack_models/pack_models.dart';
@@ -29,19 +30,13 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
 
   void _speak(VoiceScript script, String packRoot) {
     unawaited(
-      ref.read(audioVoiceServiceProvider).speak(
-            script,
-            packRootPath: packRoot,
-          ),
+      ref.read(audioVoiceServiceProvider).speak(script, packRootPath: packRoot),
     );
   }
 
   void _playSfx(SfxCue cue, String packRoot) {
     unawaited(
-      ref.read(audioVoiceServiceProvider).playSfx(
-            cue,
-            packRootPath: packRoot,
-          ),
+      ref.read(audioVoiceServiceProvider).playSfx(cue, packRootPath: packRoot),
     );
   }
 
@@ -93,15 +88,15 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
     final filteredMaterials = _selectedSubject == 'all'
         ? pack.materials
         : pack.materials
-            .where((m) => m.subject == _selectedSubject)
-            .toList(growable: false);
+              .where((m) => m.subject == _selectedSubject)
+              .toList(growable: false);
 
     final previewedCount = pack.materials
         .where((m) => gameState.isMaterialPreviewed(m.materialId))
         .length;
 
     const greetingScript = VoiceScript(
-      text: '欢迎来到预习侦察站！出发去副本之前，先花两三分钟看看绘本导学卡，过关会更轻松哦！',
+      text: '欢迎来到预习侦察站！出发前，选一张绘本卡，或者去微课剧场，边看边答吧！',
       locale: 'zh-CN',
       speed: 'slow',
       audioStatus: 'tts_only',
@@ -142,8 +137,9 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
                         ? _buildEmptyState()
                         : LayoutBuilder(
                             builder: (context, gridConstraints) {
-                              final columns =
-                                  gridConstraints.maxWidth >= 780 ? 2 : 1;
+                              final columns = gridConstraints.maxWidth >= 780
+                                  ? 2
+                                  : 1;
                               final cardWidth = columns == 1
                                   ? gridConstraints.maxWidth
                                   : (gridConstraints.maxWidth - 14) / 2;
@@ -167,8 +163,8 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
                                           ),
                                           isPreviewed: gameState
                                               .isMaterialPreviewed(
-                                            material.materialId,
-                                          ),
+                                                material.materialId,
+                                              ),
                                           showPinyin: showPinyin,
                                           compact: compact,
                                         ),
@@ -202,7 +198,7 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
           key: const ValueKey<String>('preview_hub_back_map_btn'),
           onPressed: () {
             _playSfx(SfxCue.tap, packRoot);
-            _navigateTo('/island');
+            _navigateTo(AppRoutes.island);
           },
           minHeight: StudyBuddyColors.minButtonHeight,
           backgroundColor: StudyBuddyColors.softParchment,
@@ -228,10 +224,7 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
             decoration: BoxDecoration(
               color: StudyBuddyColors.warmPaper,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: StudyBuddyColors.outlineWarm,
-                width: 2,
-              ),
+              border: Border.all(color: StudyBuddyColors.outlineWarm, width: 2),
             ),
             child: Row(
               children: <Widget>[
@@ -330,8 +323,8 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
         border: Border.all(color: StudyBuddyColors.outlineWarm, width: 2),
       ),
       child: Wrap(
-        spacing: 10,
-        runSpacing: 8,
+        spacing: StudyBuddyColors.minTouchSpacing,
+        runSpacing: StudyBuddyColors.minTouchSpacing,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           CompanionIllustration(
@@ -372,11 +365,13 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
                     setState(() => _selectedSubject = subject);
                   },
                   minHeight: StudyBuddyColors.minButtonHeight,
-                  backgroundColor:
-                      selected ? meta.accentColor : meta.softBgColor,
+                  backgroundColor: selected
+                      ? meta.accentColor
+                      : meta.softBgColor,
                   shadowColor: selected ? meta.shadowColor : meta.accentColor,
-                  foregroundColor:
-                      selected ? Colors.white : StudyBuddyColors.inkPrimary,
+                  foregroundColor: selected
+                      ? Colors.white
+                      : StudyBuddyColors.inkPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 8,
@@ -394,6 +389,25 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
               },
             ),
           ],
+          TactileGameButton(
+            key: const ValueKey<String>('preview_hub_videos_btn'),
+            onPressed: () {
+              _playSfx(SfxCue.tap, packRoot);
+              _navigateTo('${AppRoutes.videos}?from=preview');
+            },
+            backgroundColor: StudyBuddyColors.coralSoft,
+            shadowColor: StudyBuddyColors.warmCoral,
+            foregroundColor: StudyBuddyColors.inkPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.movie_rounded, color: StudyBuddyColors.coralDeep),
+                SizedBox(width: 6),
+                Text('微课剧场'),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -409,11 +423,13 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
   }) {
     final subjectMeta = CurriculumMetadataStyle.subjectMeta(material.subject);
     final firstVisual = material.slides.firstOrNull?.visual;
-    final unitTitle = unit?.title ??
+    final unitTitle =
+        unit?.title ??
         (material.kpIds.isNotEmpty
-            ? (pack.knowledgePointsById[material.kpIds.first]
-                    ?.kidFriendlyTitle ??
-                '')
+            ? (pack
+                      .knowledgePointsById[material.kpIds.first]
+                      ?.kidFriendlyTitle ??
+                  '')
             : '');
 
     return Container(
@@ -447,6 +463,7 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
                 mediaRef: firstVisual,
                 fallbackKey: firstVisual?.path ?? material.materialId,
                 packRootPath: pack.packRoot,
+                packLocation: pack.locationForMaterial(material.materialId),
                 width: compact ? 116 : 136,
                 height: compact ? 88 : 102,
                 borderRadius: 18,
@@ -573,9 +590,7 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
               ),
               const SizedBox(width: 10),
               TactileGameButton(
-                key: ValueKey<String>(
-                  'preview_open_${material.materialId}',
-                ),
+                key: ValueKey<String>('preview_open_${material.materialId}'),
                 onPressed: () {
                   _playSfx(SfxCue.tap, pack.packRoot);
                   _navigateTo('/preview/${material.materialId}');
@@ -587,8 +602,9 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
                 shadowColor: isPreviewed
                     ? StudyBuddyColors.starlightDeep
                     : StudyBuddyColors.forestDeep,
-                foregroundColor:
-                    isPreviewed ? StudyBuddyColors.inkPrimary : Colors.white,
+                foregroundColor: isPreviewed
+                    ? StudyBuddyColors.inkPrimary
+                    : Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 10,

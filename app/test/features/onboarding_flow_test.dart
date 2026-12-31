@@ -8,6 +8,27 @@ import 'test_harness.dart';
 
 void main() {
   group('Task 5.2 - Zero-account Onboarding & GoRouter boot guard', () {
+    testWidgets('grades stay visible above Android system bars', (tester) async {
+      setTabletViewport(tester, size: const Size(1024, 528));
+      final storage = createMemoryDriftBundle();
+      addTearDown(storage.close);
+      await tester.pumpWidget(ProviderScope(
+        overrides: buildTestOverrides(
+          storage: storage,
+          voiceService: RecordingAudioVoiceService(),
+        ),
+        child: const StudyBuddyApp(),
+      ));
+      await tester.pumpAndSettle();
+      for (var grade = 1; grade <= 5; grade++) {
+        final option = find.byKey(ValueKey('onboarding_grade_$grade'));
+        expect(option.hitTestable(), findsOneWidget);
+        expect(tester.getBottomRight(option).dy, lessThan(528));
+        expect(tester.getSize(option).shortestSide, greaterThanOrEqualTo(56));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'first launch on 1024x600 routes to onboarding with >=56dp buttons, creates profile, and enters opening story',
       (tester) async {

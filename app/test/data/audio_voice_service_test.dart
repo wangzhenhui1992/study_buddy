@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_buddy/content_engine/content_engine.dart';
@@ -13,6 +14,19 @@ import 'package:study_buddy/data/db/app_database.dart';
 import 'package:study_buddy/data/db/drift_repositories.dart';
 import 'package:study_buddy/domain/pack_models/pack_models.dart';
 import 'package:study_buddy/features/providers/providers.dart';
+
+class _OptionalAudioBundle extends CachingAssetBundle {
+  final requests = <String>[];
+
+  @override
+  Future<ByteData> load(String key) async {
+    requests.add(key);
+    if (key != 'AssetManifest.bin') throw StateError('Unexpected read: $key');
+    return const StandardMessageCodec().encodeMessage(
+      {'tap.mp3': [{'asset': 'tap.mp3'}]},
+    )!;
+  }
+}
 
 class _StubAssetAudioDriver implements LocalAssetAudioDriver {
   final List<String> playedPaths = <String>[];
@@ -151,6 +165,46 @@ void main() {
   });
 
   group('AudioVoiceImpl dual-track offline audio, ducking & SFX', () {
+    test('optional sounds consult the bundle index without a failed fetch', () async {
+      final bundle = _OptionalAudioBundle();
+      final exists = bundledAssetLookup(bundle);
+      expect(await exists('missing.mp3'), isFalse);
+      expect(await exists('tap.mp3'), isTrue);
+      expect(await exists('missing-again.mp3'), isFalse);
+      expect(bundle.requests, ['AssetManifest.bin']);
+    });
+
+    test('leaving during an asset check cannot restart audio or TTS', () async {
+      for (final exists in [true, false]) {
+        final asset = _StubAssetAudioDriver();
+        final tts = _StubTtsDriver();
+        final check = Completer<bool>();
+        final service = AudioVoiceImpl(
+          assetDriver: asset,
+          ttsDriver: tts,
+          assetExists: (_) => check.future,
+        );
+        const script = VoiceScript(
+          text: '下一站',
+          locale: 'zh-CN',
+          audioPath: 'assets/audio/next.mp3',
+          audioStatus: 'ready',
+        );
+        final pending = service.speak(script);
+        await Future<void>.delayed(Duration.zero);
+        expect(service.isSpeaking, isTrue);
+        await service.stop();
+        check.complete(exists);
+        expect((await pending).channel, VoicePlaybackChannel.silentFallback);
+        await service.dispose();
+        expect((await service.speak(script)).channel,
+            VoicePlaybackChannel.silentFallback);
+        expect(service.currentBgmVolume, 1);
+        expect(asset.playedPaths, isEmpty);
+        expect(tts.calls, isEmpty);
+      }
+    });
+
     test('plays bundled offline audio first, ducks BGM to 0.25 during playback, and restores to 1.0',
         () async {
       final ducking = AudioDuckingController();

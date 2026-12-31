@@ -28,12 +28,12 @@
 - **THEN** 每次敲击播放木琴音效与星光粒子，第 3 拍原子扣除 2 木片与 25 星尘并产出 `rew.equip.leaf_cloak`，重启后背包与星尘余额准确一致
 
 ### Requirement: 松鼠阿栗纯星尘星光商城引擎（StarlightShopEngine）
-纯 Dart 领域层 SHALL 实现 `StarlightShopEngine`（对齐 `content-spec/schemas/shop-forge.schema.json#shop`），运行时 MUST 强制校验 `anti_monetization_declaration` 全为 `true` 且每件商品 `currency == "stardust"`（零真钱、零盲盒、零广告）。引擎支持基于设备本地日期 `YYYY-MM-DD` 的纯离线确定性轮换特惠计算（折扣上限 `<= 50%`）、ISO 周限购 `stock_limit_per_week` 校验与单事务原子购入。
+纯 Dart 领域层 SHALL 实现 `StarlightShopEngine`（对齐 `content-spec/schemas/shop-forge.schema.json#shop`），运行时 MUST 强制校验 `anti_monetization_declaration` 全为 `true` 且每件商品 `currency == "stardust"`（零真钱、零盲盒、零广告）。引擎支持本地日期 `YYYY-MM-DD` 纯离线确定性轮换特惠（折扣上限 `<= 50%`，原价 `> 0` 商品折后保底 `>= 1` 星尘）、ISO 周限购计数校验与原子购入。
 
 #### Scenario: 纯离线本地日期确定性轮换特惠与折扣上限校验
 - **GIVEN** `StarlightShopEngine` 加载 `g1s1-starter-shop-forge.json` 的 `daily_rotation_pool`（4 项特惠候选）
-- **WHEN** 分别传入同一本地日期 `2026-12-30` 两次与跨天日期 `2026-12-31` 计算当日特惠价
-- **THEN** 同一日期两次结果 100% 一致、零联网依赖，所有特惠折扣不超过 `50%` 且折后星尘价为合法非负整数，跨天自动确定性轮换
+- **WHEN** 分别传入同一本地日期 `2026-12-30` 两次与跨天日期 `2026-12-31` 计算当日特惠价，并对原价 `1` 星尘享 `50%` 折扣及原价 `0` 星尘商品调用 `computeDiscountedPrice`
+- **THEN** 同一日期两次结果 100% 一致、零联网依赖，所有特惠折扣不超过 `50%`，原价 `1` 星尘折后保底返回 `1` 星尘（原价 `0` 仍为 `0`），跨天自动确定性轮换
 
 #### Scenario: 周限购计数持久化校验与防超买保护
 - **GIVEN** 商品 `shp.g1s1.acorn_wood_bundle` 设定 `stock_limit_per_week = 3`，角色星尘充足

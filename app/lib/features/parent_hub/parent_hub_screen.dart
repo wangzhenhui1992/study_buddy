@@ -6,6 +6,7 @@ import '../../app_router.dart';
 import '../providers/providers.dart';
 import '../shared/theme/theme.dart';
 import 'parent_backup_tab.dart';
+import 'parent_packs_tab.dart';
 import 'parent_report_tab.dart';
 import 'parent_settings_tab.dart';
 
@@ -14,15 +15,17 @@ enum ParentHubTab {
   settings,
   report,
   backup,
+  packs,
 }
 
 /// Parent Guardian Center (`/parent`) protected by [ParentGateDialog] & the
 /// `/parent` router token guard.
 ///
-/// Features 3 large landscape-friendly tabs (`>= 56dp` targets):
+/// Features 4 large landscape-friendly tabs (`>= 56dp` targets):
 /// 1. 配置中心 ([ParentSettingsTab])
 /// 2. 本地学情报告 ([ParentReportTab])
 /// 3. 离线 `.sbk` 备份与恢复 ([ParentBackupTab])
+/// 4. 离线 `.sbp` 内容包管理 ([ParentPacksTab])
 ///
 /// Revokes [parentGateTokenProvider] on exit so children cannot press Back
 /// to re-enter parent settings without passing Parent Gate again.
@@ -116,7 +119,12 @@ class _ParentHubScreenState extends ConsumerState<ParentHubScreen> {
               final profile = gameState.profile;
               return Column(
                 children: <Widget>[
-                  _buildTopBar(profileNickname: profile?.nickname, grade: profile?.grade, semester: profile?.semester, level: profile?.level),
+                  _buildTopBar(
+                    profileNickname: profile?.nickname,
+                    grade: profile?.grade,
+                    semester: profile?.semester,
+                    level: profile?.level,
+                  ),
                   Expanded(
                     child: switch (_activeTab) {
                       ParentHubTab.settings =>
@@ -125,6 +133,8 @@ class _ParentHubScreenState extends ConsumerState<ParentHubScreen> {
                         ParentReportTab(gameState: gameState),
                       ParentHubTab.backup =>
                         ParentBackupTab(gameState: gameState),
+                      ParentHubTab.packs =>
+                        ParentPacksTab(gameState: gameState),
                     },
                   ),
                 ],
@@ -149,7 +159,9 @@ class _ParentHubScreenState extends ConsumerState<ParentHubScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 860;
+        final isWide = constraints.maxWidth >= 1080 &&
+            MediaQuery.textScalerOf(context).scale(15) <= 19;
+        final narrow = constraints.maxWidth < 640;
         final backButton = TactileGameButton(
           key: const ValueKey<String>('parent_hub_back_btn'),
           onPressed: _handleExit,
@@ -229,6 +241,7 @@ class _ParentHubScreenState extends ConsumerState<ParentHubScreen> {
               icon: Icons.tune_rounded,
               label: '配置中心',
               expand: !isWide,
+              narrow: narrow,
             ),
             const SizedBox(width: 10),
             _buildTabButton(
@@ -237,6 +250,7 @@ class _ParentHubScreenState extends ConsumerState<ParentHubScreen> {
               icon: Icons.insights_rounded,
               label: '学情报告',
               expand: !isWide,
+              narrow: narrow,
             ),
             const SizedBox(width: 10),
             _buildTabButton(
@@ -245,6 +259,16 @@ class _ParentHubScreenState extends ConsumerState<ParentHubScreen> {
               icon: Icons.inventory_2_rounded,
               label: '离线备份',
               expand: !isWide,
+              narrow: narrow,
+            ),
+            const SizedBox(width: 10),
+            _buildTabButton(
+              tab: ParentHubTab.packs,
+              key: const ValueKey<String>('parent_hub_tab_packs'),
+              icon: Icons.library_books_rounded,
+              label: '内容包管理',
+              expand: !isWide,
+              narrow: narrow,
             ),
           ],
         );
@@ -295,6 +319,7 @@ class _ParentHubScreenState extends ConsumerState<ParentHubScreen> {
     required IconData icon,
     required String label,
     required bool expand,
+    required bool narrow,
   }) {
     final selected = _activeTab == tab;
     final button = TactileGameButton(
@@ -315,20 +340,23 @@ class _ParentHubScreenState extends ConsumerState<ParentHubScreen> {
           ? StudyBuddyColors.forestDeep
           : StudyBuddyColors.outlineWarm,
       foregroundColor: selected ? Colors.white : StudyBuddyColors.inkPrimary,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 20),
-          const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 15)),
-        ],
+      padding: EdgeInsets.symmetric(horizontal: narrow ? 4 : 16, vertical: 10),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (!narrow) ...[
+              Icon(icon, size: 20),
+              const SizedBox(width: 6),
+            ],
+            Text(label, style: const TextStyle(fontSize: 15)),
+          ],
+        ),
       ),
     );
 
-    if (expand) {
-      return Expanded(child: button);
-    }
-    return button;
+    final tabButton = Semantics(selected: selected, child: button);
+    return expand ? Expanded(child: tabButton) : tabButton;
   }
 }

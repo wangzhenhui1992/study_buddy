@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:study_buddy/app.dart';
+import 'package:study_buddy/app_router.dart';
 import 'package:study_buddy/data/audio/audio_voice_service.dart';
 import 'package:study_buddy/data/backup/backup_service.dart';
 import 'package:study_buddy/data/db/app_database.dart';
@@ -40,6 +42,82 @@ Future<void> _tapKeypadDigits(WidgetTester tester, String digits) async {
 }
 
 void main() {
+  for (final size in const [Size(1024, 600), Size(1280, 800)]) {
+    testWidgets(
+      'All four guarded tabs are reachable at $size and leaving the route revokes access',
+      (tester) async {
+        setTabletViewport(tester, size: size);
+        final storage = createMemoryDriftBundle();
+        addTearDown(storage.close);
+        await seedCompletedOnboardingProfile(storage);
+        final container = ProviderContainer(
+          overrides: buildTestOverrides(
+            storage: storage,
+            voiceService: RecordingAudioVoiceService(),
+          ),
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const StudyBuddyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final router = container.read(appRouterProvider);
+        container.read(parentGateTokenProvider.notifier).grantAccess();
+        router.go(AppRoutes.parent);
+        await tester.pumpAndSettle();
+
+        for (final entry in {
+          'settings': ParentSettingsTab,
+          'report': ParentReportTab,
+          'backup': ParentBackupTab,
+          'packs': ParentPacksTab,
+        }.entries) {
+          final button = find.byKey(ValueKey('parent_hub_tab_${entry.key}'));
+          expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(56));
+          final tabY = tester.getTopLeft(button).dy;
+          final backY = tester
+              .getTopLeft(find.byKey(const ValueKey('parent_hub_back_btn')))
+              .dy;
+          expect(tabY > backY + 40, size.width < 1080);
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(find.byType(entry.value), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+        if (size.width < 1080) {
+          await tester.tap(find.byKey(const ValueKey('parent_hub_back_btn')));
+        } else {
+          // Leaving through browser history or a route change must not leave
+          // a valid token for a child to reuse later.
+          router.go(AppRoutes.island);
+        }
+        await tester.pumpAndSettle();
+        expect(container.read(parentGateTokenProvider), isNull);
+        for (final path in [AppRoutes.parent, '/Parent', '/PARENT/?tab=packs']) {
+          router.go(path);
+          await tester.pumpAndSettle();
+          expect(find.byType(ParentHubScreen), findsNothing);
+          expect(router.routerDelegate.currentConfiguration.uri.path,
+              AppRoutes.island);
+        }
+        container.read(parentGateTokenProvider.notifier).grantAccess(ttlMs: 5000);
+        router.go(AppRoutes.parent);
+        await tester.pumpAndSettle();
+        expect(find.byType(ParentHubScreen), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+        expect(find.byType(ParentHubScreen), findsNothing);
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.island,
+        );
+      },
+    );
+  }
+
   group('Task 5.2 - ParentGateDialog, Long-Press Guard & ParentHubScreen', () {
     testWidgets(
       'ParentGateLongPressButton rejects short tap & 1s hold, triggers callback only after full 2s hold',
@@ -252,12 +330,13 @@ void main() {
             .grantAccess(verificationMethod: 'math');
         expect(container.read(parentGateTokenProvider), isNotNull);
 
-        // Verify all 3 top tabs & back button have >= 56dp height.
+        // Verify all 4 top tabs & back button have >= 56dp height.
         for (final key in const <String>[
           'parent_hub_back_btn',
           'parent_hub_tab_settings',
           'parent_hub_tab_report',
           'parent_hub_tab_backup',
+          'parent_hub_tab_packs',
         ]) {
           expect(
             tester.getSize(find.byKey(ValueKey<String>(key))).height,

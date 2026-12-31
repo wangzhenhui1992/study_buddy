@@ -77,6 +77,7 @@ DriftGameStorageBundle createDiskDriftBundle(File sqliteFile) {
 List<Override> buildTestOverrides({
   required GameStorageBundle storage,
   required RecordingAudioVoiceService voiceService,
+  PackAssetSource? packAssetSource,
   int Function()? clock,
   bool enablePacingTimer = false,
   SbpFileGateway? sbpFileGateway,
@@ -90,7 +91,9 @@ List<Override> buildTestOverrides({
         fileGateway: effectiveGateway,
       );
   return <Override>[
-    packAssetSourceProvider.overrideWithValue(createSyncedStarterPackSource()),
+    packAssetSourceProvider.overrideWithValue(
+      packAssetSource ?? createSyncedStarterPackSource(),
+    ),
     storageBundleProvider.overrideWith((ref) async => storage),
     audioVoiceServiceProvider.overrideWithValue(voiceService),
     clockProvider.overrideWithValue(clock ?? () => 1700000000000),

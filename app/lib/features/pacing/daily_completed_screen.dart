@@ -293,7 +293,7 @@ class _DailyCompletedScreenState extends ConsumerState<DailyCompletedScreen> {
             ),
           ),
           child: Text(
-            '$companionName向你挥手道晚安啦 🌙',
+            '$companionName向你挥手道晚安啦',
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,

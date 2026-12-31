@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/dungeon/dungeon.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import '../../shared/art/art.dart';
@@ -17,6 +18,7 @@ class StepByStepGuidedRenderer extends StatefulWidget {
     super.key,
     required this.question,
     required this.packRootPath,
+    this.packLocation,
     required this.showPinyin,
     required this.isLockedCorrect,
     required this.retryShakeNonce,
@@ -29,6 +31,7 @@ class StepByStepGuidedRenderer extends StatefulWidget {
 
   final QuestionItem question;
   final String packRootPath;
+  final PackLocation? packLocation;
   final bool showPinyin;
   final bool isLockedCorrect;
   final int retryShakeNonce;
@@ -344,6 +347,7 @@ class _StepByStepGuidedRendererState extends State<StepByStepGuidedRenderer> {
                                 mediaRef: opt.media,
                                 fallbackKey: opt.media!.path,
                                 packRootPath: widget.packRootPath,
+                                packLocation: widget.packLocation,
                                 width: 46,
                                 height: 46,
                                 borderRadius: 10,

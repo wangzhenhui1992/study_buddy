@@ -385,6 +385,36 @@ Uint8List _encodeExtSbp({
       .bytes;
 }
 
+Uint8List _extension(int grade, {
+  List<String> dependencies = const ['sh-2026-g1s1-starter'],
+  String prerequisite = 'sh54.g1.s1.math.u01.kp02',
+  String kp = 'kp01',
+}) => _encodeExtSbp(
+  codec: const SbpArchiveCodec(),
+  packId: 'sh-2026-grade$grade',
+  version: '1.0.0',
+  dependencies: dependencies,
+  grade: grade,
+  unitId: 'sh54.g$grade.s1.math.u01',
+  kpId: 'sh54.g$grade.s1.math.u01.$kp',
+  prerequisiteKpId: prerequisite,
+  questionId: 'q.g${grade}s1.math.u01_001',
+  dungeonId: 'dng.g${grade}s1.math.u01_ext',
+  videoId: 'vid.g${grade}s1.math.u01_ext',
+  islandId: 'isl.g$grade.ext',
+  islandTitle: '探险岛$grade',
+);
+
+class _QuotaBackend extends InMemoryKeyValueBackend {
+  String? blockedKey;
+
+  @override
+  void write(String key, String value) {
+    if (key == blockedKey) throw StateError('Quota exceeded');
+    super.write(key, value);
+  }
+}
+
 typedef _StoreHarness = ({
   ExternalPackStore store,
   GameStorageBundle storage,
@@ -404,6 +434,41 @@ void _runDualPlatformExternalPackSuite(
       builtin = await PackRepository(
         assetSource: FlutterPackAssetSource(),
       ).loadBuiltinPack();
+    });
+
+    test('only declared packs can supply cross-references', () async {
+      final h = await createHarness();
+      addTearDown(h.tearDown);
+      await expectLater(h.store.importSbpBytes(
+        bytes: _extension(2, dependencies: []),
+        builtinPack: builtin,
+        storage: h.storage,
+      ), throwsA(isA<SbpPackException>()));
+      expect(await h.storage.profiles.listInstalledPacks(), isEmpty);
+    });
+
+    test('upgrades cannot cause cycles or orphan dependent content', () async {
+      final h = await createHarness();
+      addTearDown(h.tearDown);
+      Future<ExternalPackImportResult> install(Uint8List bytes) =>
+        h.store.importSbpBytes(bytes: bytes, builtinPack: builtin, storage: h.storage);
+      final original = await install(_extension(2));
+      await install(_extension(3,
+        dependencies: [builtin.packId, 'sh-2026-grade2'],
+        prerequisite: 'sh54.g2.s1.math.u01.kp01',
+      ));
+      for (final invalid in [
+        _extension(2, dependencies: [builtin.packId, 'sh-2026-grade3']),
+        _extension(2, kp: 'kp02'),
+      ]) {
+        await expectLater(install(invalid), throwsA(isA<SbpPackException>()));
+        final reload = await (await h.reopenStore()).loadInstalledExternalPacks(
+          builtinPack: builtin, storage: h.storage,
+        );
+        expect(reload.loadedPacks, hasLength(2));
+        expect(reload.summaries.firstWhere((s) => s.packId == original.packId).checksum,
+          original.record.checksum);
+      }
     });
 
     test(
@@ -853,6 +918,62 @@ void main() {
     );
   });
 
+  test('IO post-swap verification rolls back a partially written upgrade', () async {
+    final root = Directory.systemTemp.createTempSync('verify_after_swap');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final store = ExternalPackStoreIo(installedPacksRootPath: root.path);
+    final db = WebLocalGameStore(backend: InMemoryKeyValueBackend());
+    final builtin = await PackRepository(assetSource: FlutterPackAssetSource()).loadBuiltinPack();
+    final original = await store.importSbpBytes(
+      bytes: _extension(2), builtinPack: builtin, storage: db,
+    );
+    await expectLater(store.importSbpBytes(
+      bytes: _extension(2, kp: 'kp02'), builtinPack: builtin, storage: db,
+      afterDiskSwapBeforeDbHook: () async {
+        await File('${root.path}/${original.packId}/curriculum.json').writeAsString('{}');
+      },
+    ), throwsA(isA<SbpPackException>()));
+    final reload = await store.loadInstalledExternalPacks(builtinPack: builtin, storage: db);
+    expect(reload.loadedPacks.single.checksum, original.installedPack.checksum);
+    expect((await db.profiles.listInstalledPacks()).single.checksum, original.record.checksum);
+  });
+
+  test('one unreadable external asset cannot hide healthy Web packs', () async {
+    final builtin = await PackRepository(assetSource: FlutterPackAssetSource()).loadBuiltinPack();
+    final kv = InMemoryKeyValueBackend();
+    final db = WebLocalGameStore(backend: kv);
+    final store = ExternalPackStoreWeb(kvBackend: kv);
+    for (final grade in [2, 3]) {
+      await store.importSbpBytes(bytes: _extension(grade), builtinPack: builtin, storage: db);
+    }
+    final root = jsonDecode(kv.read(kWebExternalPacksNamespace)!) as Map<String, dynamic>;
+    root['sh-2026-grade2']['files']['assets/images/ext_poster.webp']['data'] = '!!';
+    kv.write(kWebExternalPacksNamespace, jsonEncode(root));
+    final result = await store.loadInstalledExternalPacks(builtinPack: builtin, storage: db);
+    expect(result.loadedPacks.single.packId, 'sh-2026-grade3');
+    expect(result.skippedErrorsByPackId, contains('sh-2026-grade2'));
+  });
+
+  for (final blocked in [kWebExternalPacksNamespace, kWebPreviewStorageNamespace]) {
+    test('Web quota error on $blocked preserves snapshots and live metadata', () async {
+      final builtin = await PackRepository(assetSource: FlutterPackAssetSource()).loadBuiltinPack();
+      final kv = _QuotaBackend();
+      final db = WebLocalGameStore(backend: kv);
+      final store = ExternalPackStoreWeb(kvBackend: kv);
+      await store.importSbpBytes(bytes: _extension(2), builtinPack: builtin, storage: db);
+      final payload = kv.read(kWebExternalPacksNamespace);
+      final progress = db.exportSnapshotJson();
+      kv.blockedKey = blocked;
+      await expectLater(
+        store.importSbpBytes(bytes: _extension(3), builtinPack: builtin, storage: db),
+        throwsA(isA<SbpPackException>().having((e) => e.rolledBack, 'rolledBack', isTrue)),
+      );
+      expect(kv.read(kWebExternalPacksNamespace), payload);
+      expect(kv.read(kWebPreviewStorageNamespace), progress);
+      expect(db.exportSnapshotJson(), progress);
+    });
+  }
+
   test(
       'ExternalPackStoreWeb isolates payloads in study_buddy_external_packs_v1 without polluting .sbk snapshot',
       () async {
@@ -1048,6 +1169,20 @@ void main() {
             QuestTriggerScenarios.preview,
       );
       expect(previewQuest.progressCount, greaterThanOrEqualTo(1));
+
+      // A watch mark survives rotation of the 200 most recent sessions.
+      for (var i = 0; i < 201; i++) {
+        await storage.sessions.insertSessionLog(SessionLogRecord.fromJson({
+          ...afterVideo.recentSessions.first.toJson(),
+          'scenario_type': 'consolidation',
+          'dungeon_id': 'dng.g1s1.math.u01_other',
+          'created_at': clockMs += 100,
+        }));
+      }
+      await controller.reload();
+      final later = container.read(gameSessionControllerProvider).requireValue;
+      expect(later.recentSessions, hasLength(200));
+      expect(later.isVideoCompleted(starterVideo.videoId), isTrue);
 
       // 3) Import external .sbp pack (including an extra draft_script video to verify
       //    playableVideos filtering) via importExternalSbpBytes -> immediate hot-reload!

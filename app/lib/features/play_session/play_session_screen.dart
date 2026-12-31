@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../content_engine/content_engine.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/models/models.dart';
 import '../../domain/pack_models/pack_models.dart';
@@ -260,7 +261,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       if (!mounted) {
         return;
       }
-      _speakQuestionPrompt(initial.currentQuestion, gameState.pack.packRoot);
+      _speakQuestion(initial.currentQuestion, gameState.pack);
     });
   }
 
@@ -293,29 +294,48 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       _isHintPanelExpanded = true;
     });
     _playSfx(SfxCue.stageAdvance, gameState.pack.packRoot);
-    _speakQuestionPrompt(initial.currentQuestion, gameState.pack.packRoot);
+    _speakQuestion(initial.currentQuestion, gameState.pack);
   }
 
-  void _speakScript(VoiceScript script, String packRoot) {
+  void _speakScript(
+    VoiceScript script,
+    String packRoot, {
+    PackLocation? location,
+  }) {
     unawaited(
       ref.read(audioVoiceServiceProvider).speak(
             script,
             packRootPath: packRoot,
+            packLocation: location,
           ),
     );
   }
 
   void _playSfx(SfxCue cue, String packRoot) {
+    final dungeonId = _session?.dungeon.dungeonId ?? widget.dungeonId;
+    final pack = ref.read(gameSessionControllerProvider).valueOrNull?.pack;
     unawaited(
       ref.read(audioVoiceServiceProvider).playSfx(
             cue,
             packRootPath: packRoot,
+            packLocation: dungeonId == null
+                ? null
+                : pack?.locationForDungeon(dungeonId),
           ),
     );
   }
 
-  void _speakQuestionPrompt(QuestionItem question, String packRoot) {
-    _speakScript(question.prompt.voiceScript, packRoot);
+  // A review session may alternate between questions from different packs.
+  void _speakQuestion(
+    QuestionItem question,
+    LoadedContentPack pack, [
+    VoiceScript? script,
+  ]) {
+    _speakScript(
+      script ?? question.prompt.voiceScript,
+      pack.packRoot,
+      location: pack.locationForQuestion(question.questionId),
+    );
   }
 
   void _handleSubmitAnswer(Object? answer, AppGameState gameState) {
@@ -349,7 +369,11 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       } else {
         _playSfx(SfxCue.gentleRetry, gameState.pack.packRoot);
       }
-      _speakScript(eval.feedbackVoice, gameState.pack.packRoot);
+      _speakQuestion(
+        current.currentQuestion,
+        gameState.pack,
+        eval.feedbackVoice,
+      );
     }
   }
 
@@ -391,14 +415,18 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       );
       _playSfx(SfxCue.stageAdvance, gameState.pack.packRoot);
       if (next.lastEvaluation != null) {
-        _speakScript(next.lastEvaluation!.feedbackVoice, gameState.pack.packRoot);
+        _speakQuestion(
+          current.currentQuestion,
+          gameState.pack,
+          next.lastEvaluation!.feedbackVoice,
+        );
       }
     } else if (isRetry) {
       _playSfx(SfxCue.gentleRetry, gameState.pack.packRoot);
       final voice = next.lastEvaluation?.feedbackVoice ??
           next.lastGuidedStepEvaluation?.feedbackVoice;
       if (voice != null) {
-        _speakScript(voice, gameState.pack.packRoot);
+        _speakQuestion(current.currentQuestion, gameState.pack, voice);
       }
     } else {
       // Intermediate guided step solved -> encourage & voice next step!
@@ -406,7 +434,11 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       final nextStepIdx = next.currentGuidedStepAnswers.length;
       final steps = next.currentQuestion.interaction.steps;
       if (nextStepIdx < steps.length && steps[nextStepIdx].voiceScript != null) {
-        _speakScript(steps[nextStepIdx].voiceScript!, gameState.pack.packRoot);
+        _speakQuestion(
+          current.currentQuestion,
+          gameState.pack,
+          steps[nextStepIdx].voiceScript!,
+        );
       }
     }
   }
@@ -428,7 +460,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       _playSfx(SfxCue.hint, gameState.pack.packRoot);
       final hint = next.activeHint;
       if (hint != null) {
-        _speakScript(hint.voiceScript, gameState.pack.packRoot);
+        _speakQuestion(current.currentQuestion, gameState.pack, hint.voiceScript);
       }
       _scrollQuestionToTop();
       return;
@@ -506,7 +538,11 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     final firstSlide =
         material.slides.isNotEmpty ? material.slides.first : null;
     if (firstSlide != null) {
-      _speakScript(firstSlide.voiceScript, gameState.pack.packRoot);
+      _speakScript(
+        firstSlide.voiceScript,
+        gameState.pack.packRoot,
+        location: gameState.pack.locationForMaterial(materialId),
+      );
     }
 
     await showDialog<void>(
@@ -547,6 +583,8 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                             onPressed: () => _speakScript(
                               firstSlide.voiceScript,
                               gameState.pack.packRoot,
+                              location:
+                                  gameState.pack.locationForMaterial(materialId),
                             ),
                           ),
                       ],
@@ -677,6 +715,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
         _speakScript(
           next.dungeon.companionDialogue.victory,
           gameState.pack.packRoot,
+          location: gameState.pack.locationForDungeon(next.dungeon.dungeonId),
         );
       } catch (_) {
         _playSfx(SfxCue.gentleRetry, gameState.pack.packRoot);
@@ -703,7 +742,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       _settlementErrorMessage = null;
     });
     _scrollQuestionToTop();
-    _speakQuestionPrompt(next.currentQuestion, gameState.pack.packRoot);
+    _speakQuestion(next.currentQuestion, gameState.pack);
   }
 
   void _navigateToRoute(String route) {
@@ -864,6 +903,8 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
           _speakScript(
             session.dungeon.companionDialogue.victory,
             gameState.pack.packRoot,
+            location:
+                gameState.pack.locationForDungeon(session.dungeon.dungeonId),
           );
         },
         onContinue: () {
@@ -921,6 +962,9 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                         evolutionStage: evoStage,
                         sparkleNonce: _sparkleNonce,
                         packRootPath: gameState.pack.packRoot,
+                        packLocation: gameState.pack.locationForDungeon(
+                          session.dungeon.dungeonId,
+                        ),
                         equippedPetGearId: gameState.activePetGearId,
                       ),
                     ),
@@ -956,7 +1000,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                   _buildQuestionPromptRow(
                                     question: question,
                                     showPinyin: showPinyin,
-                                    packRoot: gameState.pack.packRoot,
+                                    pack: gameState.pack,
                                     compact: compact,
                                   ),
                                   if (session.directorSuggestion.hasSuggestion &&
@@ -994,9 +1038,10 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                           session.dungeon.starRules.hintL1Penalty,
                                       companionId: companionId,
                                       compact: compact,
-                                      onSpeakHint: (script) => _speakScript(
+                                      onSpeakHint: (script) => _speakQuestion(
+                                        question,
+                                        gameState.pack,
                                         script,
-                                        gameState.pack.packRoot,
                                       ),
                                       onRequestNextHint: session.hasMoreHints
                                           ? () => _handleRequestHint(gameState)
@@ -1039,6 +1084,8 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                   QuestionInteractionPanel(
                                     question: question,
                                     packRootPath: gameState.pack.packRoot,
+                                    packLocation: gameState.pack
+                                        .locationForQuestion(question.questionId),
                                     showPinyin: showPinyin,
                                     isLockedCorrect: isCorrectPhase,
                                     lastSubmittedAnswer:
@@ -1065,14 +1112,16 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                       final audio =
                                           question.prompt.listenAudio ??
                                               question.prompt.voiceScript;
-                                      _speakScript(
+                                      _speakQuestion(
+                                        question,
+                                        gameState.pack,
                                         audio,
-                                        gameState.pack.packRoot,
                                       );
                                     },
-                                    onSpeakScript: (script) => _speakScript(
+                                    onSpeakScript: (script) => _speakQuestion(
+                                      question,
+                                      gameState.pack,
                                       script,
-                                      gameState.pack.packRoot,
                                     ),
                                     onInteractionTap: () => _playSfx(
                                       SfxCue.tap,
@@ -1460,7 +1509,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
   Widget _buildQuestionPromptRow({
     required QuestionItem question,
     required bool showPinyin,
-    required String packRoot,
+    required LoadedContentPack pack,
     required bool compact,
   }) {
     return Row(
@@ -1469,7 +1518,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
         VoiceSpeakerButton(
           key: const ValueKey<String>('bridge_prompt_voice_btn'),
           size: StudyBuddyColors.minButtonHeight,
-          onPressed: () => _speakQuestionPrompt(question, packRoot),
+          onPressed: () => _speakQuestion(question, pack),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1490,7 +1539,8 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
           PackArtworkView(
             mediaRef: question.prompt.media,
             fallbackKey: question.prompt.media!.path,
-            packRootPath: packRoot,
+            packRootPath: pack.packRoot,
+            packLocation: pack.locationForQuestion(question.questionId),
             width: compact ? 112 : 144,
             height: compact ? 60 : 76,
             borderRadius: 16,

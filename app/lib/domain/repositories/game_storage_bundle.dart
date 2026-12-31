@@ -71,6 +71,7 @@ class DungeonSettlementWriteRequest {
 class PreviewCompletionWriteRequest {
   const PreviewCompletionWriteRequest({
     required this.updatedProfile,
+    this.checkin,
     this.updatedCompanion,
     this.kpMasteryUpdates = const <KpMasteryRecord>[],
     required this.sessionLog,
@@ -79,6 +80,7 @@ class PreviewCompletionWriteRequest {
   });
 
   final ChildProfile updatedProfile;
+  final StreakCheckinWriteRequest? checkin;
   final CompanionStateRecord? updatedCompanion;
   final List<KpMasteryRecord> kpMasteryUpdates;
   final SessionLogRecord sessionLog;

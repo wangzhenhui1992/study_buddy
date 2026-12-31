@@ -105,7 +105,8 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
   }
 
   @override
-  Future<PackAssetSource> persistPackAtomically({
+  Future<LoadedContentPack> persistPackAtomically({
+    required Future<LoadedContentPack> Function(PackAssetSource) validate,
     required DecodedSbpArchive decoded,
     required InstalledPackRecord newRecord,
     required InstalledPackRecord? previousRecord,
@@ -144,27 +145,34 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
       'files': encodedFiles,
     };
 
+    var swapped = false;
     var dbUpdated = false;
     try {
       if (beforeCommitHook != null) {
         await beforeCommitHook();
       }
       _kvBackend.write(storageKey, jsonEncode(root));
+      swapped = true;
 
       if (afterDiskSwapBeforeDbHook != null) {
         await afterDiskSwapBeforeDbHook();
       }
 
+      final verified = await validate(await openLocalPackSource(decoded.packId));
       await storage.profiles.upsertInstalledPack(newRecord);
       dbUpdated = true;
 
-      return await openLocalPackSource(decoded.packId);
+      return verified;
     } catch (error) {
       // Lossless rollback of external packs namespace and DB record.
-      if (previousRaw == null) {
-        _kvBackend.remove(storageKey);
-      } else {
-        _kvBackend.write(storageKey, previousRaw);
+      // Web Storage setItem is atomic on quota errors. Avoid a second failing
+      // write when the previous namespace is already intact.
+      if (swapped) {
+        if (previousRaw == null) {
+          _kvBackend.remove(storageKey);
+        } else {
+          _kvBackend.write(storageKey, previousRaw);
+        }
       }
 
       if (dbUpdated) {

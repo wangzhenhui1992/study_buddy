@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../content_engine/content_engine.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../domain/pack_models/pack_models.dart';
 import '../../domain/story/story_player_fsm.dart';
@@ -63,15 +64,16 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
       if (!mounted) {
         return;
       }
-      _speakNodeVoice(initial.currentNode, gameState.pack.packRoot);
+      _speak(initial.currentNode.voiceScript, gameState.pack);
     });
   }
 
-  void _speakNodeVoice(StoryNode node, String packRoot) {
+  void _speak(VoiceScript script, LoadedContentPack pack) {
     unawaited(
       ref.read(audioVoiceServiceProvider).speak(
-            node.voiceScript,
-            packRootPath: packRoot,
+            script,
+            packRootPath: pack.packRoot,
+            packLocation: pack.locationForStory(widget.storyId),
           ),
     );
   }
@@ -122,12 +124,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
             _saveErrorMessage = null;
             _sparkleNonce += 1;
           });
-          unawaited(
-            ref.read(audioVoiceServiceProvider).speak(
-                  result.unlockedPage!.voiceScript,
-                  packRootPath: gameState.pack.packRoot,
-                ),
-          );
+          _speak(result.unlockedPage!.voiceScript, gameState.pack);
         } else {
           setState(() {
             _storyState = next;
@@ -140,6 +137,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
           ref.read(audioVoiceServiceProvider).playSfx(
                 SfxCue.gentleRetry,
                 packRootPath: gameState.pack.packRoot,
+                packLocation: gameState.pack.locationForStory(widget.storyId),
               ),
         );
         if (mounted) {
@@ -164,7 +162,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
         _sparkleNonce += 1;
       }
     });
-    _speakNodeVoice(next.currentNode, gameState.pack.packRoot);
+    _speak(next.currentNode.voiceScript, gameState.pack);
   }
 
   void _navigateAfterStory(StoryChapter chapter) {
@@ -271,7 +269,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                           node: node,
                           speakerArtKey: speakerArtKey,
                           evolutionStage: companionEvo,
-                          packRoot: gameState.pack.packRoot,
+                          pack: gameState.pack,
                         ),
                       ),
                       SizedBox(height: compact ? 10 : 14),
@@ -295,7 +293,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                 chapter: chapter,
                 page: unlockedPage,
                 bondDelta: _completionResult?.summary.totalBondDelta ?? 0,
-                packRoot: gameState.pack.packRoot,
+                pack: gameState.pack,
               ),
           ],
         ),
@@ -409,7 +407,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
     required StoryNode node,
     required String speakerArtKey,
     required int evolutionStage,
-    required String packRoot,
+    required LoadedContentPack pack,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -427,7 +425,8 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                 PackArtworkView(
                   mediaRef: node.background,
                   fallbackKey: _resolveBackdropKey(chapter, node),
-                  packRootPath: packRoot,
+                  packRootPath: pack.packRoot,
+                  packLocation: pack.locationForStory(chapter.storyId),
                   borderRadius: 0,
                 ),
                 // Gentle vignette framing bottom edge
@@ -527,7 +526,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                 key: const ValueKey<String>('story_replay_voice_btn'),
                 label: '听一遍',
                 size: StudyBuddyColors.minButtonHeight,
-                onPressed: () => _speakNodeVoice(node, gameState.pack.packRoot),
+                onPressed: () => _speak(node.voiceScript, gameState.pack),
               ),
             ],
           ),
@@ -695,7 +694,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
     required StoryChapter chapter,
     required StorybookPage page,
     required int bondDelta,
-    required String packRoot,
+    required LoadedContentPack pack,
   }) {
     return Container(
       color: StudyBuddyColors.inkPrimary.withAlpha(130),
@@ -765,7 +764,8 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                     PackArtworkView(
                       mediaRef: page.visual,
                       fallbackKey: page.pageId,
-                      packRootPath: packRoot,
+                      packRootPath: pack.packRoot,
+                      packLocation: pack.locationForStory(chapter.storyId),
                       width: 170,
                       height: 130,
                       borderRadius: 20,
@@ -806,14 +806,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                         'storybook_modal_replay_btn',
                       ),
                       label: '朗读绘本页',
-                      onPressed: () {
-                        unawaited(
-                          ref.read(audioVoiceServiceProvider).speak(
-                                page.voiceScript,
-                                packRootPath: packRoot,
-                              ),
-                        );
-                      },
+                      onPressed: () => _speak(page.voiceScript, pack),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

@@ -154,11 +154,24 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
     });
   }
 
-  void _speak(VoiceScript script, String packRoot) {
+  // A slide can reference a quick check from a dependency of its own pack.
+  PackLocation? _mediaLocation([QuestionItem? question]) {
+    final pack = ref.read(gameSessionControllerProvider).valueOrNull?.pack;
+    return question == null
+        ? pack?.locationForMaterial(widget.materialId)
+        : pack?.locationForQuestion(question.questionId);
+  }
+
+  void _speak(
+    VoiceScript script,
+    String packRoot, {
+    QuestionItem? question,
+  }) {
     unawaited(
       ref.read(audioVoiceServiceProvider).speak(
             script,
             packRootPath: packRoot,
+            packLocation: _mediaLocation(question),
           ),
     );
   }
@@ -168,6 +181,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
       ref.read(audioVoiceServiceProvider).playSfx(
             cue,
             packRootPath: packRoot,
+            packLocation: _mediaLocation(),
           ),
     );
   }
@@ -281,7 +295,11 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
         _lastGuidedStepEval = null;
         _completionErrorMessage = null;
       });
-      _speak(quickChecks.first.prompt.voiceScript, gameState.pack.packRoot);
+      _speak(
+        quickChecks.first.prompt.voiceScript,
+        gameState.pack.packRoot,
+        question: quickChecks.first,
+      );
       return;
     }
 
@@ -341,7 +359,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
       eval.isCorrect ? SfxCue.correct : SfxCue.gentleRetry,
       gameState.pack.packRoot,
     );
-    _speak(eval.feedbackVoice, gameState.pack.packRoot);
+    _speak(eval.feedbackVoice, gameState.pack.packRoot, question: question);
   }
 
   void _handleQuickCheckGuidedStep(
@@ -378,7 +396,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
         );
       });
       _playSfx(SfxCue.gentleRetry, gameState.pack.packRoot);
-      _speak(stepEval.feedbackVoice, gameState.pack.packRoot);
+      _speak(stepEval.feedbackVoice, gameState.pack.packRoot, question: question);
       return;
     }
 
@@ -402,7 +420,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
         }
       });
       _playSfx(SfxCue.correct, gameState.pack.packRoot);
-      _speak(fullEval.feedbackVoice, gameState.pack.packRoot);
+      _speak(fullEval.feedbackVoice, gameState.pack.packRoot, question: question);
     } else {
       setState(() {
         _guidedStepAnswers = List<String>.unmodifiable(updated);
@@ -412,7 +430,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
       _playSfx(SfxCue.correct, gameState.pack.packRoot);
       final nextStep = question.interaction.steps[stepIndex + 1];
       if (nextStep.voiceScript != null) {
-        _speak(nextStep.voiceScript!, gameState.pack.packRoot);
+        _speak(nextStep.voiceScript!, gameState.pack.packRoot, question: question);
       }
     }
   }
@@ -436,7 +454,11 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
         _lastGuidedStepEval = null;
         _completionErrorMessage = null;
       });
-      _speak(quickChecks[nextIdx].prompt.voiceScript, gameState.pack.packRoot);
+      _speak(
+        quickChecks[nextIdx].prompt.voiceScript,
+        gameState.pack.packRoot,
+        question: quickChecks[nextIdx],
+      );
       return;
     }
 
@@ -836,6 +858,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
       companionId: companionId,
       evolutionStage: evolutionStage,
       packRoot: packRoot,
+      location: gameState.pack.locationForMaterial(material.materialId),
       compact: compact,
     );
     final readingPane = _buildSlideReadingPane(
@@ -874,6 +897,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
     required String companionId,
     required int evolutionStage,
     required String packRoot,
+    required PackLocation? location,
     required bool compact,
   }) {
     return Container(
@@ -893,6 +917,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
               fallbackKey:
                   slide.visual?.path ?? '${material.materialId}_${slide.slideId}',
               packRootPath: packRoot,
+              packLocation: location,
               borderRadius: 20,
             ),
           ),
@@ -1531,6 +1556,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
     required bool compact,
   }) {
     final packRoot = gameState.pack.packRoot;
+    final location = gameState.pack.locationForQuestion(question.questionId);
     final isLastQc = _quickCheckIndex + 1 >= quickChecks.length;
     final eval = _quickCheckLastEval;
     final isWrong = eval != null && !eval.isCorrect && !_quickCheckLockedCorrect;
@@ -1600,7 +1626,11 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
                 VoiceSpeakerButton(
                   key: const ValueKey<String>('preview_qc_voice_btn'),
                   size: StudyBuddyColors.minButtonHeight,
-                  onPressed: () => _speak(question.prompt.voiceScript, packRoot),
+                  onPressed: () => _speak(
+                    question.prompt.voiceScript,
+                    packRoot,
+                    question: question,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1621,6 +1651,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
                     mediaRef: question.prompt.media,
                     fallbackKey: question.prompt.media!.path,
                     packRootPath: packRoot,
+                    packLocation: location,
                     width: compact ? 110 : 136,
                     height: compact ? 62 : 76,
                     borderRadius: 14,
@@ -1736,6 +1767,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
             QuestionInteractionPanel(
               question: question,
               packRootPath: packRoot,
+              packLocation: location,
               showPinyin: showPinyin,
               isLockedCorrect: _quickCheckLockedCorrect,
               lastSubmittedAnswer: eval?.submittedAnswer,
@@ -1756,9 +1788,10 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
               onPlayListenAudio: () {
                 final audio =
                     question.prompt.listenAudio ?? question.prompt.voiceScript;
-                _speak(audio, packRoot);
+                _speak(audio, packRoot, question: question);
               },
-              onSpeakScript: (script) => _speak(script, packRoot),
+              onSpeakScript: (script) =>
+                  _speak(script, packRoot, question: question),
               onInteractionTap: () => _playSfx(SfxCue.tap, packRoot),
             ),
           ],

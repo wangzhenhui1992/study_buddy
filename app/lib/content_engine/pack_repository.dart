@@ -260,7 +260,16 @@ class LoadedContentPack implements PackDependencyView {
     }
 
     // Verify every pack's declared dependencies exist in the merged set.
-    for (final manifest in manifestsByPackId.values) {
+    final visiting = <String>{};
+    final resolved = <String>{};
+    void checkDependencies(PackManifest manifest) {
+      if (resolved.contains(manifest.packId)) return;
+      if (!visiting.add(manifest.packId)) {
+        throw PackFormatException(
+          '内容包「${manifest.packId}」存在循环依赖。',
+          sourceFile: 'pack.manifest.json',
+        );
+      }
       for (final dep in manifest.dependencies) {
         if (!manifestsByPackId.containsKey(dep)) {
           throw PackFormatException(
@@ -268,8 +277,12 @@ class LoadedContentPack implements PackDependencyView {
             sourceFile: 'pack.manifest.json',
           );
         }
+        checkDependencies(manifestsByPackId[dep]!);
       }
+      visiting.remove(manifest.packId);
+      resolved.add(manifest.packId);
     }
+    manifestsByPackId.values.forEach(checkDependencies);
 
     void mergeMap<T>({
       required Map<String, T> target,
