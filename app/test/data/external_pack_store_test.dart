@@ -938,15 +938,54 @@ void main() {
     expect((await db.profiles.listInstalledPacks()).single.checksum, original.record.checksum);
   });
 
-  test('one unreadable external asset cannot hide healthy Web packs', () async {
+  test('M4 files and compact Web packs survive reboot and isolate corruption', () async {
     final builtin = await PackRepository(assetSource: FlutterPackAssetSource()).loadBuiltinPack();
     final kv = InMemoryKeyValueBackend();
     final db = WebLocalGameStore(backend: kv);
     final store = ExternalPackStoreWeb(kvBackend: kv);
-    for (final grade in [2, 3]) {
-      await store.importSbpBytes(bytes: _extension(grade), builtinPack: builtin, storage: db);
+    final legacy = _extension(2);
+    final decoded = const SbpArchiveCodec().decodeAndVerify(legacy);
+    await store.importSbpBytes(bytes: legacy, builtinPack: builtin, storage: db);
+    Map<String, dynamic> readRoot() =>
+        jsonDecode(kv.read(kWebExternalPacksNamespace)!) as Map<String, dynamic>;
+    // Reproduce the M4 storage layout with JSON and a ready binary poster.
+    final oldRoot = readRoot();
+    final oldEntry = oldRoot[decoded.packId] as Map<String, dynamic>;
+    oldEntry.remove('sbp_base64');
+    oldEntry['files'] = {
+      for (final file in decoded.filesByPath.entries)
+        file.key: file.key.endsWith('.json')
+            ? {'encoding': 'utf8', 'data': utf8.decode(file.value)}
+            : {'encoding': 'base64', 'data': base64Encode(file.value)},
+    };
+    kv.write(kWebExternalPacksNamespace, jsonEncode(oldRoot));
+    final next = _extension(3);
+    await store.importSbpBytes(bytes: next, builtinPack: builtin, storage: db);
+    final root = readRoot();
+    final compact = root['sh-2026-grade3'] as Map<String, dynamic>;
+    expect(compact['sbp_base64'], base64Encode(next));
+    expect(compact.containsKey('files'), isFalse);
+    final restarted = ExternalPackStoreWeb(kvBackend: kv);
+    final freshDb = WebLocalGameStore(backend: kv);
+    final both = await restarted.loadInstalledExternalPacks(
+      builtinPack: builtin, storage: freshDb,
+    );
+    expect(both.loadedPacks, hasLength(2));
+    expect(both.skippedErrorsByPackId, isEmpty);
+    // A valid archive with another identity, a bad checksum and invalid ZIP
+    // contents all isolate only the damaged record.
+    for (final broken in [
+      {...compact, 'sbp_base64': base64Encode(legacy)},
+      {...compact, 'archive_sha256': 'bad'},
+      {...compact, 'sbp_base64': 'AA=='},
+    ]) {
+      kv.write(kWebExternalPacksNamespace, jsonEncode({...root, 'sh-2026-grade3': broken}));
+      final snapshot = await restarted.loadInstalledExternalPacks(
+        builtinPack: builtin, storage: freshDb,
+      );
+      expect(snapshot.loadedPacks.single.packId, decoded.packId);
+      expect(snapshot.skippedErrorsByPackId, contains('sh-2026-grade3'));
     }
-    final root = jsonDecode(kv.read(kWebExternalPacksNamespace)!) as Map<String, dynamic>;
     root['sh-2026-grade2']['files']['assets/images/ext_poster.webp']['data'] = '!!';
     kv.write(kWebExternalPacksNamespace, jsonEncode(root));
     final result = await store.loadInstalledExternalPacks(builtinPack: builtin, storage: db);
@@ -1231,6 +1270,7 @@ void main() {
         fileName: 'sh-2026-g2s1-ext.sbp',
         bytes: extBytes,
       );
+      container.read(parentGateTokenProvider.notifier).grantAccess();
       expect(await controller.getSbpInboxDirectoryPath(), inboxRoot);
       final inboxList = await controller.listLocalSbpFiles();
       expect(inboxList, hasLength(1));
@@ -1312,6 +1352,7 @@ void main() {
       // 5) Uninstall external pack while external island is selected ->
       //    selectedIslandId & currentIsland safely fall back to builtin starter island,
       //    and 100% of historical kp_mastery & session_logs remain intact!
+      container.read(parentGateTokenProvider.notifier).grantAccess();
       await controller.uninstallExternalPack('sh-2026-g2s1-ext');
 
       final afterUninstall =
@@ -1336,6 +1377,7 @@ void main() {
       expect(afterUninstall.isVideoCompleted('vid.g2s1.math.u01_mul'), isTrue);
 
       // 6) Re-import via importExternalSbpFile + verify missing external dir never blocks reload!
+      container.read(parentGateTokenProvider.notifier).grantAccess();
       final fileImportReceipt = await controller.importExternalSbpFile(savedPath);
       expect(fileImportReceipt.packId, 'sh-2026-g2s1-ext');
       expect(container.read(allIslandsProvider), hasLength(2));

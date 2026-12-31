@@ -3,6 +3,53 @@ import 'dart:typed_data';
 import '../../domain/backup/backup.dart';
 import '../../domain/repositories/repositories.dart';
 
+/// Cross-check decoded profile data before allowing an archive to replace a
+/// family's records. A valid digest alone cannot establish a usable snapshot.
+Future<void> verifyBackupProfile(
+  GameStorageBundle bundle,
+  BackupManifest manifest,
+) async {
+  final profile = await bundle.profiles.getPrimaryProfile();
+  if (profile == null ||
+      profile.id.trim().isEmpty ||
+      profile.grade < 1 ||
+      profile.grade > 5 ||
+      !const {'s1', 's2'}.contains(profile.semester) ||
+      BackupProfileSummary.fromProfile(profile) != manifest.profileSummary) {
+    throw const BackupException(
+      code: BackupFailureCode.corruptDatabase,
+      message: '备份缺少有效的孩子档案，或内容与备份摘要不符。',
+    );
+  }
+}
+
+/// Bound compressed documents before allocating a buffer. The codec checks
+/// the total uncompressed size again during SHA-256 verification.
+void checkBackupDocument(String name, int size) {
+  if (!name.toLowerCase().endsWith('.sbk')) {
+    throw const BackupException(
+      code: BackupFailureCode.invalidArchive,
+      message: '请选择扩展名为 .sbk 的本地备份文件。',
+    );
+  }
+  if (size > BackupArchiveCodec.kMaxTotalUncompressedBytes) {
+    throw const BackupException(
+      code: BackupFailureCode.invalidArchive,
+      message: '备份文件超过 256 MiB，无法处理。请选择其他备份。',
+    );
+  }
+}
+
+/// A clock tick can contain multiple exports. Preserve every existing copy.
+String unusedBackupPath(String path, bool Function(String) exists) {
+  if (!exists(path)) return path;
+  final base = path.substring(0, path.length - 4);
+  for (var n = 2;; n++) {
+    final candidate = '$base ($n).sbk';
+    if (!exists(candidate)) return candidate;
+  }
+}
+
 /// Metadata for a discoverable local `.sbk` backup file.
 class BackupFileEntry {
   const BackupFileEntry({
@@ -121,6 +168,7 @@ class InMemoryBackupFileGateway implements BackupFileGateway {
         message: '未找到指定的备份文件：$path。',
       );
     }
+    checkBackupDocument(record.fileName, record.bytes.length);
     return Uint8List.fromList(record.bytes);
   }
 
@@ -130,11 +178,13 @@ class InMemoryBackupFileGateway implements BackupFileGateway {
     required Uint8List bytes,
     String? customPath,
   }) async {
-    final path = customPath ?? '$namespace/$fileName';
+    final requested = customPath ?? '$namespace/$fileName';
+    checkBackupDocument(requested, bytes.length);
+    final path = unusedBackupPath(requested, _files.containsKey);
     _files[path] = (
       bytes: Uint8List.fromList(bytes),
       modifiedAtMs: _clockMs(),
-      fileName: fileName,
+      fileName: path.split('/').last,
     );
     return path;
   }
@@ -151,7 +201,7 @@ abstract class BackupService {
   /// File gateway backing local `.sbk` export/listing/import.
   BackupFileGateway get fileGateway;
 
-  /// Exports a consistent snapshot wrapped in a signed `.sbk` ZIP archive in memory.
+  /// Exports a consistent snapshot in a checksummed `.sbk` ZIP archive.
   Future<BackupExportResult> exportBackupBytes({
     DateTime? exportedAtUtc,
   });
@@ -167,6 +217,8 @@ abstract class BackupService {
   BackupManifest inspectBackupBytes(Uint8List bytes);
 
   /// Executes the full verified atomic restore flow from raw `.sbk` bytes.
+  /// [verifyRestoredBundle] runs on the prospective live bundle before publication.
+  /// A failed application-level reload aborts the restore while rollback is possible.
   ///
   /// On ANY failure (Zip-Slip, SHA-256 mismatch, future schema version, corrupt
   /// database, or replacement error), the original live data is guaranteed
@@ -175,6 +227,7 @@ abstract class BackupService {
     Uint8List bytes, {
     Future<void> Function()? beforeReplaceHook,
     Future<void> Function()? afterReplaceBeforeVerifyHook,
+    Future<void> Function(GameStorageBundle bundle)? verifyRestoredBundle,
   });
 
   /// Reads a `.sbk` file via [fileGateway] and executes [importBackupBytes].
@@ -182,6 +235,7 @@ abstract class BackupService {
     String filePath, {
     Future<void> Function()? beforeReplaceHook,
     Future<void> Function()? afterReplaceBeforeVerifyHook,
+    Future<void> Function(GameStorageBundle bundle)? verifyRestoredBundle,
   });
 
   /// Lists `.sbk` files stored in the default local backup directory.

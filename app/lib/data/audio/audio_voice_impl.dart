@@ -18,6 +18,11 @@ abstract class LocalAssetAudioDriver {
   Future<void> dispose();
 }
 
+/// A data payload can never select an external host or a path on disk.
+abstract interface class MemorySfxDriver implements LocalAssetAudioDriver {
+  Future<void> playMemoryCue(UriData clip);
+}
+
 abstract class OfflineTtsDriver {
   Future<void> speak({
     required String text,
@@ -29,7 +34,7 @@ abstract class OfflineTtsDriver {
 
 typedef AssetExistsChecker = Future<bool> Function(String assetPath);
 
-class JustAudioAssetDriver implements LocalAssetAudioDriver {
+class JustAudioAssetDriver implements MemorySfxDriver {
   AudioPlayer? _player;
   int _generation = 0;
 
@@ -42,6 +47,11 @@ class JustAudioAssetDriver implements LocalAssetAudioDriver {
   @override
   Future<void> playFile(String filePath) =>
       _play((player) => player.setFilePath(filePath));
+
+  @override
+  Future<void> playMemoryCue(UriData clip) => _play(
+    (player) => player.setAudioSource(ProgressiveAudioSource(clip.uri)),
+  );
 
   Future<void> _play(Future<void> Function(AudioPlayer player) load) async {
     final generation = ++_generation;
@@ -133,7 +143,9 @@ class AudioVoiceImpl implements AudioVoiceService {
         _sfxDriver = sfxDriver ?? JustAudioAssetDriver(),
         _ttsDriver = ttsDriver ?? FlutterTtsOfflineDriver(),
         _assetExists = assetExists ?? bundledAssetLookup(rootBundle),
-        _duckingController = duckingController ?? AudioDuckingController();
+        _duckingController = duckingController ?? AudioDuckingController() {
+    _duckingController.addSfxMuteListener(_muteSfx);
+  }
 
   final LocalAssetAudioDriver _assetDriver;
   final LocalAssetAudioDriver _sfxDriver;
@@ -143,6 +155,8 @@ class AudioVoiceImpl implements AudioVoiceService {
   final AudioDuckingController _duckingController;
   final String defaultPackRoot;
 
+  int _sfxGeneration = 0;
+  final _memoryCues = Expando<Map<SfxCue, UriData?>>();
   bool _isSpeaking = false;
   bool _disposed = false;
   int _generation = 0;
@@ -279,81 +293,103 @@ class AudioVoiceImpl implements AudioVoiceService {
     }
   }
 
-  /// Plays a gentle local SFX cue on a dedicated audio driver so it NEVER
-  /// interrupts active voice narration and silently degrades if the SFX asset
-  /// has not been bundled yet.
+  void _muteSfx() {
+    _sfxGeneration++;
+    Future<void>.sync(_sfxDriver.stop).ignore();
+  }
+
+  /// Encode a short MP3 once per cue and loaded pack, just like just_audio's
+  /// Web asset loader. The cache goes away when the pack is unloaded.
+  UriData? _memoryCue(PackLocation pack, SfxCue cue, String relative) {
+    final cache = _memoryCues[pack] ??= {};
+    return cache.putIfAbsent(cue, () {
+      final bytes = pack.tryReadBytesSync(relative, maxBytes: 128 * 1024);
+      if (bytes == null || !_hasMp3Frame(bytes)) return null;
+      return UriData.fromBytes(bytes, mimeType: 'audio/mpeg');
+    });
+  }
+
+  // Skip an optional ID3 tag and check for an MPEG Layer III frame header.
+  // The local decoder remains responsible for the entire track.
+  static bool _hasMp3Frame(Uint8List data) {
+    var offset = 0;
+    if (data.length >= 10 &&
+        data[0] == 0x49 && data[1] == 0x44 && data[2] == 0x33) {
+      var size = 0;
+      for (var i = 6; i < 10; i++) {
+        if (data[i] >= 128) return false;
+        size = (size << 7) | data[i];
+      }
+      offset = 10 + size;
+    }
+    return data.length >= offset + 4 &&
+        data[offset] == 0xff &&
+        (data[offset + 1] & 0xe6) == 0xe2 &&
+        (data[offset + 1] & 0x18) != 0x08 &&
+        (data[offset + 2] & 0x0c) != 0x0c &&
+        (data[offset + 2] >> 4) != 0x0f;
+  }
+
+  /// Prefer the owning pack, then the app's common cues.
   @override
   Future<SfxPlaybackResult> playSfx(
     SfxCue cue, {
     String? packRootPath,
     PackLocation? packLocation,
   }) async {
-    if (!_duckingController.sfxEnabled) {
-      return SfxPlaybackResult(
-        cue: cue,
-        played: false,
-        muted: true,
-      );
-    }
+    final generation = ++_sfxGeneration;
+    bool current() =>
+        !_disposed && generation == _sfxGeneration && _duckingController.sfxEnabled;
 
-    final relPath = 'assets/sfx/${sfxAssetFileName(cue)}';
-
-    if (packLocation != null &&
-        packLocation.kind == PackLocationKind.localDirectory) {
+    final fileName = sfxAssetFileName(cue);
+    final relative = 'assets/sfx/$fileName';
+    final common = 'assets/sound/$fileName';
+    String? failure;
+    for (final bundled in [false, true]) {
+      if (!current()) break;
       try {
-        final resolvedFilePath = packLocation.resolvePath(relPath);
-        final exists = fileExists != null
-            ? await fileExists!(resolvedFilePath)
-            : await packLocation.exists(relPath);
-        if (exists) {
-          await _sfxDriver.playFile(resolvedFilePath);
-          return SfxPlaybackResult(
-            cue: cue,
-            played: true,
-            muted: false,
-            resolvedAssetPath: resolvedFilePath,
-          );
+        final file = !bundled && packLocation?.isLocalDirectory == true;
+        final path = bundled
+            ? common
+            : packLocation?.resolvePath(relative) ??
+                _resolveAudioAssetPath(relative, packRootPath ?? defaultPackRoot);
+        if (!bundled && packLocation != null && packLocation.isInMemoryBytes) {
+          final driver = _sfxDriver;
+          if (driver is! MemorySfxDriver) continue;
+          final clip = _memoryCue(packLocation, cue, relative);
+          if (clip == null) continue;
+          await driver.playMemoryCue(clip);
+        } else {
+          final exists = file
+              ? await (fileExists?.call(path) ?? packLocation!.exists(relative))
+              : await _assetExists(path);
+          if (!current()) break;
+          if (!exists) continue;
+          if (file) {
+            await _sfxDriver.playFile(path);
+          } else {
+            await _sfxDriver.playAsset(path);
+          }
         }
-      } catch (_) {
-        // Fall through to bundled default SFX asset.
-      }
-    }
-
-    final resolvedPath =
-        packLocation != null && packLocation.kind == PackLocationKind.builtinAsset
-            ? packLocation.resolvePath(relPath)
-            : _resolveAudioAssetPath(
-                relPath,
-                packRootPath ?? defaultPackRoot,
-              );
-
-    try {
-      final exists = await _assetExists(resolvedPath);
-      if (!exists) {
+        if (!current()) break;
         return SfxPlaybackResult(
           cue: cue,
-          played: false,
+          played: true,
           muted: false,
-          resolvedAssetPath: resolvedPath,
-          fallbackReason: 'asset_missing',
+          resolvedAssetPath: path,
         );
+      } catch (error) {
+        // A corrupt pack cue must not prevent the common sound or the lesson.
+        failure = error.toString();
       }
-      await _sfxDriver.playAsset(resolvedPath);
-      return SfxPlaybackResult(
-        cue: cue,
-        played: true,
-        muted: false,
-        resolvedAssetPath: resolvedPath,
-      );
-    } catch (err) {
-      return SfxPlaybackResult(
-        cue: cue,
-        played: false,
-        muted: false,
-        resolvedAssetPath: resolvedPath,
-        fallbackReason: err.toString(),
-      );
     }
+    return SfxPlaybackResult(
+      cue: cue,
+      played: false,
+      muted: !_duckingController.sfxEnabled,
+      resolvedAssetPath: current() ? common : null,
+      fallbackReason: current() ? failure ?? 'asset_missing' : null,
+    );
   }
 
   @override
@@ -386,6 +422,8 @@ class AudioVoiceImpl implements AudioVoiceService {
   @override
   Future<void> dispose() async {
     _disposed = true;
+    _duckingController.removeSfxMuteListener(_muteSfx);
+    _muteSfx();
     await stop();
     try {
       await _assetDriver.dispose();

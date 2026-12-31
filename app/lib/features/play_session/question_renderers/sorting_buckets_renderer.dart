@@ -190,7 +190,7 @@ class _SortingBucketsRendererState extends State<SortingBucketsRenderer> {
                 itemCount: unsortedItems.length,
                 spacing: 12,
                 maxColumns: 4,
-                minItemWidth: 160,
+                minItemWidth: 212,
               );
               return Wrap(
                 spacing: 12,
@@ -380,7 +380,7 @@ class _SortingBucketsRendererState extends State<SortingBucketsRenderer> {
       feedback: Material(
         color: Colors.transparent,
         child: Container(
-          constraints: const BoxConstraints(minWidth: 140, minHeight: 62),
+          constraints: const BoxConstraints(minWidth: 140, maxWidth: 320, minHeight: 62),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: StudyBuddyColors.starlightSoft,
@@ -545,10 +545,13 @@ class _SortingBucketsRendererState extends State<SortingBucketsRenderer> {
                               key: ValueKey<String>(
                                 'sort_placed_${widget.question.questionId}_${placed.itemId}',
                               ),
-                              onTap: widget.isLockedCorrect
+                              // A selected item owns the full bucket. Tapping
+                              // over a previous item should still add it.
+                              onTap: widget.isLockedCorrect || isTapReady
                                   ? null
                                   : () => _removeAssignment(placed.itemId),
                               child: Container(
+                                constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                   vertical: 7,
@@ -568,15 +571,17 @@ class _SortingBucketsRendererState extends State<SortingBucketsRenderer> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: <Widget>[
-                                    Text(
-                                      placed.label,
-                                      style: const TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: StudyBuddyColors.inkPrimary,
+                                    Flexible(
+                                      child: Text(
+                                        placed.label,
+                                        style: const TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: StudyBuddyColors.inkPrimary,
+                                        ),
                                       ),
                                     ),
-                                    if (!widget.isLockedCorrect) ...<Widget>[
+                                    if (!widget.isLockedCorrect && !isTapReady) ...<Widget>[
                                       const SizedBox(width: 4),
                                       Icon(
                                         Icons.close_rounded,

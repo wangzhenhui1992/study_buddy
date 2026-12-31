@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,7 @@ const _captions = '''WEBVTT
 class _MovieAssets extends MemoryPackAssetSource {
   _MovieAssets({
     this.hasMovie = true,
+    this.subtitleGate,
     this.captions = _captions,
     this.fallback = true,
     this.withExtras = false,
@@ -41,6 +43,7 @@ class _MovieAssets extends MemoryPackAssetSource {
   }) : super(const {});
 
   final bool hasMovie;
+  final Future<void>? subtitleGate;
   final String? captions;
   final bool fallback;
   final bool withExtras;
@@ -59,7 +62,10 @@ class _MovieAssets extends MemoryPackAssetSource {
 
   @override
   Future<String> readString(String packRelativePath) async {
-    if (packRelativePath == _vttPath) return captions!;
+    if (packRelativePath == _vttPath) {
+      await subtitleGate;
+      return captions!;
+    }
     final raw = await _starter.readString(packRelativePath);
     if (!packRelativePath.startsWith('videos/')) return raw;
     final data = jsonDecode(raw) as Map<String, dynamic>;
@@ -84,6 +90,32 @@ class _MovieAssets extends MemoryPackAssetSource {
       ]);
     }
     return jsonEncode(data);
+  }
+}
+
+enum _Stall { opening, play, seek }
+
+class _SlowDriver extends FakeVideoPlaybackDriver {
+  _SlowDriver([this.at = _Stall.opening]);
+  final _Stall at;
+  final ready = Completer<void>();
+
+  @override
+  Future<void> initialize(VideoMediaSource source) async {
+    await super.initialize(source);
+    if (at == _Stall.opening) await ready.future;
+  }
+
+  @override
+  Future<void> play() async {
+    await super.play();
+    if (at == _Stall.play) await ready.future;
+  }
+
+  @override
+  Future<void> seekTo(Duration position) async {
+    await super.seekTo(position);
+    if (at == _Stall.seek) await ready.future;
   }
 }
 
@@ -159,6 +191,159 @@ Future<ProviderContainer> _start(
 Future<void> _next(WidgetTester tester) => _tap(tester, _key('video_next_btn'));
 
 void main() {
+  group('local media preparation', () {
+    final read = _key('video_choose_storyboard_btn');
+    final back = _key('video_player_back_btn');
+
+    testWidgets('slow offline movie still starts after twelve seconds', (
+      tester,
+    ) async {
+      final driver = _SlowDriver();
+      await _start(tester, assets: _MovieAssets(), driver: driver);
+      await tester.pump(const Duration(seconds: 12));
+      expect(_key('video_loading_cover'), findsOneWidget);
+      expect(find.text('正在准备影片'), findsOneWidget);
+      expect(read.hitTestable(), findsOneWidget);
+      expect(back.hitTestable(), findsOneWidget);
+      expect(driver.isDisposed, isFalse);
+      driver.ready.complete();
+      await tester.pumpAndSettle();
+      expect(_key('video_loading'), findsNothing);
+      expect(_key('video_mp4'), findsOneWidget);
+      expect(driver.playCallCount, 1);
+      await _tap(tester, back);
+    });
+
+    testWidgets('reading during subtitle lookup cancels the decoder launch', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final driver = FakeVideoPlaybackDriver();
+      await _start(
+        tester,
+        assets: _MovieAssets(subtitleGate: gate.future),
+        driver: driver,
+      );
+      await _tap(tester, read);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(driver.initializeCallCount, 0);
+      expect(_key('video_storyboard'), findsOneWidget);
+      expect(_key('video_fallback'), findsNothing);
+      await _tap(tester, back);
+    });
+
+    for (final failsLate in [false, true]) {
+      testWidgets(
+        'choosing the storyboard ignores later movie result (error: $failsLate)',
+        (tester) async {
+          final driver = _SlowDriver();
+          final voice = RecordingAudioVoiceService();
+          await _start(
+            tester,
+            assets: _MovieAssets(),
+            driver: driver,
+            voice: voice,
+          );
+          await _tap(tester, read);
+          expect(driver.disposeCallCount, 1);
+          await _next(tester);
+          final narration = voice.spokenScripts.last.text;
+          if (failsLate) {
+            driver.ready.completeError(StateError('late decoder error'));
+          } else {
+            driver.ready.complete();
+          }
+          await tester.pumpAndSettle();
+          expect(driver.playCallCount, 0);
+          expect(driver.disposeCallCount, 1);
+          expect(_key('video_mp4'), findsNothing);
+          expect(_key('video_storyboard'), findsOneWidget);
+          expect(_key('video_fallback'), findsNothing);
+          expect(find.text(narration), findsOneWidget);
+          await _next(tester);
+          expect(_key('video_pause_check'), findsOneWidget);
+          await _tap(tester, back);
+        },
+      );
+    }
+
+    testWidgets(
+      'timeout releases a pending movie and starts the story exactly once',
+      (tester) async {
+        final driver = _SlowDriver();
+        final voice = RecordingAudioVoiceService();
+        await _start(
+          tester,
+          assets: _MovieAssets(),
+          driver: driver,
+          voice: voice,
+        );
+        await tester.pump(const Duration(seconds: 25));
+        await tester.pumpAndSettle();
+        expect(driver.disposeCallCount, 1);
+        expect(_key('video_storyboard'), findsOneWidget);
+        expect(_key('video_fallback'), findsOneWidget);
+        final spoken = voice.spokenScripts.length;
+        driver.ready.completeError(StateError('too late'));
+        await tester.pumpAndSettle();
+        expect(voice.spokenScripts, hasLength(spoken));
+        expect(driver.playCallCount, 0);
+        await _tap(tester, back);
+      },
+    );
+
+    testWidgets(
+      'movie-only lesson allows immediate exit but never offers unready art',
+      (tester) async {
+        final driver = _SlowDriver();
+        await _start(
+          tester,
+          assets: _MovieAssets(fallback: false),
+          driver: driver,
+        );
+        expect(read, findsNothing);
+        expect(_key('video_loading'), findsOneWidget);
+        await _tap(tester, back);
+        expect(driver.disposeCallCount, 1);
+        driver.ready.complete();
+        await tester.pump(const Duration(seconds: 26));
+        expect(_key('video_card_$_id'), findsOneWidget);
+        expect(driver.playCallCount, 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('play cannot block leaving the theater', (tester) async {
+      final driver = _SlowDriver(_Stall.play);
+      await _start(tester, assets: _MovieAssets(), driver: driver);
+      expect(driver.playCallCount, 1);
+      await _tap(tester, back);
+      expect(driver.disposeCallCount, 1);
+      driver.ready.completeError(StateError('late transport error'));
+      await tester.pumpAndSettle();
+      expect(_key('video_card_$_id'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('stalled seek falls back to the requested scene', (
+      tester,
+    ) async {
+      final driver = _SlowDriver(_Stall.seek);
+      await _start(tester, assets: _MovieAssets(), driver: driver);
+      await _next(tester);
+      expect(driver.seekCallCount, 1);
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pumpAndSettle();
+      expect(_key('video_storyboard'), findsOneWidget);
+      expect(driver.disposeCallCount, 1);
+      driver.ready.complete();
+      await _next(tester);
+      expect(_key('video_pause_check'), findsOneWidget);
+      await _tap(tester, back);
+    });
+  });
+
   for (final viewport in const [Size(1024, 600), Size(1280, 800)]) {
     testWidgets(
       'storyboard, hints, retry, rewards and watched badge at $viewport',
@@ -281,13 +466,20 @@ void main() {
         await _tap(tester, _key('video_replay_btn'));
         expect(driver.seekHistory.last, const Duration(seconds: 18));
         expect(driver.currentState.isPlaying, isTrue);
+        final view = _key('fake_video_playback_view');
+        final surface = tester.element(view);
         driver.emitPosition(const Duration(seconds: 53));
         await tester.pumpAndSettle();
         expect(driver.currentState.isPlaying, isFalse);
         expect(_key('video_pause_check'), findsOneWidget);
+        expect(tester.element(view), same(surface));
+        expect(_key('video_subtitle'), findsNothing);
+        expect(view.hitTestable(), findsNothing);
         final plays = driver.playCallCount;
         await _tap(tester, _answerB);
         expect(driver.playCallCount, plays + 1);
+        expect(tester.element(view), same(surface));
+        expect(driver.currentState.isPlaying, isTrue);
         expect(_key('video_mp4'), findsOneWidget);
         await _tap(tester, _key('video_prev_btn'));
         expect(driver.seekHistory.last, const Duration(seconds: 18));

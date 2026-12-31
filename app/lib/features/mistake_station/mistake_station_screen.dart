@@ -13,6 +13,7 @@ import '../../domain/srs/srs.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
+import 'review_availability.dart';
 
 /// Mistake Clearing Station ("错题清雾站" — `/mistakes`):
 /// - Summary stats: active unresolved mistakes, due reviews, and mastered count
@@ -62,8 +63,8 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
     }
   }
 
-  Dungeon? _findPackMistakeDungeon(LoadedContentPack pack) {
-    return pack.dungeons.firstWhereOrNull(
+  Dungeon? _findPackMistakeDungeon(AppGameState game) {
+    return game.pack.dungeons.where(game.courseScope.allowsDungeon).firstWhereOrNull(
       (d) =>
           d.dungeonType == 'mistake_dungeon' ||
           d.dungeonType == 'mistake_dungeon_template' ||
@@ -71,8 +72,8 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
     );
   }
 
-  String? _remediationTipForErrorTag(LoadedContentPack pack, String errorTag) {
-    for (final q in pack.questions) {
+  String? _remediationTipForErrorTag(Iterable<QuestionItem> questions, String errorTag) {
+    for (final q in questions) {
       for (final diag in q.errorDiagnosis) {
         if (diag.errorTag == errorTag && diag.remediationTip.trim().isNotEmpty) {
           return diag.remediationTip;
@@ -131,14 +132,15 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
     final evoStage = gameState.activeCompanionState?.evolutionStage ?? 1;
 
     final activeMistakes = gameState.activeMistakes;
+    final saved = savedReviewNotice(gameState);
     final dueMistakes = gameState.dueMistakesAt(nowMs);
     final resolvedMistakes = gameState.resolvedMistakes;
     final topTags = scheduler.topErrorTags(
-      gameState.mistakes,
+      activeMistakes,
       activeOnly: true,
       limit: 6,
     );
-    final packMistDungeon = _findPackMistakeDungeon(pack);
+    final packMistDungeon = _findPackMistakeDungeon(gameState);
 
     final subjectsWithMistakes = <String>{
       for (final s in CurriculumMetadataStyle.kPreferredSubjectOrder)
@@ -168,7 +170,9 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
             .toList(growable: false);
 
     final voiceGreeting = VoiceScript(
-      text: activeMistakes.isEmpty
+      text: saved.isNotEmpty && activeMistakes.isEmpty
+          ? saved
+          : activeMistakes.isEmpty
           ? '太棒啦！所有错题迷雾都已经全部清空，你可以回地图探险或来一组轻松热身！'
           : '现在有 ${activeMistakes.length} 道错题等着清雾，其中 ${dueMistakes.length} 道已到期。点击一键全学科清雾，把它们都变成闪亮星星吧！',
       locale: 'zh-CN',
@@ -203,10 +207,28 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
                     compact: compact,
                   ),
                   SizedBox(height: compact ? 6 : 10),
+                  if (saved.isNotEmpty) ...[
+                    Container(
+                      key: const ValueKey('mistake_saved_notice'),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: StudyBuddyColors.skySoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(children: [
+                        const Icon(Icons.bookmark_rounded, color: StudyBuddyColors.skyDeep),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(saved, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                      ]),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Expanded(
                     child: activeMistakes.isEmpty
                         ? _buildMistClearedStationView(
                             pack: pack,
+                            savedReviews: saved.isNotEmpty,
+                            canWarmUp: gameState.practiceQuestions.isNotEmpty,
                             companionId: companionId,
                             evolutionStage: evoStage,
                             resolvedMistakes: resolvedMistakes,
@@ -219,7 +241,7 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
                               SizedBox(
                                 width: compact ? 292 : 340,
                                 child: _buildTopErrorTagsPane(
-                                  pack: pack,
+                                  questions: activeMistakes.map((m) => pack.questionsById[m.questionId]!),
                                   companionId: companionId,
                                   evolutionStage: evoStage,
                                   topTags: topTags,
@@ -404,7 +426,7 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
               ),
             ],
           ),
-          Wrap(
+          if (activeCount > 0) Wrap(
             spacing: 10,
             runSpacing: 8,
             children: <Widget>[
@@ -504,7 +526,7 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
   }
 
   Widget _buildTopErrorTagsPane({
-    required LoadedContentPack pack,
+    required Iterable<QuestionItem> questions,
     required String companionId,
     required int evolutionStage,
     required List<MapEntry<String, int>> topTags,
@@ -610,7 +632,7 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
                           Builder(
                             builder: (context) {
                               final tip = _remediationTipForErrorTag(
-                                pack,
+                                questions,
                                 entry.key,
                               );
                               if (tip == null) {
@@ -948,6 +970,8 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
 
   Widget _buildMistClearedStationView({
     required LoadedContentPack pack,
+    required bool savedReviews,
+    required bool canWarmUp,
     required String companionId,
     required int evolutionStage,
     required List<MistakeRecord> resolvedMistakes,
@@ -959,7 +983,7 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: Container(
-            key: const ValueKey<String>('mistake_station_empty_celebration'),
+            key: ValueKey(savedReviews ? 'mistake_station_saved' : 'mistake_station_empty_celebration'),
             padding: EdgeInsets.all(compact ? 16 : 24),
             decoration: BoxDecoration(
               color: StudyBuddyColors.warmPaper,
@@ -987,8 +1011,8 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           PinyinTextDisplay(
-                            text: '迷雾已全部清空！',
-                            pinyinText: 'mí wù yǐ quán bù qīng kōng',
+                            text: savedReviews ? '复习记录收好啦' : '迷雾已全部清空！',
+                            pinyinText: savedReviews ? 'fù xí jì lù shōu hǎo la' : 'mí wù yǐ quán bù qīng kōng',
                             showPinyin: showPinyin,
                             textStyle: TextStyle(
                               fontSize: compact ? 22 : 26,
@@ -998,7 +1022,9 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            resolvedMistakes.isEmpty
+                            savedReviews || !canWarmUp
+                                ? '当前没有可以复习的题目，先回地图看看吧！'
+                                : resolvedMistakes.isEmpty
                                 ? '目前没有待复习的错题！你可以返回地图继续探险，或者来一组轻松巩固热身哦！'
                                 : '你已经彻底掌握了 ${resolvedMistakes.length} 道错题，真是越来越棒啦！',
                             style: const TextStyle(
@@ -1033,7 +1059,7 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
                       foregroundColor: StudyBuddyColors.inkPrimary,
                       child: const Text('返回地图'),
                     ),
-                    TactileGameButton(
+                    if (canWarmUp) TactileGameButton(
                       key: const ValueKey<String>('mistake_empty_warmup_btn'),
                       onPressed: () {
                         _playSfx(SfxCue.stageAdvance, pack.packRoot);

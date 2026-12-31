@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>远航课目录 · 学伴冒险</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#203e40;background:#f9f7ef}
+body{max-width:1176px;margin:auto;padding:36px clamp(16px,4vw,52px)}
+header{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:0 0 18px}
+header svg{width:100px;height:auto;border-radius:22%}
+h1{font-size:clamp(30px,4vw,42px);letter-spacing:1px;line-height:1.2;margin:8px 0 10px}
+p{margin:.3em 0}header p,footer{color:#506364}
+.brand{font-weight:800;letter-spacing:.06em;color:#186858}
+main{border-radius:18px;overflow:hidden;background:#fff;border:1px solid #d9e2da}
+.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:18px 22px;background:#e2efe9}
+label{display:grid;gap:4px;font-size:.83em;letter-spacing:.035em;color:#255449;font-weight:600}
+select,input,button{border:1px solid #adc7b9;border-radius:10px;background:white;color:#153a30;font:normal 16px/1.3 system-ui;min-height:46px;padding:8px 12px;max-width:100%}
+button{background:#136453;color:white;border-color:#136453;cursor:pointer;padding:8px 20px}
+button:hover{background:#004f42}select{min-width:125px}
+label:has(input){flex:1 1 230px}
+:focus-visible{outline:3px solid #c88020;outline-offset:2px}
+#count{padding:15px 22px 8px;color:#185e52;font-weight:700}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:13px 14px;border-bottom:1px solid #e5ebe5}
+th:first-child,td:first-child{padding-left:22px}th:last-child,td:last-child{padding-right:22px}
+th{font-size:.85em;color:#536665;white-space:nowrap}
+tbody tr:hover{background:#f3f9f6}tbody tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap;color:#386455}
+td:nth-child(2) span{padding:4px 9px;white-space:nowrap;border-radius:7px;font-size:.85em;font-weight:700}
+.math{color:#105d86;background:#e3f2ff}.chinese{color:#984734;background:#ffebe2}
+.english{color:#664697;background:#f1e9ff}.literacy{color:#25633b;background:#e5f5e7}
+small{font-size:.82em;color:#546767;display:block;line-height:1.6}
+td:nth-child(4){max-width:340px}td:nth-child(5){white-space:nowrap}
+aside{background:#fff1cf;border-radius:12px;margin:18px 0;padding:14px 20px;color:#614513}
+footer{font-size:.9em;margin-top:25px}
+[hidden]{display:none!important}
+@media(max-width:780px){
+body{padding-top:18px}header{gap:8px}header svg{width:64px}
+.filters{padding:14px;gap:9px}select{min-width:0;width:100%}label{flex:1 1 116px}
+thead{display:none}tbody,tr,td{display:block}tr{padding:12px 16px;border-bottom:1px solid #dbe5db}
+td{padding:3px 0;border:none}td:first-child,td:nth-child(2){padding:0 0 5px;display:inline-block;margin-right:12px}
+td:nth-child(4){max-width:none}td:last-child{font-size:.94em;color:#216551}
+}
+@media print{
+body{padding:0;font-size:11pt}header svg,.filters,button{display:none}
+tr{break-inside:avoid}thead{display:table-header-group}td,th{padding:6px 8px}
+}
+</style>
+<header>
+<div><span class="brand">学伴冒险　/　星光群岛</span>
+<h1>远航课目录</h1>
+<p>五座岛 · 十个学期 · 四门学科。每课都能读导学、看分镜、玩挑战。</p></div>
+<!--logo-->
+</header>
+<main>
+<div class="filters">
+<label>年级<select id="grade"><option value="">全部年级</option>
+<option value="1">一年级</option><option value="2">二年级</option><option value="3">三年级</option>
+<option value="4">四年级</option><option value="5">五年级</option></select></label>
+<label>学期<select id="term"><option value="">上下册</option>
+<option value="s1">上册</option><option value="s2">下册</option></select></label>
+<label>学科<select id="subject"><option value="">全部学科</option>
+<option value="math">数学</option><option value="chinese">语文</option>
+<option value="english">英语</option><option value="literacy">综合素养</option></select></label>
+<label>找活动或知识点<input type="search" id="search" placeholder="例如  凑十、天文台、自然拼读"></label>
+<button id="clear">全部显示</button>
+</div>
+<div id="count" role="status"><!--count--></div>
+<table aria-label="分册活动明细">
+<thead><tr><th>分册</th><th>学科</th><th>地图上的活动</th><th>学什么</th><th>怎么玩</th></tr></thead>
+<tbody><!--rows--></tbody>
+</table>
+</main>
+<aside><strong>另附一年级数学样课《米粒的星灯桥》</strong>
+<p>在家长中心导入与设备对应的样课包，可在橡果森林岛体验 100 秒微课和 6 题「星灯邮路」。样课与内置启航包单独计数。</p></aside>
+<footer>
+<p>在「家长 → 内容包管理」安装年级课程。返回地图，选择对应岛屿、上册或下册和学科。可用浏览器打印筛选结果。</p>
+<p>本批为原创分级拓展，纸本仍待逐课核对。数学三至五年级下册暂用过渡目录。选摘、改编自 xiaoyang111222 的 cn-math-taxonomy 目录与先修关系，适用 CC BY-NC 4.0，供家庭非商业使用。</p>
+</footer>
+<script>
+const byId = (id) => document.getElementById(id);
+const keys = ['grade','term','subject'];
+const rows = [...document.querySelectorAll('tbody tr')];
+function applyFilters() {
+  const value = byId('search').value.trim().toLowerCase();
+  let lessons = 0, questions = 0;
+  for (const row of rows) {
+    row.hidden = !keys.every(k => !byId(k).value || row.dataset[k] === byId(k).value)
+      || !row.textContent.toLowerCase().includes(value);
+    if (!row.hidden) {
+      lessons++;
+      questions += Number(row.dataset.questions);
+    }
+  }
+  byId('count').textContent = lessons ? lessons + ' 课 · ' + questions + ' 题'
+    : '没有匹配的活动，试试换个关键词或清除筛选。';
+}
+document.querySelector('.filters').addEventListener('input', applyFilters);
+byId('clear').addEventListener('click', () => {
+  for (const key of [...keys,'search']) byId(key).value = '';
+  applyFilters();
+});
+applyFilters();
+</script>
+</html>

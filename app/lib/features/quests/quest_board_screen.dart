@@ -12,6 +12,7 @@ import '../../domain/quests/quests.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
+import 'quest_availability.dart';
 
 enum _QuestBoardTab {
   daily(label: '今日冒险任务', icon: Icons.wb_sunny_rounded),
@@ -176,10 +177,12 @@ class _QuestBoardScreenState extends ConsumerState<QuestBoardScreen> {
     final activeList =
         _activeTab == _QuestBoardTab.daily ? dailyQuests : weeklyQuests;
 
-    final dailyClaimable =
-        dailyQuests.where((q) => q.isCompleted && !q.claimed).length;
-    final weeklyClaimable =
-        weeklyQuests.where((q) => q.isCompleted && !q.claimed).length;
+    bool canClaim(DailyQuestRecord q) =>
+        q.isCompleted &&
+        !q.claimed &&
+        gameState.resolvedQuestTemplatesById.containsKey(q.templateId);
+    final dailyClaimable = dailyQuests.where(canClaim).length;
+    final weeklyClaimable = weeklyQuests.where(canClaim).length;
 
     return Scaffold(
       key: const ValueKey<String>('quest_board_screen'),
@@ -200,7 +203,7 @@ class _QuestBoardScreenState extends ConsumerState<QuestBoardScreen> {
                       _buildTopBar(
                         context: context,
                         profile: profile,
-                        claimableTotal: gameState.claimableQuestCount,
+                        claimableTotal: dailyClaimable + weeklyClaimable,
                         compact: compact,
                       ),
                       SizedBox(height: compact ? 8 : 12),
@@ -1053,10 +1056,12 @@ class _QuestBoardScreenState extends ConsumerState<QuestBoardScreen> {
             );
     final packRoot = gameState.pack.packRoot;
     final title = template?.title ?? '冒险小任务';
-    final promptText = template?.kidPrompt.text ?? '完成学习探索即可获得满满奖励！';
+    final pause = questPauseReason(gameState, quest, template);
+    final prompt = pause == null
+        ? template?.kidPrompt
+        : VoiceScript(text: pause, locale: 'zh-CN', speed: 'slow');
+    final promptText = prompt?.text ?? '这项任务的奖励已经领过啦！';
     final scenario = template?.triggerScenario ?? QuestTriggerScenarios.consolidation;
-    final xpReward = template?.xpReward ?? 20;
-    final stardustReward = template?.stardustReward ?? 10;
     final bonusReward = template?.bonusRewardId == null
         ? null
         : gameState.pack.rewardsById[template!.bonusRewardId!];
@@ -1064,7 +1069,7 @@ class _QuestBoardScreenState extends ConsumerState<QuestBoardScreen> {
     final progressRatio = quest.targetCount <= 0
         ? 1.0
         : (quest.progressCount / quest.targetCount).clamp(0.0, 1.0);
-    final isClaimable = quest.isCompleted && !quest.claimed;
+    final isClaimable = quest.isCompleted && !quest.claimed && pause == null;
     final isClaiming = _claimingQuestIds.contains(quest.id);
     final navTarget = _guidanceForScenario(scenario);
 
@@ -1133,12 +1138,12 @@ class _QuestBoardScreenState extends ConsumerState<QuestBoardScreen> {
                   ],
                 ),
               ),
-              if (template != null) ...<Widget>[
+              if (prompt != null) ...<Widget>[
                 const SizedBox(width: 8),
                 VoiceSpeakerButton(
                   key: ValueKey<String>('quest_voice_${quest.id}'),
                   size: StudyBuddyColors.minButtonHeight,
-                  onPressed: () => _playVoice(template.kidPrompt, packRoot),
+                  onPressed: () => _playVoice(prompt, packRoot),
                 ),
               ],
             ],
@@ -1182,20 +1187,22 @@ class _QuestBoardScreenState extends ConsumerState<QuestBoardScreen> {
                   spacing: 6,
                   runSpacing: 6,
                   children: <Widget>[
-                    _buildRewardChip(
-                      icon: Icons.bolt_rounded,
-                      label: '+$xpReward 经验',
-                      bg: StudyBuddyColors.forestSoft,
-                      border: StudyBuddyColors.forestLeaf,
-                      fg: StudyBuddyColors.forestDeep,
-                    ),
-                    _buildRewardChip(
-                      icon: Icons.auto_awesome_rounded,
-                      label: '+$stardustReward 星尘',
-                      bg: StudyBuddyColors.starlightSoft,
-                      border: StudyBuddyColors.starlightGold,
-                      fg: StudyBuddyColors.inkPrimary,
-                    ),
+                    if (template != null) ...[
+                      _buildRewardChip(
+                        icon: Icons.bolt_rounded,
+                        label: '+${template.xpReward} 经验',
+                        bg: StudyBuddyColors.forestSoft,
+                        border: StudyBuddyColors.forestLeaf,
+                        fg: StudyBuddyColors.forestDeep,
+                      ),
+                      _buildRewardChip(
+                        icon: Icons.auto_awesome_rounded,
+                        label: '+${template.stardustReward} 星尘',
+                        bg: StudyBuddyColors.starlightSoft,
+                        border: StudyBuddyColors.starlightGold,
+                        fg: StudyBuddyColors.inkPrimary,
+                      ),
+                    ],
                     if (bonusReward != null)
                       _buildRewardChip(
                         icon: Icons.card_giftcard_rounded,
@@ -1225,6 +1232,25 @@ class _QuestBoardScreenState extends ConsumerState<QuestBoardScreen> {
                       Text('已领取'),
                     ],
                   ),
+                )
+              else if (pause != null)
+                Row(
+                  key: ValueKey<String>('quest_paused_${quest.id}'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(
+                      Icons.pause_circle_outline_rounded,
+                      color: StudyBuddyColors.inkSecondary,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      '已暂停',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: StudyBuddyColors.inkSecondary,
+                      ),
+                    ),
+                  ],
                 )
               else if (isClaimable)
                 TactileGameButton(

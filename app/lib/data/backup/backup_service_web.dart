@@ -92,6 +92,7 @@ class WebBackupService implements BackupService {
     Uint8List bytes, {
     Future<void> Function()? beforeReplaceHook,
     Future<void> Function()? afterReplaceBeforeVerifyHook,
+    Future<void> Function(GameStorageBundle bundle)? verifyRestoredBundle,
   }) async {
     // Steps 1–3: Zip-Slip, manifest, SHA-256, and schema version validation.
     final verified = _codec.decodeAndVerifyBackup(
@@ -128,22 +129,37 @@ class WebBackupService implements BackupService {
       );
     }
 
-    // Steps 5–6: Snapshot live state for lossless rollback + atomic swap.
-    final rollbackSnapshot = store.exportSnapshotMap();
+    if (payloadVersion != verified.manifest.dbSchemaVersion) {
+      throw const BackupException(
+        code: BackupFailureCode.corruptDatabase,
+        message: '备份清单中的数据版本与快照不符。',
+      );
+    }
+
+    // Steps 5–6: Reload the draft in isolation. Browser setItem is atomic,
+    // including on quota errors, so a failed write needs no rollback write.
     try {
       await store.restoreFromSnapshotMap(
         decodedMap,
         beforeCommitHook: beforeReplaceHook,
+        verifyDraft: () async {
+          await verifyBackupProfile(store, verified.manifest);
+          await afterReplaceBeforeVerifyHook?.call();
+          await verifyRestoredBundle?.call(store);
+        },
       );
-      if (afterReplaceBeforeVerifyHook != null) {
-        await afterReplaceBeforeVerifyHook();
-      }
+    } on BackupException {
+      rethrow;
+    } on FormatException catch (error) {
+      throw BackupException(
+        code: BackupFailureCode.corruptDatabase,
+        message: '备份中的学习档案不完整，请选择其他备份。',
+        technicalDetail: '$error',
+      );
     } catch (error) {
-      // Lossless rollback to pre-restore state.
-      await store.restoreFromSnapshotMap(rollbackSnapshot);
       throw BackupException(
         code: BackupFailureCode.restoreCommitFailed,
-        message: '恢复备份时发生异常，已自动无损回滚至原有学习记录。',
+        message: '恢复备份未完成，请检查浏览器可用空间。原有学习记录已保留。',
         technicalDetail: '$error',
         rolledBack: true,
       );
@@ -162,12 +178,14 @@ class WebBackupService implements BackupService {
     String filePath, {
     Future<void> Function()? beforeReplaceHook,
     Future<void> Function()? afterReplaceBeforeVerifyHook,
+    Future<void> Function(GameStorageBundle bundle)? verifyRestoredBundle,
   }) async {
     final bytes = await _fileGateway.readBackupFile(filePath);
     return importBackupBytes(
       bytes,
       beforeReplaceHook: beforeReplaceHook,
       afterReplaceBeforeVerifyHook: afterReplaceBeforeVerifyHook,
+      verifyRestoredBundle: verifyRestoredBundle,
     );
   }
 

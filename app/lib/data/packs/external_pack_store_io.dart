@@ -203,6 +203,7 @@ class ExternalPackStoreIo extends BaseExternalPackStore {
   Future<LoadedContentPack> persistPackAtomically({
     required Future<LoadedContentPack> Function(PackAssetSource) validate,
     required DecodedSbpArchive decoded,
+    required Uint8List archiveBytes,
     required InstalledPackRecord newRecord,
     required InstalledPackRecord? previousRecord,
     required GameStorageBundle storage,

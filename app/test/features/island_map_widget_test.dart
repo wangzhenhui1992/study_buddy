@@ -265,6 +265,7 @@ void main() {
           );
           final session = scope.read(gameSessionControllerProvider.notifier);
           final router = scope.read(appRouterProvider);
+          scope.read(parentGateTokenProvider.notifier).grantAccess();
           await session.importExternalSbpBytes(await _islandPack());
           await tester.pumpAndSettle();
           final switcher = find.byKey(const ValueKey('island_switch_btn'));
@@ -298,6 +299,7 @@ void main() {
           router.go(AppRoutes.island);
           await tester.pumpAndSettle();
           expect(find.text(_longIslandName), findsOneWidget);
+          scope.read(parentGateTokenProvider.notifier).grantAccess();
           await session.uninstallExternalPack(_packId);
           await tester.pumpAndSettle();
           expect(switcher, findsNothing);
@@ -330,6 +332,7 @@ void main() {
           tester.element(find.byType(IslandMapScreen)),
         );
         final session = scope.read(gameSessionControllerProvider.notifier);
+        scope.read(parentGateTokenProvider.notifier).grantAccess();
         await session.importExternalSbpBytes(
           await _islandPack(count: 8, nodes: 12),
         );

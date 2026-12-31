@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/pack_models/pack_models.dart';
 import '../../domain/video/video.dart';
+import '../island_map/course_picker.dart';
 import '../providers/providers.dart';
 import '../shared/theme/theme.dart';
 import 'theater_art.dart';
@@ -27,7 +28,13 @@ class _VideoTheaterHubScreenState extends ConsumerState<VideoTheaterHubScreen> {
     if (game == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final videos = game.playableVideos;
+    final shelf = CourseShelf.of(
+      game.playableVideos,
+      (v) => (grade: v.grade, semester: v.semester),
+      preferred: game.preferredBook,
+      selection: ref.watch(selectedCourseBookProvider),
+    );
+    final videos = shelf.items;
     final subjects = videos.map((video) => video.subject).toSet();
     final selected = subjects.contains(_subject) ? _subject : null;
     final filtered = selected == null
@@ -105,6 +112,10 @@ class _VideoTheaterHubScreenState extends ConsumerState<VideoTheaterHubScreen> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
+                    if (shelf.books.length > 1) ...[
+                      CourseBookButton(shelf: shelf),
+                      const SizedBox(width: 6),
+                    ],
                     for (final code in [null, ...subjects])
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -129,7 +140,7 @@ class _VideoTheaterHubScreenState extends ConsumerState<VideoTheaterHubScreen> {
                               ? 1
                               : (size.maxWidth / 342).floor().clamp(1, 4);
                           return GridView.builder(
-                            key: ValueKey('video_shelf_$selected'),
+                            key: ValueKey((shelf.book, selected)),
                             padding: const EdgeInsets.only(bottom: 10),
                             itemCount: filtered.length,
                             gridDelegate:
@@ -235,7 +246,7 @@ class _LessonTicket extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${meta.label} · ${lesson.grade} 年级${lesson.semester == 's1' ? '上' : '下'}册',
+                '${meta.label} · ${bookLabel(lesson.grade, lesson.semester)}',
                 style: TextStyle(
                   color: meta.shadowColor,
                   fontSize: 15,

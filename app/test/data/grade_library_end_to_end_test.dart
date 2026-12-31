@@ -1,0 +1,186 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:study_buddy/content_engine/content_engine.dart';
+import 'package:study_buddy/data/packs/external_pack_store.dart';
+import 'package:study_buddy/data/packs/grade_library.dart';
+import 'package:study_buddy/data/storage/web_local_game_store.dart';
+import 'package:study_buddy/domain/dungeon/dungeon.dart';
+import 'package:study_buddy/domain/pack_models/pack_models.dart';
+import 'package:study_buddy/domain/video/video.dart';
+
+/// Construct inputs the widgets can actually submit. Missing choices must
+/// fail before reaching the evaluator, even if they appear in the answer key.
+Object _choose(QuestionItem q) {
+  final key = q.answer.value!;
+  final ui = q.interaction;
+  switch (q.gameplayType) {
+    case 'multi_choice_visual':
+      return ui.options
+          .where((o) => (key as List).contains(o.id))
+          .map((o) => o.id)
+          .toList();
+    case 'matching_pairs':
+      return {
+        for (final left in ui.pairs)
+          left.leftId: ui.pairs
+              .singleWhere((r) => r.rightId == (key as Map)[left.leftId])
+              .rightId,
+      };
+    case 'sorting_buckets':
+      return {
+        for (final item in ui.bucketItems)
+          item.itemId: ui.buckets
+              .singleWhere((b) => b.bucketId == item.targetBucketId)
+              .bucketId,
+      };
+    case 'ordering_sequence':
+      final ids = (key as List).cast<String>();
+      expect(ids.toSet(), ui.sequenceItems.map((e) => e.itemId).toSet());
+      return ids;
+    case 'fill_blank_tiles':
+      return [
+        for (final id in key as List)
+          ui.tileBank.singleWhere((o) => o.id == id).id,
+      ];
+    case 'step_by_step_guided':
+      return [
+        for (final step in ui.steps)
+          step.options.singleWhere((o) => o.id == step.correctOptionId).id,
+      ];
+    case 'spot_and_tap':
+      return ui.hotspots
+          .where((o) => (key as List).contains(o.hotspotId))
+          .map((o) => o.hotspotId)
+          .toList();
+    case 'speak_repeat':
+      expect(ui.targetUtterance!.text.trim(), isNotEmpty);
+      return true;
+    default:
+      return ui.options.singleWhere((o) => o.id == key).id;
+  }
+}
+
+void _play(LoadedContentPack pack, Set<String> seen) {
+  const game = PlaySessionFsm();
+  const theater = VideoLessonSessionFsm();
+  for (final dungeon in pack.dungeons) {
+    final questions = pack.questionsForDungeon(dungeon.dungeonId);
+    final video = pack.videosById[dungeon.videoIds.single]!;
+    final pause = video.pauseCheckScenes.single;
+    expect(pause.pauseQuestionId, questions.first.questionId);
+    var film = theater.start(lesson: video, localMp4Available: false);
+    for (var i = 0; i <= film.scenes.length && !film.isCompleted; i++) {
+      if (film.isPausedForCheck) {
+        expect(film.activePauseQuestionId, questions.first.questionId);
+        expect(theater.nextScene(film), same(film));
+        final answer = _choose(questions.first);
+        expect(
+          game.evaluator.evaluate(questions.first, answer).isCorrect,
+          isTrue,
+        );
+        film = theater.completePauseCheck(film, film.activePauseSceneId!);
+      } else {
+        film = theater.nextScene(film);
+      }
+    }
+    expect(film.isCompleted, isTrue, reason: video.videoId);
+    expect(film.completionResult!.pauseCheckCorrectCount, 1);
+    var stage = game.start(
+      dungeon: dungeon,
+      questions: questions,
+      previousClearCount: 0,
+    );
+    for (final question in questions) {
+      final id = question.questionId;
+      expect(seen.add(id), isTrue, reason: id);
+      expect(stage.currentQuestion.questionId, id);
+      final input = _choose(question);
+      expect(
+        game.evaluator.evaluate(question, null).isCorrect,
+        isFalse,
+        reason: id,
+      );
+      final steps = question.interaction.steps;
+      if (steps.isNotEmpty) {
+        for (final (i, option) in (input as List<String>).indexed) {
+          stage = game.submitGuidedStep(
+            stage,
+            stepIndex: i,
+            selectedOptionId: option,
+          );
+        }
+      } else {
+        stage = game.submitAnswer(stage, input);
+      }
+      expect(stage.phase, PlaySessionPhase.feedbackCorrect, reason: id);
+      stage = game.advanceAfterCorrect(
+        stage,
+        profileId: 'local-player',
+        existingMasteryByKpId: const {},
+        nowMs: 120000,
+      );
+    }
+    expect(stage.isCompleted, isTrue);
+    final receipt = stage.settlement!;
+    expect(receipt.starsEarned, 3, reason: dungeon.dungeonId);
+    expect(receipt.firstAttemptCorrectCount, questions.length);
+    expect(receipt.recordedMistakes, isEmpty);
+    expect(receipt.updatedKpMastery.keys, containsAll(dungeon.kpIds));
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('Five bundled editions reopen together, every pause and challenge can finish', () async {
+    final catalogue = GradeLibrary();
+    final editions = await catalogue.readIndex();
+    final builtin = await PackRepository(assetSource: FlutterPackAssetSource())
+        .loadBuiltinPack();
+    final kv = InMemoryKeyValueBackend();
+    final store = ExternalPackStoreWeb(kvBackend: kv);
+    final db = WebLocalGameStore(backend: kv);
+    for (final book in editions.reversed) {
+      final result = await store.importSbpBytes(
+        bytes: await catalogue.readVerified(book),
+        builtinPack: builtin,
+        storage: db,
+      );
+      final pack = result.installedPack;
+      expect(pack.manifest.dependencies, [builtin.packId]);
+      expect(pack.units.length, book.units);
+      expect(pack.videos.length, book.units);
+      expect(pack.dungeons.length, book.units);
+      expect(pack.questions.length, book.questions);
+      expect(pack.questions.every((q) => q.grade == book.grade), isTrue);
+    }
+    expect(kv.read(kWebExternalPacksNamespace)!.length, lessThan(1024 * 1024));
+    expect(db.exportSnapshotJson(), isNot(contains('sbp_base64')));
+    final snapshot = await ExternalPackStoreWeb(kvBackend: kv)
+        .loadInstalledExternalPacks(
+          builtinPack: builtin,
+          storage: WebLocalGameStore(backend: kv),
+        );
+    expect(snapshot.loadedPacks, hasLength(5));
+    final seen = <String>{};
+    final types = <String>{};
+    final domains = <String>{};
+    for (final pack in snapshot.loadedPacks) {
+      for (final term in ['s1', 's2']) {
+        final questions = pack.questions.where((q) => q.semester == term);
+        expect(questions.map((q) => q.subject).toSet(), {
+          'math',
+          'chinese',
+          'literacy',
+          'english',
+        });
+        types.addAll(questions.map((q) => q.gameplayType));
+        domains.addAll(
+          questions.map((q) => q.literacyDomain).whereType<String>(),
+        );
+      }
+      _play(pack, seen);
+    }
+    expect(seen, hasLength(editions.fold<int>(0, (n, e) => n + e.questions)));
+    expect(types, kSupportedGameplayTypes);
+    expect(domains, hasLength(7));
+  }, timeout: const Timeout(Duration(minutes: 4)));
+}

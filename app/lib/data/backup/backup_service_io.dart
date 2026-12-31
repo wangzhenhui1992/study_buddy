@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Variable, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -13,23 +13,6 @@ import '../db/drift_repositories.dart';
 import '../storage/web_local_game_store.dart';
 import 'backup_service_contract.dart';
 import 'backup_service_web.dart';
-
-const List<String> _kRequiredV2Tables = <String>[
-  'child_profiles',
-  'installed_packs',
-  'kp_mastery',
-  'dungeon_progress',
-  'companion_states',
-  'inventory_items',
-  'story_progress',
-  'session_logs',
-  'mistake_records',
-  'daily_quests',
-  'parent_settings',
-  'streak_states',
-  'shop_weekly_purchases',
-  'daily_pacing_states',
-];
 
 /// Local filesystem [BackupFileGateway] writing `.sbk` files atomically via
 /// temporary sibling file + rename into `<documents>/backups` or a custom directory.
@@ -87,6 +70,15 @@ class LocalDirectoryBackupFileGateway implements BackupFileGateway {
 
   @override
   Future<Uint8List> readBackupFile(String path) async {
+    checkBackupDocument(path, 0);
+    if (!p.isAbsolute(path) ||
+        path.startsWith('//') ||
+        path.startsWith(r'\\')) {
+      throw const BackupException(
+        code: BackupFailureCode.invalidArchive,
+        message: '请输入本机文件的完整路径，或使用“从设备恢复”。',
+      );
+    }
     final file = File(path);
     if (!file.existsSync()) {
       throw BackupException(
@@ -94,6 +86,7 @@ class LocalDirectoryBackupFileGateway implements BackupFileGateway {
         message: '未找到备份文件：$path。',
       );
     }
+    checkBackupDocument(path, await file.length());
     return file.readAsBytes();
   }
 
@@ -111,6 +104,7 @@ class LocalDirectoryBackupFileGateway implements BackupFileGateway {
       targetPath = p.join(dir.path, fileName);
     }
 
+    checkBackupDocument(targetPath, bytes.length);
     final targetFile = File(targetPath);
     if (!targetFile.parent.existsSync()) {
       targetFile.parent.createSync(recursive: true);
@@ -121,11 +115,13 @@ class LocalDirectoryBackupFileGateway implements BackupFileGateway {
     );
     try {
       await tempFile.writeAsBytes(bytes, flush: true);
-      if (targetFile.existsSync()) {
-        targetFile.deleteSync();
-      }
-      tempFile.renameSync(targetPath);
-      return targetPath;
+      final available = unusedBackupPath(
+        targetPath,
+        (path) => FileSystemEntity.typeSync(path, followLinks: false) !=
+            FileSystemEntityType.notFound,
+      );
+      tempFile.renameSync(available);
+      return available;
     } finally {
       if (tempFile.existsSync()) {
         try {
@@ -252,6 +248,7 @@ class SqliteBackupService implements BackupService {
     Uint8List bytes, {
     Future<void> Function()? beforeReplaceHook,
     Future<void> Function()? afterReplaceBeforeVerifyHook,
+    Future<void> Function(GameStorageBundle bundle)? verifyRestoredBundle,
   }) async {
     // Steps 1–3: Zip-Slip guard, manifest + SHA-256 verification, schema bounds.
     final verified = _codec.decodeAndVerifyBackup(
@@ -279,6 +276,12 @@ class SqliteBackupService implements BackupService {
         message: '备份数据库内部版本（v$headerUserVersion）不在支持范围（v1–v${AppDatabase.currentSchemaVersion}），已安全拦截。',
       );
     }
+    if (headerUserVersion != verified.manifest.dbSchemaVersion) {
+      throw const BackupException(
+        code: BackupFailureCode.corruptDatabase,
+        message: '备份清单中的数据版本与数据库不符。',
+      );
+    }
 
     final liveDbFile = File(livePath);
     if (!liveDbFile.parent.existsSync()) {
@@ -293,7 +296,6 @@ class SqliteBackupService implements BackupService {
     )..createSync(recursive: true);
 
     final rollbackFile = File('$livePath.rollback');
-    final incomingFile = File('$livePath.incoming');
 
     try {
       final rawStagedFile = File(
@@ -316,6 +318,10 @@ class SqliteBackupService implements BackupService {
           databaseFilePath: rawStagedFile.path,
         );
         await _verifyOpenDatabaseReadable(stagingDb);
+        await verifyBackupProfile(
+          DriftGameStorageBundle(stagingDb),
+          verified.manifest,
+        );
         // Materialize a pristine WAL-free v2 SQLite snapshot for atomic swap.
         await stagingDb.exportSnapshotToPath(cleanStagedFile.path);
       } on BackupException {
@@ -346,7 +352,6 @@ class SqliteBackupService implements BackupService {
       // Step 5: Snapshot current live DB to `.rollback`, close live DB, clear
       // sidecars, atomically replace live DB, reopen, and verify readability.
       _safeDeleteSqliteWithSidecars(rollbackFile.path);
-      _safeDeleteFile(incomingFile);
 
       // Ensure live DB is initialized and snapshot a consistent rollback point.
       await _currentBundle.verifyDatabaseIntegrity();
@@ -361,12 +366,9 @@ class SqliteBackupService implements BackupService {
           await beforeReplaceHook();
         }
 
-        // Atomic same-filesystem swap via sibling `.incoming` -> rename.
-        cleanStagedFile.copySync(incomingFile.path);
-        if (liveDbFile.existsSync()) {
-          liveDbFile.deleteSync();
-        }
-        incomingFile.renameSync(livePath);
+        // Staging is below the live directory on the same filesystem. Rename
+        // directly over the old file without leaving an empty-path window.
+        cleanStagedFile.renameSync(livePath);
 
         if (afterReplaceBeforeVerifyHook != null) {
           await afterReplaceBeforeVerifyHook();
@@ -378,14 +380,13 @@ class SqliteBackupService implements BackupService {
         );
         reopenedBundle = DriftGameStorageBundle(reopenedDb);
         await _verifyOpenDatabaseReadable(reopenedDb);
-        await reopenedBundle.profiles.getPrimaryProfile();
+        await verifyBackupProfile(reopenedBundle, verified.manifest);
+        await verifyRestoredBundle?.call(reopenedBundle);
 
-        // Step 6 (Success): Clean up `.rollback`, publish reopened live bundle.
-        _safeDeleteSqliteWithSidecars(rollbackFile.path);
+        // Step 6: keep the original until the application accepts the handle.
         _currentBundle = reopenedBundle;
-        if (onBundleReopened != null) {
-          await onBundleReopened!(reopenedBundle);
-        }
+        await onBundleReopened?.call(reopenedBundle);
+        _safeDeleteSqliteWithSidecars(rollbackFile.path);
 
         return BackupRestoreResult(
           manifest: verified.manifest,
@@ -394,20 +395,15 @@ class SqliteBackupService implements BackupService {
           currentDbVersion: AppDatabase.currentSchemaVersion,
         );
       } catch (replaceError) {
-        // Step 6 (Failure): Close partial handle, wipe corrupted live file,
-        // losslessly restore `.rollback`, and reopen original live DB cleanly.
+        // Recovery must work on full storage. Renaming back does not need a
+        // second copy or a window where neither database occupies the path.
         if (reopenedBundle != null) {
           try {
             await reopenedBundle.close();
           } catch (_) {}
         }
-        _safeDeleteFile(incomingFile);
-        _safeDeleteSqliteWithSidecars(livePath);
-
-        if (rollbackFile.existsSync()) {
-          rollbackFile.copySync(livePath);
-          _safeDeleteSqliteWithSidecars(rollbackFile.path);
-        }
+        _safeDeleteSidecars(livePath);
+        rollbackFile.renameSync(livePath);
 
         final restoredOriginalDb = AppDatabase(
           NativeDatabase(liveDbFile),
@@ -417,19 +413,24 @@ class SqliteBackupService implements BackupService {
             DriftGameStorageBundle(restoredOriginalDb);
         await _verifyOpenDatabaseReadable(restoredOriginalDb);
         _currentBundle = restoredOriginalBundle;
-        if (onBundleReopened != null) {
-          await onBundleReopened!(restoredOriginalBundle);
+        Object? notificationError;
+        try {
+          await onBundleReopened?.call(restoredOriginalBundle);
+        } catch (error) {
+          // The original is already open again. Do not attempt another swap.
+          notificationError = error;
         }
 
         throw BackupException(
           code: BackupFailureCode.restoreCommitFailed,
           message: '恢复备份时发生异常，已自动无损回滚至原有学习记录。',
-          technicalDetail: '$replaceError',
+          technicalDetail: notificationError == null
+              ? '$replaceError'
+              : '$replaceError (rollback notification: $notificationError)',
           rolledBack: true,
         );
       }
     } finally {
-      _safeDeleteFile(incomingFile);
       _safeDeleteDirectory(stagingDir);
     }
   }
@@ -439,12 +440,14 @@ class SqliteBackupService implements BackupService {
     String filePath, {
     Future<void> Function()? beforeReplaceHook,
     Future<void> Function()? afterReplaceBeforeVerifyHook,
+    Future<void> Function(GameStorageBundle bundle)? verifyRestoredBundle,
   }) async {
     final bytes = await _fileGateway.readBackupFile(filePath);
     return importBackupBytes(
       bytes,
       beforeReplaceHook: beforeReplaceHook,
       afterReplaceBeforeVerifyHook: afterReplaceBeforeVerifyHook,
+      verifyRestoredBundle: verifyRestoredBundle,
     );
   }
 
@@ -473,16 +476,35 @@ class SqliteBackupService implements BackupService {
         )
         .get();
     final tableNames = tableRows.map((r) => r.read<String>('name')).toSet();
-    for (final requiredTable in _kRequiredV2Tables) {
-      if (!tableNames.contains(requiredTable)) {
+    // Names alone do not guarantee that Drift can read and update each
+    // table. In particular an empty settings table can hide a missing PIN
+    // column until the next write. Use the generated schema as the contract.
+    for (final table in db.allTables) {
+      final name = table.actualTableName;
+      if (!tableNames.contains(name)) {
         throw BackupException(
           code: BackupFailureCode.corruptDatabase,
-          message: '备份数据库缺少必要数据表（$requiredTable），已取消恢复。',
+          message: '备份数据库缺少必要数据表（$name），已取消恢复。',
+        );
+      }
+      final columns = await db.customSelect(
+        'SELECT name, pk FROM pragma_table_info(?)',
+        variables: [Variable.withString(name)],
+      ).get();
+      final names = columns.map((r) => r.read<String>('name')).toSet();
+      final keys = columns
+          .where((r) => r.read<int>('pk') > 0)
+          .map((r) => r.read<String>('name'))
+          .toSet();
+      if (!names.containsAll(table.$columns.map((c) => c.$name)) ||
+          keys.length != table.$primaryKey.length ||
+          !keys.containsAll(table.$primaryKey.map((c) => c.$name))) {
+        throw BackupException(
+          code: BackupFailureCode.corruptDatabase,
+          message: '备份数据库的数据表（$name）结构不完整，已取消恢复。',
         );
       }
     }
-    // Smoke-query primary table to verify schema column readability.
-    await db.customSelect('SELECT COUNT(*) AS cnt FROM child_profiles').getSingle();
   }
 
   void _safeDeleteFile(File file) {

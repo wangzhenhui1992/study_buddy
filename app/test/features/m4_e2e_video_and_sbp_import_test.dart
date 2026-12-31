@@ -264,6 +264,15 @@ void main() {
       await _wait(t, 'island_parent_gate_btn');
       expect(_key('island_switch_btn'), findsNothing);
       expect(state().pack.dungeonsById, isNot(contains(_dungeon)));
+      expect(state().mistakes.any((m) => m.questionId == _question), isTrue);
+      expect(
+        state().activeMistakes.any((m) => m.questionId == _question),
+        isFalse,
+      );
+      expect(
+        state().offShelfMistakes.any((m) => m.questionId == _question),
+        isTrue,
+      );
       expect(state().playableVideos.any((v) => v.videoId == _video), isFalse);
       expect(await _progress(db), history);
       expect(t.takeException(), isNull);

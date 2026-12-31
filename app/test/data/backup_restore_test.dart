@@ -1136,6 +1136,12 @@ void main() {
           await container.read(gameSessionControllerProvider.future);
       expect(initialState.profile, isNull);
 
+      final controller = container.read(gameSessionControllerProvider.notifier);
+      await expectLater(controller.restoreBackupBytes(exported.bytes), throwsStateError);
+      await expectLater(controller.exportBackup(), throwsStateError);
+      await expectLater(controller.listLocalBackups(), throwsStateError);
+      container.read(parentGateTokenProvider.notifier).grantAccess();
+
       // 2) Execute .sbk restore -> closes initialBundle and publishes new DB to
       //    reopenedStorageBundleProvider.
       final restoreRes = await container

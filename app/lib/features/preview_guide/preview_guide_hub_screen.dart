@@ -9,6 +9,7 @@ import '../../app_router.dart';
 import '../../content_engine/content_engine.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../domain/pack_models/pack_models.dart';
+import '../island_map/course_picker.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
@@ -73,25 +74,33 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
     }
 
     final pack = gameState.pack;
+    final shelf = CourseShelf.of(
+      gameState.availableMaterials,
+      (m) => (grade: m.grade, semester: m.semester),
+      preferred: gameState.preferredBook,
+      selection: ref.watch(selectedCourseBookProvider),
+    );
+    final materials = shelf.items;
     final showPinyin = _showPinyinOverride ?? gameState.showPinyinByDefault;
     final companionId = profile.activeCompanionId;
     final evoStage = gameState.activeCompanionState?.evolutionStage ?? 1;
 
     final availableSubjects = <String>{
       for (final s in CurriculumMetadataStyle.kPreferredSubjectOrder)
-        if (pack.materials.any((m) => m.subject == s)) s,
-      for (final m in pack.materials)
+        if (materials.any((m) => m.subject == s)) s,
+      for (final m in materials)
         if (!CurriculumMetadataStyle.kPreferredSubjectOrder.contains(m.subject))
           m.subject,
     }.toList();
 
+    if (!availableSubjects.contains(_selectedSubject)) _selectedSubject = 'all';
     final filteredMaterials = _selectedSubject == 'all'
-        ? pack.materials
-        : pack.materials
+        ? materials
+        : materials
               .where((m) => m.subject == _selectedSubject)
               .toList(growable: false);
 
-    final previewedCount = pack.materials
+    final previewedCount = materials
         .where((m) => gameState.isMaterialPreviewed(m.materialId))
         .length;
 
@@ -117,7 +126,7 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
                     packRoot: pack.packRoot,
                     showPinyin: showPinyin,
                     previewedCount: previewedCount,
-                    totalCount: pack.materials.length,
+                    shelf: shelf,
                     greetingScript: greetingScript,
                     compact: compact,
                   ),
@@ -128,11 +137,12 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
                     showPinyin: showPinyin,
                     packRoot: pack.packRoot,
                     availableSubjects: availableSubjects,
-                    totalMaterials: pack.materials.length,
+                    totalMaterials: materials.length,
                     compact: compact,
                   ),
                   SizedBox(height: compact ? 8 : 12),
                   Expanded(
+                    key: ValueKey((shelf.book, _selectedSubject)),
                     child: filteredMaterials.isEmpty
                         ? _buildEmptyState()
                         : LayoutBuilder(
@@ -188,10 +198,11 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
     required String packRoot,
     required bool showPinyin,
     required int previewedCount,
-    required int totalCount,
+    required CourseShelf<LearningMaterial> shelf,
     required VoiceScript greetingScript,
     required bool compact,
   }) {
+    final totalCount = shelf.items.length;
     return Row(
       children: <Widget>[
         TactileGameButton(
@@ -214,6 +225,10 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
             ],
           ),
         ),
+        if (shelf.books.length > 1) ...[
+          const SizedBox(width: 12),
+          CourseBookButton(shelf: shelf),
+        ],
         const SizedBox(width: 10),
         Expanded(
           child: Container(
@@ -487,7 +502,7 @@ class _PreviewGuideHubScreenState extends ConsumerState<PreviewGuideHubScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '${subjectMeta.label} · ${CurriculumMetadataStyle.materialTypeLabel(material.materialType)}',
+                            '${subjectMeta.label} · ${bookLabel(material.grade, material.semester)} · ${CurriculumMetadataStyle.materialTypeLabel(material.materialType)}',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w900,

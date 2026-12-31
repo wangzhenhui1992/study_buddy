@@ -45,6 +45,12 @@ class TheaterPicture extends StatelessWidget {
         (scene.beatType == 'concept_demo' ||
             scene.beatType == 'worked_example');
     final visual = scene.frameAsset ?? (demo ? question?.prompt.media : null);
+    final backdrop = visual == null
+        ? IslandPagePainter.fromArtKey(
+            lesson.mediaOutput.posterPath,
+            beat: scene.beatType,
+          )
+        : null;
     final sceneKey = switch (scene.beatType) {
       'hook' => 'morning',
       'summary_chant' => 'night',
@@ -65,9 +71,16 @@ class TheaterPicture extends StatelessWidget {
             builder: (context, size) => Stack(
               fit: StackFit.expand,
               children: [
-                frame,
-                if (sceneKey == 'morning' || sceneKey == 'night')
-                  CustomPaint(painter: _Woodland(night: sceneKey == 'night')),
+                if (backdrop != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: CustomPaint(painter: backdrop, isComplex: true),
+                  )
+                else ...[
+                  frame,
+                  if (sceneKey == 'morning' || sceneKey == 'night')
+                    CustomPaint(painter: _Woodland(night: sceneKey == 'night')),
+                ],
                 Align(
                   alignment: const Alignment(0, .55),
                   child: CompanionIllustration(

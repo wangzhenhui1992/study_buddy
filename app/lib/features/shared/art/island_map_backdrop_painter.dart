@@ -1,276 +1,334 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/study_buddy_theme.dart';
+part 'island_landmarks.dart';
+part 'island_scenery.dart';
+part 'island_scenery_details.dart';
 
-/// Top-down warm children's picture-book canvas of Acorn Forest Island:
-/// gentle sea ripples, sandy shore, layered forest hills, winding creek,
-/// pine groves, cozy acorn lighthouse, clouds, and dashed node paths.
+/// Themes are selected by the pack's illustration key, never by school year,
+/// translated title, or the current player. An unknown island keeps its tint.
+enum IslandLandscape {
+  forest(
+    'acorn_forest',
+    0xff84d9ea,
+    0xfffff1b6,
+    0xff47b4c4,
+    0xffcce786,
+    0xff63b46a,
+  ),
+  valley(
+    'windmill_valley',
+    0xff8fd8df,
+    0xffffe9bb,
+    0xff5dbbc1,
+    0xffffde77,
+    0xffdf9038,
+  ),
+  coast(
+    'coral_lighthouse',
+    0xff6ccfea,
+    0xffffeacb,
+    0xff278fbc,
+    0xffa1e9d1,
+    0xff45bbb0,
+  ),
+  academy(
+    'cloud_academy',
+    0xff9994e7,
+    0xffffd7cb,
+    0xff9896de,
+    0xffeedcfe,
+    0xffa49add,
+  ),
+  galaxy(
+    'star_observatory',
+    0xff252b67,
+    0xffb885bd,
+    0xff414888,
+    0xff8799d7,
+    0xff4f609b,
+  );
+
+  const IslandLandscape(
+    this.key,
+    this.sky,
+    this.horizon,
+    this.sea,
+    this.light,
+    this.shade,
+  );
+
+  final String key;
+  final int sky;
+  final int horizon;
+  final int sea;
+  final int light;
+  final int shade;
+
+  static IslandLandscape? fromKey(String key) {
+    final token = key.toLowerCase().split('/').last;
+    final stem = token.startsWith('isl.')
+        ? token.split('.').last
+        : token.split('.').first;
+    return values.where((scene) => scene.key == stem).firstOrNull;
+  }
+}
+
 class IslandMapBackdropPainter extends CustomPainter {
   const IslandMapBackdropPainter({
+    this.islandKey = 'acorn_forest',
+    this.themeColor,
+    this.courseShelf = false,
     this.trailSegments = const <(Offset, Offset)>[],
   });
 
-  /// Normalized (0..1, 0..1) trail connections between map nodes.
+  final String islandKey;
+  final Color? themeColor;
+
+  /// Long course lists cover the middle. The strip above the cards still
+  /// has room for a miniature skyline between the filters and parent gate.
+  final bool courseShelf;
   final List<(Offset, Offset)> trailSegments;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // 1. Calm warm sky-turquoise sea backdrop
-    final seaPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: <Color>[
-          Color(0xFFCDEEFF),
-          Color(0xFFA7DCF8),
-          Color(0xFF93D2F2),
-        ],
-      ).createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, seaPaint);
-
-    // Gentle wave arcs in the water
-    final wavePaint = Paint()
-      ..color = Colors.white.withAlpha(110)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    for (final pt in <Offset>[
-      Offset(w * 0.08, h * 0.18),
-      Offset(w * 0.89, h * 0.16),
-      Offset(w * 0.07, h * 0.84),
-      Offset(w * 0.90, h * 0.86),
-      Offset(w * 0.16, h * 0.91),
-    ]) {
-      canvas.drawArc(
-        Rect.fromCenter(center: pt, width: 34, height: 10),
-        math.pi + 0.3,
-        math.pi - 0.6,
-        false,
-        wavePaint,
-      );
+    if (size.isEmpty) return;
+    final scene = IslandLandscape.fromKey(islandKey) ?? IslandLandscape.forest;
+    final art = _Brush(canvas, scene);
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    art.map(size, courseShelf, themeColor);
+    // Preserve the exact normalized positions of the tappable waypoints.
+    for (final (start, end) in trailSegments) {
+      final a = start.scale(size.width, size.height);
+      final b = end.scale(size.width, size.height);
+      final middle = (a + b) * .5 - const Offset(0, 24);
+      for (var i = 1; i < 16; ++i) {
+        final t = i / 16;
+        final v = 1 - t;
+        final p = a * (v * v) + middle * (2 * t * v) + b * (t * t);
+        art.dot(p.dx, p.dy + 1.5, 4.5, 0x765b382b);
+        art.dot(p.dx, p.dy, 4, _cream);
+      }
     }
-
-    // 2. Warm sandy island beach outline
-    final beachPath = _islandShape(w, h, scale: 1.0);
-    canvas.drawPath(beachPath, Paint()..color = const Color(0xFFF6E3B4));
-
-    // 3. Main lush emerald meadow
-    final grassPath = _islandShape(w, h, scale: 0.94);
-    canvas.drawPath(
-      grassPath,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            Color(0xFF9ED582),
-            Color(0xFF7EC46B),
-            Color(0xFF69B35C),
-          ],
-        ).createShader(Offset.zero & size),
-    );
-
-    // Soft sunny meadow highland
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.56, h * 0.44),
-        width: w * 0.52,
-        height: h * 0.46,
-      ),
-      Paint()..color = const Color(0xFFAEE08F).withAlpha(135),
-    );
-
-    // 4. Winding sparkling blue stream flowing through the forest
-    final streamPath = Path()
-      ..moveTo(w * 0.18, h * 0.16)
-      ..cubicTo(w * 0.32, h * 0.32, w * 0.22, h * 0.58, w * 0.38, h * 0.72)
-      ..cubicTo(w * 0.52, h * 0.84, w * 0.60, h * 0.88, w * 0.64, h * 0.95);
-    canvas.drawPath(
-      streamPath,
-      Paint()
-        ..color = const Color(0xFF6CC6F5)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(16, w * 0.028)
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawPath(
-      streamPath,
-      Paint()
-        ..color = Colors.white.withAlpha(110)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // 5. Pine & oak forest trees dotted around edges (keeping node center clean)
-    for (final tree in <(double, double, double)>[
-      (0.14, 0.40, 1.0),
-      (0.19, 0.32, 0.85),
-      (0.42, 0.22, 0.95),
-      (0.48, 0.25, 0.8),
-      (0.82, 0.34, 1.0),
-      (0.86, 0.44, 0.85),
-      (0.19, 0.74, 0.9),
-      (0.32, 0.82, 0.85),
-      (0.68, 0.82, 0.9),
-    ]) {
-      _paintPineTree(
-        canvas,
-        Offset(w * tree.$1, h * tree.$2),
-        math.min(w, h) * 0.042 * tree.$3,
-      );
-    }
-
-    // 6. Charming Acorn Lighthouse landmark on upper-left hill
-    _paintAcornLandmark(canvas, Offset(w * 0.31, h * 0.24), math.min(w, h) * 0.065);
-
-    // 7. Dashed adventure trails between connected map nodes
-    for (final segment in trailSegments) {
-      final p1 = Offset(segment.$1.dx * w, segment.$1.dy * h);
-      final p2 = Offset(segment.$2.dx * w, segment.$2.dy * h);
-      _paintDashedTrail(canvas, p1, p2);
-    }
-
-    // 8. Soft floating picture-book clouds in corners
-    _paintCloud(canvas, Offset(w * 0.10, h * 0.11), 24);
-    _paintCloud(canvas, Offset(w * 0.88, h * 0.12), 28);
-  }
-
-  Path _islandShape(double w, double h, {required double scale}) {
-    final cx = w * 0.5;
-    final cy = h * 0.54;
-    final rx = w * 0.43 * scale;
-    final ry = h * 0.41 * scale;
-
-    return Path()
-      ..moveTo(cx - rx * 0.88, cy - ry * 0.12)
-      ..cubicTo(
-        cx - rx * 0.96,
-        cy - ry * 0.76,
-        cx - rx * 0.22,
-        cy - ry * 1.02,
-        cx + rx * 0.24,
-        cy - ry * 0.88,
-      )
-      ..cubicTo(
-        cx + rx * 0.84,
-        cy - ry * 0.74,
-        cx + rx * 1.04,
-        cy - ry * 0.10,
-        cx + rx * 0.90,
-        cy + ry * 0.48,
-      )
-      ..cubicTo(
-        cx + rx * 0.74,
-        cy + ry * 0.98,
-        cx - rx * 0.08,
-        cy + ry * 1.04,
-        cx - rx * 0.58,
-        cy + ry * 0.84,
-      )
-      ..cubicTo(
-        cx - rx * 0.98,
-        cy + ry * 0.68,
-        cx - rx * 0.84,
-        cy + ry * 0.22,
-        cx - rx * 0.88,
-        cy - ry * 0.12,
-      )
-      ..close();
-  }
-
-  void _paintPineTree(Canvas canvas, Offset base, double r) {
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: base + Offset(0, r * 0.42),
-          width: r * 0.34,
-          height: r * 0.55,
-        ),
-        const Radius.circular(3),
-      ),
-      Paint()..color = StudyBuddyColors.barkBrown,
-    );
-    canvas.drawCircle(
-      base + Offset(0, -r * 0.02),
-      r * 0.64,
-      Paint()..color = StudyBuddyColors.forestEmerald,
-    );
-    canvas.drawCircle(
-      base + Offset(-r * 0.16, -r * 0.24),
-      r * 0.44,
-      Paint()..color = StudyBuddyColors.forestLeaf,
-    );
-  }
-
-  void _paintAcornLandmark(Canvas canvas, Offset pos, double r) {
-    // Cozy warm acorn tower
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: pos + Offset(0, r * 0.18),
-        width: r * 0.92,
-        height: r * 1.08,
-      ),
-      Paint()..color = const Color(0xFFD99F66),
-    );
-    // Acorn roof cap
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: pos - Offset(0, r * 0.12),
-        width: r * 1.15,
-        height: r * 0.78,
-      ),
-      math.pi,
-      math.pi,
-      true,
-      Paint()..color = StudyBuddyColors.barkBrown,
-    );
-    // Glowing golden window
-    canvas.drawCircle(
-      pos + Offset(0, r * 0.22),
-      r * 0.20,
-      Paint()..color = StudyBuddyColors.starlightSoft,
-    );
-    canvas.drawCircle(
-      pos + Offset(0, r * 0.22),
-      r * 0.11,
-      Paint()..color = StudyBuddyColors.starlightGold,
-    );
-  }
-
-  void _paintDashedTrail(Canvas canvas, Offset p1, Offset p2) {
-    final control = Offset(
-      (p1.dx + p2.dx) * 0.5,
-      (p1.dy + p2.dy) * 0.5 - 24,
-    );
-    const steps = 16;
-    final dotPaint = Paint()..color = StudyBuddyColors.creamCanvas.withAlpha(220);
-    final shadowPaint = Paint()..color = StudyBuddyColors.barkBrown.withAlpha(90);
-
-    for (var i = 1; i < steps; i++) {
-      final t = i / steps;
-      final inv = 1 - t;
-      final x = inv * inv * p1.dx + 2 * inv * t * control.dx + t * t * p2.dx;
-      final y = inv * inv * p1.dy + 2 * inv * t * control.dy + t * t * p2.dy;
-      canvas.drawCircle(Offset(x, y + 1.5), 4.5, shadowPaint);
-      canvas.drawCircle(Offset(x, y), 4.0, dotPaint);
-    }
-  }
-
-  void _paintCloud(Canvas canvas, Offset center, double r) {
-    final paint = Paint()..color = Colors.white.withAlpha(215);
-    canvas.drawCircle(center, r * 0.65, paint);
-    canvas.drawCircle(center + Offset(-r * 0.55, r * 0.12), r * 0.48, paint);
-    canvas.drawCircle(center + Offset(r * 0.58, r * 0.12), r * 0.50, paint);
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant IslandMapBackdropPainter oldDelegate) {
-    return oldDelegate.trailSegments != trailSegments;
+  bool shouldRepaint(IslandMapBackdropPainter oldDelegate) =>
+      oldDelegate.islandKey != islandKey ||
+      oldDelegate.themeColor != themeColor ||
+      oldDelegate.courseShelf != courseShelf ||
+      !listEquals(oldDelegate.trailSegments, trailSegments);
+}
+
+/// A large landscape for a guide, or a side-stage composition when the host
+/// is superimposed. The same authored art key links a slide and its film.
+class IslandPagePainter extends CustomPainter {
+  const IslandPagePainter._(
+    this.landscape,
+    this.page,
+    this.variant,
+    this.withHost,
+  );
+
+  final IslandLandscape landscape;
+  final int page;
+  final int variant;
+  final bool withHost;
+
+  static final _asset = RegExp(
+    r'^([a-z_]+)_([a-z]+)_s[0-9]+_u[0-9]+_([0-3])\.webp$',
+  );
+
+  /// Only match a declared voyage-style filename. In particular, a generic
+  /// external question, boss portrait or unrelated custom poster stays intact.
+  static IslandPagePainter? fromArtKey(String path, {String? beat}) {
+    final name = path.split('/').last;
+    final match = _asset.firstMatch(name);
+    if (match == null) return null;
+    final scene = IslandLandscape.fromKey(match[1]!);
+    if (scene == null) return null;
+    final index = switch (beat) {
+      'hook' => 0,
+      'concept_demo' => 1,
+      'worked_example' || 'pause_check' => 2,
+      'summary_chant' => 3,
+      _ => int.parse(match[3]!),
+    };
+    // Keep framing stable on revisit, while varying neighbouring stories.
+    final stem = name.substring(0, name.lastIndexOf('_'));
+    final variant = stem.codeUnits.fold(
+      0,
+      (sum, unit) => (sum * 31 + unit) % 17,
+    );
+    return IslandPagePainter._(scene, index, variant, beat != null);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    _Brush(canvas, landscape).page(size, page, variant, withHost);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(IslandPagePainter oldDelegate) =>
+      oldDelegate.landscape != landscape ||
+      oldDelegate.variant != variant ||
+      oldDelegate.page != page ||
+      oldDelegate.withHost != withHost;
+}
+
+const _cream = 0xfffff3d0;
+const _ink = 0xff59384a;
+const _wood = 0xff965233;
+const _gold = 0xffffc555;
+const _coral = 0xffe66245;
+const _teal = 0xff195869;
+const _white = 0xfffffdf4;
+const _shadow = 0x3c282953;
+
+/// Geometry in local illustration units. One fill and one stroke paint are
+/// shared by the whole frame. No offscreen layers, masks, or frame timers.
+final class _Brush {
+  _Brush(this.canvas, this.scene);
+  final Canvas canvas;
+  final IslandLandscape scene;
+  final _fill = Paint();
+  final _pen = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  void at(
+    double x,
+    double y,
+    double scale,
+    void Function() draw, [
+    double angle = 0,
+  ]) {
+    canvas.save();
+    canvas.translate(x, y);
+    if (angle != 0) canvas.rotate(angle);
+    canvas.scale(scale);
+    draw();
+    canvas.restore();
+  }
+
+  Paint pen(int color, double width) => _pen
+    ..color = Color(color)
+    ..strokeWidth = width;
+
+  void line(
+    double x,
+    double y,
+    double u,
+    double v,
+    int color, [
+    double width = 1.5,
+  ]) {
+    canvas.drawLine(Offset(x, y), Offset(u, v), pen(color, width));
+  }
+
+  void stroke(Path path, int color, [double width = 1.5]) =>
+      canvas.drawPath(path, pen(color, width));
+
+  void shape(Path path, int color, [int? edge, double width = 1.8]) {
+    canvas.drawPath(path, _fill..color = Color(color));
+    if (edge != null) stroke(path, edge, width);
+  }
+
+  void dot(double x, double y, double r, int color) {
+    canvas.drawCircle(Offset(x, y), r, _fill..color = Color(color));
+  }
+
+  void oval(
+    double x,
+    double y,
+    double rx,
+    double ry,
+    int color, [
+    int? edge,
+    double width = 1.8,
+  ]) {
+    final rect = Rect.fromCenter(
+      center: Offset(x, y),
+      width: rx * 2,
+      height: ry * 2,
+    );
+    canvas.drawOval(rect, _fill..color = Color(color));
+    if (edge != null) canvas.drawOval(rect, pen(edge, width));
+  }
+
+  void box(
+    double x,
+    double y,
+    double w,
+    double h,
+    double r,
+    int color, [
+    int? edge,
+    double width = 1.8,
+  ]) {
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(x, y, w, h),
+      Radius.circular(r),
+    );
+    canvas.drawRRect(rect, _fill..color = Color(color));
+    if (edge != null) canvas.drawRRect(rect, pen(edge, width));
+  }
+
+  void polygon(
+    List<double> points,
+    int color, [
+    int? edge,
+    double width = 1.8,
+  ]) {
+    final p = Path()..moveTo(points[0], points[1]);
+    for (var i = 2; i < points.length; i += 2) {
+      p.lineTo(points[i], points[i + 1]);
+    }
+    shape(p..close(), color, edge, width);
+  }
+
+  void glint(double x, double y, double r, [int color = _cream]) {
+    final q = r * .23;
+    polygon([
+      x,
+      y - r,
+      x + q,
+      y - q,
+      x + r * .8,
+      y,
+      x + q,
+      y + q,
+      x,
+      y + r,
+      x - q,
+      y + q,
+      x - r * .8,
+      y,
+      x - q,
+      y - q,
+    ], color);
+  }
+
+  void gradient(Rect rect, List<Color> colors, {Path? path}) {
+    final ink = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: colors,
+      ).createShader(rect);
+    if (path == null) {
+      canvas.drawRect(rect, ink);
+    } else {
+      canvas.drawPath(path, ink);
+    }
   }
 }

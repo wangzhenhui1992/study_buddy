@@ -8,7 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../content_engine/content_engine.dart';
 import '../../data/backup/backup_service.dart';
 import '../../data/packs/external_pack_store.dart';
+import '../../data/packs/grade_library.dart';
 import '../../domain/avatar/avatar_growth_calculator.dart';
+import '../../domain/curriculum/course_scope.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/economy/economy.dart';
 import '../../domain/equipment/equipment.dart';
@@ -144,8 +146,10 @@ class AppGameState {
       ]);
 
   /// Number of completed quests whose rewards have not been claimed yet.
-  int get claimableQuestCount =>
-      allActiveQuests.where((q) => q.isCompleted && !q.claimed).length;
+  int get claimableQuestCount => allActiveQuests.where(
+        (q) => q.isCompleted && !q.claimed &&
+            resolvedQuestTemplatesById.containsKey(q.templateId),
+      ).length;
 
   /// Weekly purchase count map (`shopItemId -> purchasedCount`) for the active ISO week.
   Map<String, int> get weeklyShopPurchaseCountByItemId =>
@@ -236,9 +240,38 @@ class AppGameState {
   bool get hasNewCompanionBondStory =>
       activeCompanionBondStories.any((e) => e.isUnlocked && !e.isCompleted);
 
-  /// All unresolved mistakes sorted by earliest review time first.
+  CourseScope get courseScope => CourseScope(
+    enabledSubjects: settings?.enabledSubjects,
+    questions: pack.questionsById,
+  );
+
+  /// Sailing to a different island is an explicit grade choice. Without it,
+  /// the child's profile takes precedence even for courses sharing an island.
+  CourseBook get preferredBook => (
+    grade: (selectedIslandId == null ? null : currentIsland?.grade) ??
+        profile?.grade ?? 1,
+    semester: profile?.semester ?? 's1',
+  );
+
+  List<Dungeon> dungeonsOnIsland(String islandId) => List.unmodifiable(
+    pack.dungeonsOnIsland(islandId).where(courseScope.allowsDungeon),
+  );
+
+  List<LearningMaterial> get availableMaterials =>
+      List.unmodifiable(pack.materials.where(courseScope.allowsMaterial));
+
+  List<QuestionItem> get practiceQuestions =>
+      List.unmodifiable(pack.questions.where(courseScope.allowsQuestion));
+
+  Iterable<MistakeRecord> _reviews(ReviewAvailability status) {
+    final scope = courseScope;
+    return mistakes.where((m) => scope.reviewAvailability(m) == status);
+  }
+
+  /// Unresolved records remain stored when their course is removed or paused.
+  /// Only questions the child can actually play belong in badges and SRS.
   List<MistakeRecord> get activeMistakes {
-    final list = mistakes.where((m) => m.resolvedAt == null).toList()
+    final list = _reviews(ReviewAvailability.ready).toList()
       ..sort((a, b) {
         final byDue = a.nextReviewAt.compareTo(b.nextReviewAt);
         if (byDue != 0) {
@@ -249,9 +282,14 @@ class AppGameState {
     return List<MistakeRecord>.unmodifiable(list);
   }
 
+  List<MistakeRecord> get offShelfMistakes =>
+      List.unmodifiable(_reviews(ReviewAvailability.offShelf));
+
+  int get pausedMistakeCount => _reviews(ReviewAvailability.paused).length;
+
   /// All mastered/resolved mistakes sorted by most recently resolved first.
   List<MistakeRecord> get resolvedMistakes {
-    final list = mistakes.where((m) => m.resolvedAt != null).toList()
+    final list = _reviews(ReviewAvailability.mastered).toList()
       ..sort((a, b) => (b.resolvedAt ?? 0).compareTo(a.resolvedAt ?? 0));
     return List<MistakeRecord>.unmodifiable(list);
   }
@@ -285,7 +323,9 @@ class AppGameState {
   /// All child-visible micro-lesson videos across merged packs (filtering out
   /// `draft_script` entries).
   List<VideoLesson> get playableVideos =>
-      VideoLessonSessionFsm.filterPlayableLessons(pack.videos);
+      VideoLessonSessionFsm.filterPlayableLessons(
+        pack.videos.where(courseScope.allowsVideo),
+      );
 
   /// All islands available across the built-in starter pack and any installed
   /// external `.sbp` content packs, sorted deterministically by grade then ID.
@@ -334,7 +374,7 @@ class AppGameState {
 
   DungeonUnlockStatus unlockStatusFor(String dungeonId, {DateTime? localNow}) {
     final dungeon = pack.dungeonsById[dungeonId];
-    if (dungeon == null) {
+    if (dungeon == null || !courseScope.allowsDungeon(dungeon)) {
       return DungeonUnlockStatus(
         dungeonId: dungeonId,
         isUnlocked: false,
@@ -351,7 +391,7 @@ class AppGameState {
 
   DungeonCapabilityResult capabilityFor(String dungeonId) {
     final dungeon = pack.dungeonsById[dungeonId];
-    if (dungeon == null) {
+    if (dungeon == null || !courseScope.allowsDungeon(dungeon)) {
       return const DungeonCapabilityResult(
         isPlayable: false,
         reason: DungeonUnsupportedReason.emptyQuestions,
@@ -502,6 +542,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   static const int _oneDayMs = 24 * 60 * 60 * 1000;
 
   Future<void> _mutationTail = Future<void>.value();
+  int _profileRevision = 0;
 
   /// Serializes asynchronous state mutations so rapid taps or concurrent
   /// lifecycle writes never race, while isolating errors so a single failure
@@ -623,11 +664,28 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       storage: storage,
     );
 
-    return _loadStateSnapshot(
+    final initial = await _loadStateSnapshot(
       pack: merged.pack,
       installedPacks: merged.installedPacks,
       storage: storage,
     );
+    _syncAudioPreferences(initial);
+    return initial;
+  }
+
+  void _syncAudioPreferences(AppGameState snapshot) {
+    final settings = snapshot.settings;
+    if (settings != null) {
+      ref.read(audioDuckingControllerProvider).syncPreferences(
+            bgmEnabled: settings.bgmEnabled,
+            sfxEnabled: settings.sfxEnabled,
+          );
+    }
+  }
+
+  void _publishSnapshot(AppGameState snapshot) {
+    _syncAudioPreferences(snapshot);
+    state = AsyncData<AppGameState>(snapshot);
   }
 
   Future<AppGameState> _loadStateSnapshot({
@@ -653,12 +711,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     final weekKey = LocalDateKeys.formatIsoWeekKey(localNow);
 
     final settings = await storage.profiles.getParentSettings(profile.id);
-    if (settings != null) {
-      ref.read(audioDuckingControllerProvider).syncPreferences(
-            bgmEnabled: settings.bgmEnabled,
-            sfxEnabled: settings.sfxEnabled,
-          );
-    }
 
     final companions =
         await storage.companionInventory.listCompanions(profile.id);
@@ -674,6 +726,10 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         : const <(String, String)>{};
 
     // 1. Idempotently ensure daily (3-5) and weekly (3) quests for today.
+    final scope = CourseScope(
+      enabledSubjects: settings?.enabledSubjects,
+      questions: pack.questionsById,
+    );
     final existingQuests = await storage.sessions.listDailyQuests(profile.id);
     final questSnapshot = ref.read(questBoardEngineProvider).ensureQuestsForDate(
           profileId: profile.id,
@@ -683,7 +739,9 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
           dailyQuestTarget: settings?.dailyQuestTarget ?? 3,
           enabledSubjects: settings?.enabledSubjects ??
               const <String>['chinese', 'math', 'english', 'literacy'],
-          hasActiveMistakes: mistakes.any((m) => m.resolvedAt == null),
+          hasActiveMistakes: mistakes.any(
+            (m) => scope.reviewAvailability(m) == ReviewAvailability.ready,
+          ),
           nowMs: nowMs,
         );
     if (questSnapshot.newlyCreatedQuests.isNotEmpty) {
@@ -767,6 +825,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     GameStorageBundle? storageOverride,
     bool reloadPacks = false,
     bool clearSelectedIsland = false,
+    bool publish = true,
   }) async {
     final storage = storageOverride ?? await _resolveStorage();
     final existing = state.valueOrNull;
@@ -795,7 +854,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       selectedIslandId: candidateIslandId,
       storage: storage,
     );
-    state = AsyncData<AppGameState>(refreshed);
+    if (publish) _publishSnapshot(refreshed);
     return refreshed;
   }
 
@@ -1098,7 +1157,8 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
 
       final newlyUnlocked = <String>[];
       for (final candidate in current.pack.dungeons) {
-        if (candidate.dungeonId == dungeon.dungeonId) {
+        if (candidate.dungeonId == dungeon.dungeonId ||
+            !current.courseScope.allowsDungeon(candidate)) {
           continue;
         }
         final wasUnlocked =
@@ -1120,7 +1180,21 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
           rewId: current.pack.rewardsById[rewId]?.category ?? 'craft_material',
       };
 
-      final scenarioType = _scenarioForDungeonType(dungeon.dungeonType);
+      // Warmups also use the review stage. Only SRS updates for questions
+      // already in the playable queue count towards a review quest. A wrong
+      // answer on a warmup can create a record, but is not itself a review.
+      final active = isMistakeDungeon
+          ? current.activeMistakesByQuestionId
+          : const <String, MistakeRecord>{};
+      final reviewed = effectiveSettlement.mistakeSrsUpdates
+          .map((m) => m.questionId)
+          .where(active.containsKey)
+          .toSet();
+      final scenarioType = isMistakeDungeon
+          ? (reviewed.isEmpty
+              ? QuestTriggerScenarios.consolidation
+              : QuestTriggerScenarios.mistakeReview)
+          : _scenarioForDungeonType(dungeon.dungeonType);
       final sessionLog = SessionLogRecord(
         profileId: profile.id,
         dungeonId: dungeon.dungeonId,
@@ -1171,11 +1245,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       );
 
       // Automatically record learning check-in & advance matching quests.
-      final activityCount = scenarioType == QuestTriggerScenarios.mistakeReview
-          ? (effectiveSettlement.totalQuestions < 1
-              ? 1
-              : effectiveSettlement.totalQuestions)
-          : 1;
+      final activityCount = reviewed.isEmpty ? 1 : reviewed.length;
       final checkinAndQuests = await _applyLearningCheckinAndQuests(
         current: current,
         latestProfile: updatedProfile,
@@ -2043,9 +2113,10 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
           );
       ref.read(pacingNotifierProvider.notifier).applySettings(normalized);
 
-      final gradeChanged =
-          grade != null && grade.clamp(1, 5) != profile.grade;
-      await _reloadUnlocked(clearSelectedIsland: gradeChanged);
+      final bookChanged = updatedProfile != null &&
+          (updatedProfile.grade != profile.grade ||
+              updatedProfile.semester != profile.semester);
+      await _reloadUnlocked(clearSelectedIsland: bookChanged);
       return normalized;
     });
   }
@@ -2053,7 +2124,11 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   /// Persists the active day's pacing counters (`daily_pacing_states`) cleanly
   /// and updates [AppGameState.todayPacingState] without forcing a full DB scan.
   Future<void> syncPacingState(DailyPacingStateRecord record) {
+    // Backgrounding or a periodic tick can enqueue the old counters while
+    // restore is in flight, even if the restored child has the same ID.
+    final revision = _profileRevision;
     return _runSerialized<void>(() async {
+      if (_profileRevision != revision) return;
       final storage = await _resolveStorage();
       await storage.streakPacing.saveDailyPacingState(record);
       final current = state.valueOrNull;
@@ -2071,19 +2146,33 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   Future<BackupExportResult> exportBackup({
     String? destinationPath,
     bool saveToFile = false,
-  }) async {
-    final backupService = await ref.read(backupServiceProvider.future);
-    final exportedAtUtc = DateTime.fromMillisecondsSinceEpoch(
-      ref.read(clockProvider)(),
-      isUtc: true,
-    );
-    if (saveToFile || destinationPath != null) {
-      return backupService.exportBackupToFile(
-        destinationPath: destinationPath,
+    bool Function()? authorized,
+  }) {
+    final checkAccess = _parentAccessGuard(authorized);
+    return _runSerialized<BackupExportResult>(() async {
+      final backupService = await ref.read(backupServiceProvider.future);
+      checkAccess();
+      final exportedAtUtc = DateTime.fromMillisecondsSinceEpoch(
+        ref.read(clockProvider)(),
+        isUtc: true,
+      );
+      final archive = await backupService.exportBackupBytes(
         exportedAtUtc: exportedAtUtc,
       );
-    }
-    return backupService.exportBackupBytes(exportedAtUtc: exportedAtUtc);
+      checkAccess();
+      if (!saveToFile && destinationPath == null) return archive;
+      final path = await backupService.fileGateway.writeBackupFile(
+        fileName: archive.suggestedFileName,
+        bytes: archive.bytes,
+        customPath: destinationPath,
+      );
+      return BackupExportResult(
+        bytes: archive.bytes,
+        manifest: archive.manifest,
+        suggestedFileName: archive.suggestedFileName,
+        savedFilePath: path,
+      );
+    });
   }
 
   /// Convenience wrapper saving a `.sbk` backup file to the local backup directory
@@ -2093,18 +2182,44 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
 
   /// Lists discoverable local `.sbk` backups sorted newest first.
   Future<List<BackupFileEntry>> listLocalBackups() async {
+    final checkAccess = _parentAccessGuard();
     final backupService = await ref.read(backupServiceProvider.future);
+    checkAccess();
     return backupService.listLocalBackups();
   }
 
   /// Executes the verified 6-step atomic `.sbk` restore from raw archive bytes,
   /// updates the live storage bundle reference, and immediately reloads all
   /// Riverpod state + pacing counters from the restored data.
-  Future<BackupRestoreResult> restoreBackupBytes(Uint8List bytes) {
+  Future<BackupRestoreResult> restoreBackupBytes(
+    Uint8List bytes, {
+    bool Function()? authorized,
+  }) {
+    final checkAccess = _parentAccessGuard(authorized);
     return _runSerialized<BackupRestoreResult>(() async {
       final backupService = await ref.read(backupServiceProvider.future);
-      final result = await backupService.importBackupBytes(bytes);
+      // A queued restore may start well after the picker or confirmation
+      // closes. Check access again before verification and at the atomic swap.
+      checkAccess();
+      // Verify the *whole* state while storage can still discard the draft
+      // or roll back SQLite. Audio, pacing and widgets see committed data only.
+      late final AppGameState refreshed;
+      final result = await backupService.importBackupBytes(
+        bytes,
+        beforeReplaceHook: () async => checkAccess(),
+        verifyRestoredBundle: (bundle) async {
+          checkAccess();
+          refreshed = await _reloadUnlocked(
+            storageOverride: bundle,
+            reloadPacks: true,
+            clearSelectedIsland: true,
+            publish: false,
+          );
+          checkAccess();
+        },
+      );
 
+      _profileRevision++;
       final initialStorage = ref.read(storageBundleProvider).valueOrNull;
       if (!identical(result.restoredBundle, initialStorage)) {
         ref
@@ -2112,11 +2227,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
             .setReopenedBundle(result.restoredBundle);
       }
 
-      final refreshed = await _reloadUnlocked(
-        storageOverride: result.restoredBundle,
-        reloadPacks: true,
-        clearSelectedIsland: true,
-      );
+      _publishSnapshot(refreshed);
       ref.read(pacingNotifierProvider.notifier).reinitializeFromGameState(
             refreshed,
           );
@@ -2125,23 +2236,70 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   }
 
   /// Reads a `.sbk` file via [BackupFileGateway] and atomically restores it.
-  Future<BackupRestoreResult> restoreBackupFromFile(String filePath) async {
+  Future<BackupRestoreResult> restoreBackupFromFile(
+    String filePath, {
+    bool Function()? authorized,
+  }) async {
+    final checkAccess = _parentAccessGuard(authorized);
     final backupService = await ref.read(backupServiceProvider.future);
+    checkAccess();
     final bytes = await backupService.fileGateway.readBackupFile(filePath);
-    return restoreBackupBytes(bytes);
+    checkAccess();
+    return restoreBackupBytes(bytes, authorized: authorized);
   }
 
   /// Returns the local `.sbp` inbox directory/namespace path scanned for
   /// offline external content packs.
   Future<String> getSbpInboxDirectoryPath() async {
+    final checkAccess = _parentAccessGuard();
+    checkAccess();
     final store = ref.read(externalPackStoreProvider);
     return store.fileGateway.getInboxDirectoryPath();
   }
 
   /// Lists discoverable local `.sbp` content pack files sorted newest first.
   Future<List<SbpFileEntry>> listLocalSbpFiles() async {
+    final checkAccess = _parentAccessGuard();
+    checkAccess();
     final store = ref.read(externalPackStoreProvider);
     return store.listLocalSbpFiles();
+  }
+
+  /// Bind the request to the original parent. A fresh login during a slow
+  /// picker, queued mutation or disk write must never authorize an older tap.
+  void Function() _parentAccessGuard([bool Function()? authorized]) {
+    final session = ref.read(parentGateTokenProvider);
+    return () {
+      if (session == null ||
+          !identical(session, ref.read(parentGateTokenProvider)) ||
+          !session.isValidAt(ref.read(clockProvider)()) ||
+          (authorized != null && !authorized())) {
+        throw StateError('请重新通过家长验证。');
+      }
+    };
+  }
+
+  /// Queueing two taps must not turn the second tap into a replacement.
+  Future<ExternalPackImportResult> installGradeEdition(
+    GradeEdition edition, {
+    String? replacingChecksum,
+  }) async {
+    final checkSession = _parentAccessGuard();
+    void checkAccess() {
+      checkSession();
+      final installed = edition.installedIn(state.valueOrNull?.installedPacks ?? const []);
+      if (installed != null && edition.matches(installed)) {
+        throw StateError('本年级课程已安装。');
+      }
+      if (installed?.checksum != replacingChecksum) {
+        throw StateError('当前课程已变更，请重新选择。');
+      }
+    }
+
+    checkAccess();
+    final bytes = await ref.read(gradeLibraryProvider).readVerified(edition);
+    checkAccess();
+    return _installBytes(bytes, checkAccess: checkAccess);
   }
 
   /// Verifies and atomically installs or upgrades an external `.sbp` content
@@ -2150,8 +2308,14 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   Future<ExternalPackImportResult> importExternalSbpBytes(
     Uint8List bytes, {
     String? fileName,
+  }) => _installBytes(bytes, checkAccess: _parentAccessGuard());
+
+  Future<ExternalPackImportResult> _installBytes(
+    Uint8List bytes, {
+    required void Function() checkAccess,
   }) {
     return _runSerialized<ExternalPackImportResult>(() async {
+      checkAccess();
       final builtinPack =
           await ref.read(packRepositoryProvider).loadBuiltinPack();
       final storage = await _resolveStorage();
@@ -2163,6 +2327,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         builtinPack: builtinPack,
         storage: storage,
         nowMs: nowMs,
+        beforeCommitHook: () async => checkAccess(),
       );
 
       await _reloadUnlocked(reloadPacks: true);
@@ -2173,7 +2338,9 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   /// Reads a local `.sbp` file via [SbpFileGateway], verifies and atomically
   /// installs or upgrades it, and immediately hot-reloads [AppGameState].
   Future<ExternalPackImportResult> importExternalSbpFile(String filePath) {
+    final checkAccess = _parentAccessGuard();
     return _runSerialized<ExternalPackImportResult>(() async {
+      checkAccess();
       final builtinPack =
           await ref.read(packRepositoryProvider).loadBuiltinPack();
       final storage = await _resolveStorage();
@@ -2185,6 +2352,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         builtinPack: builtinPack,
         storage: storage,
         nowMs: nowMs,
+        beforeCommitHook: () async => checkAccess(),
       );
 
       await _reloadUnlocked(reloadPacks: true);
@@ -2197,7 +2365,9 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
   /// progress), then hot-reloads [AppGameState] and falls back
   /// [AppGameState.selectedIslandId] cleanly if its island was removed.
   Future<void> uninstallExternalPack(String packId) {
+    final checkAccess = _parentAccessGuard();
     return _runSerialized<void>(() async {
+      checkAccess();
       final builtinPack =
           await ref.read(packRepositoryProvider).loadBuiltinPack();
       final storage = await _resolveStorage();
@@ -2207,6 +2377,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
         packId: packId,
         builtinPack: builtinPack,
         storage: storage,
+        beforeCommitHook: () async => checkAccess(),
       );
 
       await _reloadUnlocked(reloadPacks: true);
@@ -2298,8 +2469,6 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
 
   String _scenarioForDungeonType(String dungeonType) {
     switch (dungeonType) {
-      case 'mistake_dungeon_template':
-        return 'mistake_review';
       case 'literacy_adventure':
         return 'literacy_explore';
       default:
@@ -2313,6 +2482,21 @@ final gameSessionControllerProvider =
     AsyncNotifierProvider<GameSessionController, AppGameState>(
   GameSessionController.new,
 );
+
+/// Shared in-session book choice. Returning from a lesson keeps the shelf in
+/// view. Changing profile, island or installed packs starts a fresh selection.
+final selectedCourseBookProvider = StateProvider<CourseBook?>((ref) {
+  ref.watch(gameSessionControllerProvider.select((state) {
+    final game = state.valueOrNull;
+    return (
+      game?.profile?.id,
+      game?.preferredBook,
+      game?.currentIsland?.islandId,
+      game?.pack,
+    );
+  }));
+  return null;
+});
 
 /// Riverpod Notifier driving [PacingController] for eye-care rest reminders
 /// (default 20 min) and graceful daily playtime completion (default 40 min).

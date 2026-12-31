@@ -69,17 +69,14 @@ class PackArtworkView extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
-      child: SizedBox(
-        width: width,
-        height: height,
-        child: content,
-      ),
+      child: SizedBox(width: width, height: height, child: content),
     );
   }
 
   Widget _buildVectorFallback() {
-    final effectiveKey =
-        fallbackKey.isNotEmpty ? fallbackKey : (mediaRef?.path ?? '');
+    final effectiveKey = fallbackKey.isNotEmpty
+        ? fallbackKey
+        : (mediaRef?.path ?? '');
     final lower = effectiveKey.toLowerCase();
 
     if (lower.contains('dingdang')) {
@@ -136,10 +133,19 @@ class PackArtworkView extends StatelessWidget {
       );
     }
 
-    if (lower.contains('island_g1') || lower.contains('acorn_forest')) {
-      return const CustomPaint(
-        painter: IslandMapBackdropPainter(),
+    final page = IslandPagePainter.fromArtKey(lower);
+    if (page != null) {
+      return CustomPaint(painter: page, size: Size.infinite, isComplex: true);
+    }
+
+    if (IslandLandscape.fromKey(lower) != null ||
+        lower.startsWith('isl.') ||
+        lower.contains('island_g1') ||
+        lower.contains('acorn_forest')) {
+      return CustomPaint(
+        painter: IslandMapBackdropPainter(islandKey: lower),
         size: Size.infinite,
+        isComplex: true,
       );
     }
 

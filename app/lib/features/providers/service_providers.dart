@@ -6,9 +6,11 @@ import '../../content_engine/content_engine.dart';
 import '../../data/audio/audio_ducking_controller.dart';
 import '../../data/audio/audio_voice_impl.dart';
 import '../../data/audio/audio_voice_service.dart';
+import '../../data/audio/map_music.dart';
 import '../../data/backup/backup_service.dart';
 import '../../data/media/media.dart';
 import '../../data/packs/external_pack_store.dart';
+import '../../data/packs/grade_library.dart';
 import '../../data/storage/storage_factory.dart';
 import '../../domain/avatar/avatar_growth_calculator.dart';
 import '../../domain/backup/backup.dart';
@@ -38,6 +40,12 @@ final pacingPeriodicTimerEnabledProvider = Provider<bool>((ref) => true);
 /// Asset source for loading the bundled starter content pack.
 final packAssetSourceProvider = Provider<PackAssetSource>(
   (ref) => FlutterPackAssetSource(),
+);
+
+final gradeLibraryProvider = Provider<GradeLibrary>((ref) => GradeLibrary());
+
+final gradeEditionsProvider = FutureProvider<List<GradeEdition>>(
+  (ref) => ref.watch(gradeLibraryProvider).readIndex(),
 );
 
 /// Content pack repository parsing and caching all 9 starter pack JSON files.
@@ -104,6 +112,12 @@ final activeStorageBundleProvider = FutureProvider<GameStorageBundle>((ref) asyn
 final audioDuckingControllerProvider = Provider<AudioDuckingController>(
   (ref) => AudioDuckingController(),
 );
+
+final mapMusicProvider = Provider<MapMusic>((ref) {
+  final music = MapMusic(ref.watch(audioDuckingControllerProvider));
+  ref.onDispose(music.dispose);
+  return music;
+});
 
 /// Dual-track offline voice + SFX service (`just_audio` -> `flutter_tts` -> silent fallback).
 final audioVoiceServiceProvider = Provider<AudioVoiceService>((ref) {

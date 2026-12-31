@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/audio/audio_voice_service.dart';
 import '../../domain/pack_models/pack_models.dart';
+import '../island_map/course_picker.dart';
+import '../island_map/course_unavailable.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
@@ -82,16 +84,32 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
     }
 
     final pack = gameState.pack;
+    final scope = gameState.courseScope;
+    if (!scope.allowsSubject('literacy')) return const CourseUnavailable();
     final showPinyin = _showPinyinOverride ?? gameState.showPinyinByDefault;
     final companionId = profile.activeCompanionId;
     final evoStage = gameState.activeCompanionState?.evolutionStage ?? 1;
 
-    final literacyMaterials = pack.materials
-        .where((m) => m.subject == 'literacy')
-        .toList(growable: false);
-    final literacyDungeons = pack.dungeons
-        .where((d) => d.subject == 'literacy')
-        .toList(growable: false);
+    final materials = gameState.availableMaterials.where((m) => m.subject == 'literacy');
+    final dungeons = pack.dungeons.where(
+      (d) => d.subject == 'literacy' && scope.allowsDungeon(d),
+    );
+    // Some books contain just story cards or just challenges.
+    final shelf = CourseShelf.of(
+      <CourseBook>[
+        for (final m in materials) (grade: m.grade, semester: m.semester),
+        for (final d in dungeons) (grade: d.grade, semester: d.semester),
+      ],
+      (book) => book,
+      preferred: gameState.preferredBook,
+      selection: ref.watch(selectedCourseBookProvider),
+    );
+    final literacyMaterials = materials.where(
+      (m) => shelf.book == (grade: m.grade, semester: m.semester),
+    );
+    final literacyDungeons = dungeons.where(
+      (d) => shelf.book == (grade: d.grade, semester: d.semester),
+    );
 
     // Order the 7 literacy domains so domains with active content appear first!
     final orderedDomains = List<LiteracyDomainMeta>.from(
@@ -130,6 +148,7 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _buildTopBar(
+                    shelf: shelf,
                     packRoot: pack.packRoot,
                     showPinyin: showPinyin,
                     greetingScript: greetingScript,
@@ -139,6 +158,7 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
                   ),
                   SizedBox(height: compact ? 8 : 12),
                   Expanded(
+                    key: ValueKey(shelf.book),
                     child: SingleChildScrollView(
                       key: const ValueKey<String>(
                         'literacy_explore_scroll_view',
@@ -222,6 +242,7 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
   }
 
   Widget _buildTopBar({
+    required CourseShelf<CourseBook> shelf,
     required String packRoot,
     required bool showPinyin,
     required VoiceScript greetingScript,
@@ -251,6 +272,10 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
             ],
           ),
         ),
+        if (shelf.books.length > 1) ...[
+          const SizedBox(width: 12),
+          CourseBookButton(shelf: shelf),
+        ],
         const SizedBox(width: 10),
         Expanded(
           child: Container(
@@ -584,6 +609,7 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
             PackArtworkView(
               mediaRef: visual,
               fallbackKey: visual?.path ?? material.materialId,
+              packLocation: pack.locationForMaterial(material.materialId),
               packRootPath: pack.packRoot,
               width: 82,
               height: 68,
@@ -604,6 +630,7 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
                       color: StudyBuddyColors.inkPrimary,
                     ),
                   ),
+                  Text(bookLabel(material.grade, material.semester)),
                   const SizedBox(height: 6),
                   TactileGameButton(
                     key: ValueKey<String>(
@@ -657,6 +684,7 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
               mediaRef: dungeon.gameMode?.visualProp,
               fallbackKey:
                   dungeon.gameMode?.visualProp?.path ?? dungeon.dungeonId,
+              packLocation: pack.locationForDungeon(dungeon.dungeonId),
               packRootPath: pack.packRoot,
               width: 82,
               height: 68,
@@ -677,6 +705,7 @@ class _LiteracyExploreScreenState extends ConsumerState<LiteracyExploreScreen> {
                       color: StudyBuddyColors.inkPrimary,
                     ),
                   ),
+                  Text(bookLabel(dungeon.grade, dungeon.semester)),
                   if (bestStars > 0)
                     Row(
                       children: <Widget>[

@@ -11,7 +11,9 @@ import '../../data/media/media.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/pack_models/pack_models.dart';
 import '../../domain/video/video.dart';
+import '../island_map/course_unavailable.dart';
 import '../providers/providers.dart';
+import '../shared/art/pack_image_widget.dart';
 import '../shared/theme/theme.dart';
 import 'theater_art.dart';
 import 'video_pause_check.dart';
@@ -31,6 +33,11 @@ class VideoLessonPlayerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final game = ref.watch(gameSessionControllerProvider).valueOrNull;
     final lesson = game?.pack.videosById[videoId];
+    if (game != null &&
+        lesson != null &&
+        !game.courseScope.allowsVideo(lesson)) {
+      return const CourseUnavailable();
+    }
     final hub = fromPreview ? '/videos?from=preview' : '/videos';
     return Scaffold(
       key: const ValueKey('video_player'),
@@ -78,6 +85,10 @@ class _SessionState extends ConsumerState<_Session> {
   bool get _voiceAuto => widget.game.settings?.voiceAutoPlay ?? true;
 
   late bool _showPinyin = widget.game.showPinyinByDefault;
+  bool _leaving = false;
+  bool get _preparing =>
+      mounted && !_leaving && !_unavailable && (_session?.isLoading ?? true);
+
   bool _suspended = false;
   bool _unavailable = false;
   bool _saveFailed = false;
@@ -86,6 +97,7 @@ class _SessionState extends ConsumerState<_Session> {
   VideoPlaybackDriver? _driver;
   StreamSubscription<VideoPlaybackState>? _events;
   Timer? _timer;
+  Timer? _driverDeadline;
   Future<void> _commands = Future.value();
   int _pendingCommands = 0;
 
@@ -105,7 +117,8 @@ class _SessionState extends ConsumerState<_Session> {
       ),
       (_, blocked) {
         _suspended = blocked;
-        if (!_unavailable &&
+        if (!_leaving &&
+            !_unavailable &&
             _session != null &&
             !_session!.isLoading &&
             !_session!.isCompleted) {
@@ -115,7 +128,7 @@ class _SessionState extends ConsumerState<_Session> {
       fireImmediately: true,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
       _pacing.setInActivePlaySession(true, sessionToken: this);
       unawaited(_open());
     });
@@ -123,9 +136,7 @@ class _SessionState extends ConsumerState<_Session> {
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _releaseDriver();
-    unawaited(_voice.stop());
+    _stop();
     final pacing = _pacing;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       pacing.setInActivePlaySession(false, sessionToken: this);
@@ -133,12 +144,27 @@ class _SessionState extends ConsumerState<_Session> {
     super.dispose();
   }
 
+  void _back() {
+    if (_leaving) return;
+    _stop();
+    widget.onBack();
+  }
+
+  void _stop() {
+    if (_leaving) return;
+    _leaving = true;
+    _timer?.cancel();
+    _releaseDriver();
+    unawaited(_voice.stop());
+  }
+
   void _releaseDriver() {
+    _driverDeadline?.cancel();
     unawaited(_events?.cancel());
     _events = null;
     final driver = _driver;
     _driver = null;
-    unawaited(driver?.dispose());
+    unawaited(driver?.dispose().catchError((Object _) {}));
   }
 
   Future<VideoMediaSource?> _findMedia() async {
@@ -176,10 +202,16 @@ class _SessionState extends ConsumerState<_Session> {
   }
 
   Future<void> _open() async {
+    if (!_preparing) return;
+    // A cancellable timer also covers slow local reads. Never wait on the
+    // decoder (or its teardown) before letting the child read or go back.
+    _driverDeadline = Timer(const Duration(seconds: 25), () {
+      if (_preparing) _fallback();
+    });
     final source = await _findMedia();
-    if (!mounted) return;
+    if (!_preparing) return;
     final vtt = source == null ? null : await _subtitles();
-    if (!mounted) return;
+    if (!_preparing) return;
     try {
       final initial = _fsm.start(
         lesson: widget.lesson,
@@ -188,18 +220,34 @@ class _SessionState extends ConsumerState<_Session> {
         startedAtMs: _now(),
         startInLoading: source != null,
       );
+      if (source == null) {
+        _driverDeadline?.cancel();
+        _transition(
+          initial.degradedFromMp4
+              ? initial.copyWith(fallbackReason: '今天用绘本讲故事，一起来看吧！')
+              : initial,
+        );
+        return;
+      }
       _transition(initial);
-      if (source == null) return;
+      if (widget.lesson.fallbackSlideshowReady) {
+        _warmFrame(initial.scenes.first);
+      }
       final driver = _driver = ref.read(videoPlaybackDriverFactoryProvider)();
-      await driver.initialize(source).timeout(const Duration(seconds: 10));
-      if (!mounted || _driver != driver) return;
+      await driver.initialize(source);
+      if (!_preparing || _driver != driver) return;
+      _driverDeadline?.cancel();
       if (!driver.currentState.isInitialized) {
         _fallback();
         return;
       }
       _events = driver.stateStream.listen(
-        _onMedia,
-        onError: (_) => _fallback(),
+        (state) {
+          if (_driver == driver) _onMedia(state);
+        },
+        onError: (_) {
+          if (_driver == driver) _fallback();
+        },
       );
       _transition(
         _fsm.markDriverReady(
@@ -208,20 +256,46 @@ class _SessionState extends ConsumerState<_Session> {
         ),
       );
     } catch (_) {
-      if (mounted) _fallback();
+      if (_preparing) _fallback();
     }
   }
 
-  void _fallback() {
-    if (!mounted || _session?.isCompleted == true) return;
+  void _fallback({bool byChoice = false}) {
+    if (byChoice && !_preparing) return;
+    if (!mounted || _leaving || _unavailable || _session?.isCompleted == true) {
+      return;
+    }
     _releaseDriver();
     final session = _session;
-    if (session == null || !widget.lesson.fallbackSlideshowReady) {
+    if (!widget.lesson.fallbackSlideshowReady) {
+      _timer?.cancel();
+      unawaited(_voice.stop());
       setState(() => _unavailable = true);
       return;
     }
+    const message = '影片暂时放不了，换成绘本继续看吧！';
+    if (session == null || byChoice) {
+      final initial = _fsm.start(
+        lesson: widget.lesson,
+        localMp4Available: false,
+        startedAtMs: _now(),
+      );
+      _transition(
+        byChoice
+            ? initial.copyWith(
+                clearFallbackReason: true,
+                degradedFromMp4: false,
+              )
+            : initial.copyWith(fallbackReason: message),
+      );
+      return;
+    }
     _transition(
-      _fsm.fallbackToStoryboard(session, autoPlay: !session.isPaused),
+      _fsm.fallbackToStoryboard(
+        session,
+        autoPlay: !session.isPaused,
+        reason: message,
+      ),
     );
   }
 
@@ -262,19 +336,39 @@ class _SessionState extends ConsumerState<_Session> {
     bool replay = false,
   }) {
     final previous = _session;
-    if (previous?.isCompleted == true) return;
+    if (_leaving || previous?.isCompleted == true) return;
     setState(() => _session = next);
     if (next.isLoading) return;
+    if (next.isCompleted) _releaseDriver();
     final changed =
         previous?.phase != next.phase ||
         previous?.playbackMode != next.playbackMode;
     final newScene = previous?.currentSceneIndex != next.currentSceneIndex;
+    if (next.playbackMode == VideoPlaybackMode.storyboardSlideshow &&
+        (newScene || previous?.playbackMode != next.playbackMode) &&
+        next.currentSceneIndex + 1 < next.scenes.length) {
+      _warmFrame(next.scenes[next.currentSceneIndex + 1]);
+    }
     if (changed ||
         seek ||
         (newScene && (_driver == null || next.isPausedForCheck))) {
       _syncPlayback(seek: seek, replay: replay);
     }
     if (next.isCompleted) unawaited(_save());
+  }
+
+  // Warm only the following illustration. Image decoding can otherwise
+  // take longer than a short scene on a software-rendered device.
+  void _warmFrame(VideoScene scene) {
+    final frame = scene.frameAsset;
+    if (frame == null || !frame.isReady) return;
+    final image = resolvePackImage(
+      relativePath: frame.path,
+      packLocation: _location,
+    );
+    if (image != null) {
+      unawaited(precacheImage(image, context, onError: (_, _) {}));
+    }
   }
 
   void _syncPlayback({bool seek = false, bool replay = false}) {
@@ -289,6 +383,9 @@ class _SessionState extends ConsumerState<_Session> {
       _commands = _commands.then((_) async {
         try {
           if (_driver != driver) return;
+          _driverDeadline = Timer(const Duration(seconds: 15), () {
+            if (_driver == driver) _fallback();
+          });
           if (!play && driver.currentState.isPlaying) await driver.pause();
           if (seek && _driver == driver && !state.isCompleted) {
             await driver.seekTo(Duration(milliseconds: state.positionMs));
@@ -299,6 +396,7 @@ class _SessionState extends ConsumerState<_Session> {
         } catch (_) {
           if (_driver == driver) _fallback();
         } finally {
+          if (_driver == driver) _driverDeadline?.cancel();
           _pendingCommands--;
         }
       });
@@ -405,32 +503,42 @@ class _SessionState extends ConsumerState<_Session> {
   @override
   Widget build(BuildContext context) {
     final session = _session;
-    if (_unavailable) return _Unavailable(onBack: widget.onBack);
+    if (_unavailable) return _Unavailable(onBack: _back);
     if (session == null || session.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return VideoLoadingStage(
+        lesson: widget.lesson,
+        pack: _pack,
+        onBack: _back,
+        onRead:
+            widget.lesson.hasMp4ReadyStatus &&
+                !_location.isInMemoryBytes &&
+                widget.lesson.fallbackSlideshowReady
+            ? () => _fallback(byChoice: true)
+            : null,
+      );
     }
     if (session.isCompleted) {
-      if (_saveFailed) return _Unavailable(onBack: widget.onBack, retry: _save);
+      if (_saveFailed) return _Unavailable(onBack: _back, retry: _save);
       if (_reward == null) {
         return const Center(child: CircularProgressIndicator());
       }
       return VideoCompletionCard(
         lesson: widget.lesson,
         reward: _reward!,
-        onBack: widget.onBack,
+        onBack: _back,
         onIsland: () => context.go('/island'),
       );
     }
     final q = _pack.questionsById[session.activePauseQuestionId];
     if (session.isPausedForCheck && q == null) {
-      return _Unavailable(onBack: widget.onBack);
+      return _Unavailable(onBack: _back);
     }
     return VideoPlaybackStage(
       session: session,
       pack: _pack,
       showPinyin: _showPinyin,
       onTogglePinyin: () => setState(() => _showPinyin = !_showPinyin),
-      onBack: widget.onBack,
+      onBack: _back,
       onTogglePlayback: () => _transition(_fsm.togglePlayPause(_session!)),
       onReplay: () => _goTo(session.currentSceneIndex, replay: true),
       onGoTo: _goTo,

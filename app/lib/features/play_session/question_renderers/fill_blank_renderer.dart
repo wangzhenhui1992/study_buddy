@@ -212,7 +212,7 @@ class _FillBlankTilesRendererState extends State<FillBlankTilesRenderer> {
               itemCount: tiles.length,
               spacing: 12,
               maxColumns: maxCols < 1 ? 1 : maxCols,
-              minItemWidth: 150,
+              minItemWidth: tiles.any((tile) => tile.label.length > 6) ? 225 : 150,
             );
             return Wrap(
               spacing: 12,

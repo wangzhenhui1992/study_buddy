@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_buddy/content_engine/content_engine.dart';
 import 'package:study_buddy/data/audio/audio_voice_service.dart';
+import 'package:study_buddy/data/audio/map_music.dart';
 import 'package:study_buddy/data/db/app_database.dart';
 import 'package:study_buddy/data/db/drift_repositories.dart';
 import 'package:study_buddy/data/packs/external_pack_store.dart';
@@ -13,6 +14,8 @@ import 'package:study_buddy/data/storage/web_local_game_store.dart';
 import 'package:study_buddy/domain/models/models.dart';
 import 'package:study_buddy/domain/repositories/repositories.dart';
 import 'package:study_buddy/features/providers/providers.dart';
+
+import '../data/fake_map_music_driver.dart';
 
 Map<String, String>? _cachedStarterFiles;
 
@@ -80,6 +83,8 @@ List<Override> buildTestOverrides({
   PackAssetSource? packAssetSource,
   int Function()? clock,
   bool enablePacingTimer = false,
+  bool waitForMusicGesture = false,
+  MapMusicDriver Function() createMusicDriver = FakeMapMusicDriver.new,
   SbpFileGateway? sbpFileGateway,
   ExternalPackStore? externalPackStore,
   VideoPlaybackDriverFactory? videoPlaybackDriverFactory,
@@ -96,6 +101,15 @@ List<Override> buildTestOverrides({
     ),
     storageBundleProvider.overrideWith((ref) async => storage),
     audioVoiceServiceProvider.overrideWithValue(voiceService),
+    mapMusicProvider.overrideWith((ref) {
+      final music = MapMusic(
+        ref.watch(audioDuckingControllerProvider),
+        createDriver: createMusicDriver,
+        waitForGesture: waitForMusicGesture,
+      );
+      ref.onDispose(music.dispose);
+      return music;
+    }),
     clockProvider.overrideWithValue(clock ?? () => 1700000000000),
     pacingPeriodicTimerEnabledProvider.overrideWithValue(enablePacingTimer),
     sbpFileGatewayProvider.overrideWithValue(effectiveGateway),

@@ -8,6 +8,7 @@ import '../../content_engine/content_engine.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../domain/pack_models/pack_models.dart';
 import '../../domain/story/story_player_fsm.dart';
+import '../island_map/course_unavailable.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
@@ -211,9 +212,12 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
       );
     }
 
-    _ensureInitialized(gameState);
-
     final chapter = gameState.pack.storiesById[widget.storyId];
+    final dungeon = gameState.pack.dungeonsById[chapter?.triggerTargetId];
+    if (dungeon != null && !gameState.courseScope.allowsDungeon(dungeon)) {
+      return const CourseUnavailable();
+    }
+    _ensureInitialized(gameState);
     final storyState = _storyState;
     if (chapter == null || storyState == null) {
       return Scaffold(
@@ -379,25 +383,27 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        TactileGameButton(
-          key: const ValueKey<String>('story_pinyin_toggle_btn'),
-          onPressed: () {
-            setState(() {
-              _showPinyinOverride = !showPinyin;
-            });
-          },
-          backgroundColor: showPinyin
-              ? StudyBuddyColors.forestSoft
-              : StudyBuddyColors.softParchment,
-          shadowColor: showPinyin
-              ? StudyBuddyColors.forestLeaf
-              : StudyBuddyColors.warmSand,
-          foregroundColor: StudyBuddyColors.inkPrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          debounceDuration: Duration.zero,
-          child: Text(showPinyin ? '拼音：开' : '拼音：关'),
-        ),
+        if (storyState.currentNode.pinyinText?.trim().isNotEmpty == true) ...<Widget>[
+          const SizedBox(width: 12),
+          TactileGameButton(
+            key: const ValueKey<String>('story_pinyin_toggle_btn'),
+            onPressed: () {
+              setState(() {
+                _showPinyinOverride = !showPinyin;
+              });
+            },
+            backgroundColor: showPinyin
+                ? StudyBuddyColors.forestSoft
+                : StudyBuddyColors.softParchment,
+            shadowColor: showPinyin
+                ? StudyBuddyColors.forestLeaf
+                : StudyBuddyColors.warmSand,
+            foregroundColor: StudyBuddyColors.inkPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            debounceDuration: Duration.zero,
+            child: Text(showPinyin ? '拼音：开' : '拼音：关'),
+          ),
+        ],
       ],
     );
   }

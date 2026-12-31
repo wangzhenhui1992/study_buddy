@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "packs": [
+    {
+      "pack_id": "sh-2026-g1-voyage",
+      "title": "一年级 · 橡果森林岛远航课",
+      "version": "1.0.0",
+      "grade": 1,
+      "island": "橡果森林岛",
+      "description": "一年级上下学期原创分级拓展。目录草案及纸质教材对应关系待复核。",
+      "units": 31,
+      "questions": 136,
+      "file": "sh-2026-g1-voyage.sbp",
+      "size_bytes": 82327,
+      "sha256": "5c55d525620d4ffc95447a9aec6cdc894b655a5c88507855de5cb79586bb3cbc"
+    },
+    {
+      "pack_id": "sh-2026-g2-voyage",
+      "title": "二年级 · 风车谷岛远航课",
+      "version": "1.0.0",
+      "grade": 2,
+      "island": "风车谷岛",
+      "description": "二年级上下学期原创分级拓展。目录草案及纸质教材对应关系待复核。",
+      "units": 30,
+      "questions": 132,
+      "file": "sh-2026-g2-voyage.sbp",
+      "size_bytes": 85439,
+      "sha256": "15dc3617ffef45d38f7ace9f41c4994712ee0441df07ba8f9103475d33eeea6b"
+    },
+    {
+      "pack_id": "sh-2026-g3-voyage",
+      "title": "三年级 · 珊瑚灯塔岛远航课",
+      "version": "1.0.0",
+      "grade": 3,
+      "island": "珊瑚灯塔岛",
+      "description": "三年级上下学期原创分级拓展。目录草案及纸质教材对应关系待复核。",
+      "units": 31,
+      "questions": 142,
+      "file": "sh-2026-g3-voyage.sbp",
+      "size_bytes": 89825,
+      "sha256": "4d1d0be286119237939932252b859e80cb0590e0f148322f44b92be446ea23cd"
+    },
+    {
+      "pack_id": "sh-2026-g4-voyage",
+      "title": "四年级 · 云帆学院岛远航课",
+      "version": "1.0.0",
+      "grade": 4,
+      "island": "云帆学院岛",
+      "description": "四年级上下学期原创分级拓展。目录草案及纸质教材对应关系待复核。",
+      "units": 30,
+      "questions": 150,
+      "file": "sh-2026-g4-voyage.sbp",
+      "size_bytes": 95927,
+      "sha256": "4e4c701014369e949f4548f426052353a33808176d41c2c2431660a8e8c4ee76"
+    },
+    {
+      "pack_id": "sh-2026-g5-voyage",
+      "title": "五年级 · 银河天文台岛远航课",
+      "version": "1.0.0",
+      "grade": 5,
+      "island": "银河天文台岛",
+      "description": "五年级上下学期原创分级拓展。目录草案及纸质教材对应关系待复核。",
+      "units": 32,
+      "questions": 160,
+      "file": "sh-2026-g5-voyage.sbp",
+      "size_bytes": 106149,
+      "sha256": "1a5fcf67ed506b8a5de69b630d5d8f2a043223fce796bb8a8e1010a9cc4955ae"
+    }
+  ]
+}

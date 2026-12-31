@@ -3,10 +3,147 @@ import 'package:material_ui/material_ui.dart';
 import '../../content_engine/content_engine.dart';
 import '../../domain/pack_models/pack_models.dart';
 import '../../domain/video/video.dart';
+import '../play_session/question_renderers/question_interaction_panel.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
 import 'theater_art.dart';
+
+/// Keep navigation and the authored cover available during native startup.
+class VideoLoadingStage extends StatelessWidget {
+  const VideoLoadingStage({
+    super.key,
+    required this.lesson,
+    required this.pack,
+    required this.onBack,
+    this.onRead,
+  });
+
+  final VideoLesson lesson;
+  final LoadedContentPack pack;
+  final VoidCallback onBack;
+  final VoidCallback? onRead;
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = TheaterFrame(
+      key: const ValueKey('video_loading_cover'),
+      child: TheaterPicture(
+        lesson: lesson,
+        scene: lesson.scenes.first,
+        pack: pack,
+        poster: true,
+      ),
+    );
+    final actions = Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.local_movies_rounded,
+              color: theaterPlum,
+              size: 48,
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              '正在准备影片',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+                color: theaterInk,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              onRead == null ? '影片就在这台设备里，请稍等一下。' : '影片就在这台设备里。\n也可以先翻开绘本，听故事。',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: StudyBuddyColors.inkPrimary,
+                height: 1.6,
+              ),
+            ),
+            if (onRead != null) ...[
+              const SizedBox(height: 20),
+              _Button(
+                'video_choose_storyboard_btn',
+                '直接看绘本',
+                Icons.menu_book_rounded,
+                onRead,
+                highlighted: true,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    return Column(
+      key: const ValueKey('video_loading'),
+      children: [
+        Row(
+          children: [
+            _Button(
+              'video_player_back_btn',
+              '剧场',
+              Icons.arrow_back_rounded,
+              onBack,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                lesson.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 23,
+                  color: theaterInk,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 96,
+              child: Text(
+                lessonTime(lesson.totalDurationSec),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: theaterPlum,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final stacked = bounds.maxHeight > bounds.maxWidth;
+              return Flex(
+                direction: stacked ? Axis.vertical : Axis.horizontal,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Center(
+                      child: AspectRatio(aspectRatio: 16 / 9, child: cover),
+                    ),
+                  ),
+                  Expanded(flex: 2, child: actions),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class VideoPlaybackStage extends StatelessWidget {
   const VideoPlaybackStage({
@@ -36,11 +173,58 @@ class VideoPlaybackStage extends StatelessWidget {
   final Widget? media;
   final Widget? question;
 
+  // Reuse a reviewed line only for the same narration and package. A similar
+  // neighbouring course or the next scene may use different wording.
+  String? _readingFor(VideoScene scene) {
+    final id = session.lesson.videoId;
+    final owner = pack.locationForVideo(id)?.packId;
+    for (final guide in pack.materials) {
+      if (guide.relatedVideoId != id ||
+          pack.locationForMaterial(guide.materialId)?.packId != owner) {
+        continue;
+      }
+      for (final slide in guide.slides) {
+        if (slide.bodyText == scene.narration.text &&
+            slide.pinyinText?.trim().isNotEmpty == true) {
+          return slide.pinyinText;
+        }
+      }
+    }
+    return null;
+  }
+
+  String? _pinyinLabel(String? reading) {
+    if (question != null) {
+      final q = pack.questionsById[session.activePauseQuestionId];
+      return q?.hasDisplayPinyin() == true ? '拼音' : null;
+    }
+    final hints = _displayHints(session.currentScene);
+    if (media != null) {
+      return session.currentSubtitle != null && hints.isNotEmpty
+          ? '读音提示'
+          : null;
+    }
+    if (reading != null) return '拼音';
+    if (hints.isNotEmpty) return '读音提示';
+    // Some lessons only annotate the check. Say exactly which part of this
+    // frame can be read, without claiming there is full narration pinyin.
+    final checkHasPinyin = session.scenes.any(
+      (s) =>
+          s.isPauseCheck &&
+          pack.questionsById[s.pauseQuestionId]?.hasDisplayPinyin() == true,
+    );
+    return checkHasPinyin ? '小标题拼音' : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final index = session.currentSceneIndex;
     final last = index + 1 == session.scenes.length;
     final narrow = MediaQuery.sizeOf(context).width < 650;
+    final reading = media == null && question == null
+        ? _readingFor(session.currentScene)
+        : null;
+    final pinyinLabel = _pinyinLabel(reading);
     return Column(
       children: [
         Row(
@@ -66,35 +250,63 @@ class VideoPlaybackStage extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            Semantics(
-              toggled: showPinyin,
-              child: _Button(
-                'video_pinyin_btn',
-                '拼音',
-                showPinyin ? Icons.check_circle_rounded : Icons.circle_outlined,
-                onTogglePinyin,
-                compact: narrow,
-                highlighted: showPinyin,
+            if (pinyinLabel != null) ...[
+              const SizedBox(width: 12),
+              Semantics(
+                toggled: showPinyin,
+                child: _Button(
+                  'video_pinyin_btn',
+                  pinyinLabel,
+                  showPinyin
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  onTogglePinyin,
+                  compact: narrow,
+                  highlighted: showPinyin,
+                ),
               ),
-            ),
+            ],
           ],
         ),
         const SizedBox(height: 12),
         Expanded(
-          child:
-              question ??
-              (media != null
-                  ? _Movie(
-                      media: media!,
-                      session: session,
-                      showPinyin: showPinyin,
-                    )
-                  : _Storybook(
-                      session: session,
-                      pack: pack,
-                      showPinyin: showPinyin,
-                    )),
+          child: media != null || question != null
+              ? Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Keep painting the same platform view. Removing it even
+                    // briefly lets the browser pause a just-resumed movie.
+                    if (media != null)
+                      ExcludeFocus(
+                        excluding: question != null,
+                        child: ExcludeSemantics(
+                          excluding: question != null,
+                          child: IgnorePointer(
+                            ignoring: question != null,
+                            child: _Movie(
+                              media: media!,
+                              session: session,
+                              showPinyin: showPinyin,
+                            ),
+                          ),
+                        ),
+                      ),
+                    // The same panel must survive a decoder failure while
+                    // the child is using hints or reading wrong-answer feedback.
+                    if (question != null)
+                      ColoredBox(
+                        key: const ValueKey('video_question_cover'),
+                        color: StudyBuddyColors.creamCanvas,
+                        child: question,
+                      ),
+                  ],
+                )
+              : _Storybook(
+                  session: session,
+                  pack: pack,
+                  reading: reading,
+                  showPinyin: showPinyin && pinyinLabel != null,
+                ),
         ),
         _Timeline(session: session, onSeek: question == null ? onSeek : null),
         if (question == null)
@@ -182,10 +394,12 @@ class _Storybook extends StatelessWidget {
   const _Storybook({
     required this.session,
     required this.pack,
+    required this.reading,
     required this.showPinyin,
   });
   final VideoLessonSessionState session;
   final LoadedContentPack pack;
+  final String? reading;
   final bool showPinyin;
 
   @override
@@ -239,17 +453,19 @@ class _Storybook extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            scene.narration.text,
+          PinyinTextDisplay(
+            text: scene.narration.text,
+            showPinyin: showPinyin,
+            pinyinText: reading,
             key: const ValueKey('video_narration'),
-            style: const TextStyle(
+            textStyle: const TextStyle(
               fontSize: 20,
               color: StudyBuddyColors.inkPrimary,
               fontWeight: FontWeight.w600,
               height: 1.6,
             ),
           ),
-          if (showPinyin) _Pronunciation(scene),
+          if (showPinyin && reading == null) _Pronunciation(scene),
           if (session.fallbackReason != null) ...[
             const SizedBox(height: 18),
             Text(
@@ -287,13 +503,18 @@ class _Storybook extends StatelessWidget {
   }
 }
 
+Iterable<PinyinHint> _displayHints(VideoScene scene) =>
+    scene.narration.pinyinHints.where(
+      (hint) => hint.char.trim().isNotEmpty && hint.pinyin.trim().isNotEmpty,
+    );
+
 class _Pronunciation extends StatelessWidget {
   const _Pronunciation(this.scene);
   final VideoScene scene;
 
   @override
   Widget build(BuildContext context) {
-    final hints = scene.narration.pinyinHints;
+    final hints = _displayHints(scene);
     if (hints.isEmpty) return const SizedBox.shrink();
     return Text(
       hints.map((hint) => '${hint.char} ${hint.pinyin}').join('   '),
@@ -317,7 +538,7 @@ class _Movie extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cue = session.currentSubtitle;
+    final cue = session.isPausedForCheck ? null : session.currentSubtitle;
     return ClipRRect(
       key: const ValueKey('video_mp4'),
       borderRadius: BorderRadius.circular(24),
@@ -347,11 +568,7 @@ class _Movie extends StatelessWidget {
                       child: Column(
                         children: [
                           if (showPinyin &&
-                              session
-                                  .currentScene
-                                  .narration
-                                  .pinyinHints
-                                  .isNotEmpty)
+                              _displayHints(session.currentScene).isNotEmpty)
                             ColoredBox(
                               color: theaterCream,
                               child: _Pronunciation(session.currentScene),

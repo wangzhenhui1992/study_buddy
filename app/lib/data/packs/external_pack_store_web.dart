@@ -28,13 +28,6 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
   final SbpFileGateway _fileGateway;
   final String storageKey;
 
-  static const Set<String> _utf8Extensions = <String>{
-    '.json',
-    '.vtt',
-    '.txt',
-    '.svg',
-  };
-
   @override
   SbpFileGateway get fileGateway => _fileGateway;
 
@@ -78,6 +71,20 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
       );
     }
 
+    final path = 'web://$storageKey/$packId';
+    if (packEntry.containsKey('sbp_base64')) {
+      final archive = codec.decodeAndVerify(
+        base64Decode(packEntry['sbp_base64'] as String),
+      );
+      if (archive.packId != packId ||
+          archive.archiveSha256 != packEntry['archive_sha256'] ||
+          archive.packVersion != packEntry['pack_version']) {
+        throw const FormatException('本机保存的课程与安装记录不符。');
+      }
+      return MemoryPackAssetSource.fromBytes(archive.filesByPath, rootPath: path);
+    }
+
+    // Read M4 snapshots in place, including their original text and media.
     final textFiles = <String, String>{};
     final binaryFiles = <String, Uint8List>{};
     final rawFiles = packEntry['files'];
@@ -100,7 +107,7 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
     return MemoryPackAssetSource(
       textFiles,
       binaryFiles: binaryFiles,
-      rootPath: 'web://$storageKey/$packId',
+      rootPath: path,
     );
   }
 
@@ -108,6 +115,7 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
   Future<LoadedContentPack> persistPackAtomically({
     required Future<LoadedContentPack> Function(PackAssetSource) validate,
     required DecodedSbpArchive decoded,
+    required Uint8List archiveBytes,
     required InstalledPackRecord newRecord,
     required InstalledPackRecord? previousRecord,
     required GameStorageBundle storage,
@@ -117,32 +125,13 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
     final previousRaw = _kvBackend.read(storageKey);
     final root = _readNamespaceRoot();
 
-    final encodedFiles = <String, Map<String, String>>{};
-    for (final entry in decoded.filesByPath.entries) {
-      final relPath = entry.key;
-      final bytes = entry.value;
-      if (_isUtf8TextPath(relPath)) {
-        try {
-          encodedFiles[relPath] = <String, String>{
-            'encoding': 'utf8',
-            'data': utf8.decode(bytes),
-          };
-          continue;
-        } catch (_) {
-          // Fall through to base64 if bytes are not valid UTF-8.
-        }
-      }
-      encodedFiles[relPath] = <String, String>{
-        'encoding': 'base64',
-        'data': base64Encode(bytes),
-      };
-    }
-
+    // Store the exact verified bytes once. Expanded JSON with escaped quotes
+    // consumes most of a browser's local quota when five grades are installed.
     root[decoded.packId] = <String, dynamic>{
       'pack_id': decoded.packId,
       'pack_version': decoded.packVersion,
       'archive_sha256': decoded.archiveSha256,
-      'files': encodedFiles,
+      'sbp_base64': base64Encode(archiveBytes),
     };
 
     var swapped = false;
@@ -208,13 +197,4 @@ class ExternalPackStoreWeb extends BaseExternalPackStore {
     }
   }
 
-  bool _isUtf8TextPath(String path) {
-    final lower = path.toLowerCase();
-    for (final ext in _utf8Extensions) {
-      if (lower.endsWith(ext)) {
-        return true;
-      }
-    }
-    return false;
-  }
 }

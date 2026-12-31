@@ -716,6 +716,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // This test mounts the tab without the router. The tab itself still
+        // requires a verified parent before showing files or export actions.
+        expect(find.byKey(const ValueKey('parent_backup_export_btn')), findsNothing);
+        expect(find.byKey(const ValueKey('parent_backup_pick_btn')), findsNothing);
+        container.read(parentGateTokenProvider.notifier).grantAccess();
+        await tester.pumpAndSettle();
+
         Future<void> waitForFinder(Finder target) async {
           for (var i = 0; i < 30; i++) {
             await tester.pump();

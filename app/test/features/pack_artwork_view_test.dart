@@ -16,6 +16,102 @@ final Uint8List _kValid1x1PngBytes = base64Decode(
 
 void main() {
   group('PackArtworkView multi-source PackLocation rendering', () {
+    testWidgets('first paint shows art while an extracted file is decoding', (
+      tester,
+    ) async {
+      final dir = Directory.systemTemp.createTempSync('pack_first_paint_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final location = PackLocation(
+        packId: 'sh-2026-theater',
+        kind: PackLocationKind.localDirectory,
+        rootPath: dir.path,
+        source: 'external_sbp',
+        assetSource: DirectoryPackAssetSource(directoryPath: dir.path),
+      );
+      await tester.runAsync(() async {
+        final image = await createTestImage(
+          width: 48,
+          height: 24,
+          cache: false,
+        );
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        File('${dir.path}/scene.png')
+            .writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+      Widget picture() => MaterialApp(
+        home: Center(
+          child: PackArtworkView(
+            packLocation: location,
+            mediaRef: const MediaRef(
+              path: 'scene.png',
+              altText: '画面',
+              status: 'ready',
+            ),
+            fallbackKey: 'storybook',
+            width: 240,
+            height: 120,
+          ),
+        ),
+      );
+      final fallback = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is StorybookScenePainter,
+      );
+      await tester.pumpWidget(picture());
+      expect(fallback, findsOneWidget);
+      expect(tester.getSize(fallback), const Size(240, 120));
+      for (var i = 0; i < 100 && fallback.evaluate().isNotEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(fallback, findsNothing);
+      final raw = find.byType(RawImage);
+      expect(tester.widget<RawImage>(raw).image?.width, 48);
+      expect(tester.getSize(raw), const Size(240, 120));
+      await tester.pumpWidget(picture());
+      expect(fallback, findsNothing);
+      expect(tester.widget<RawImage>(raw).image?.width, 48);
+    });
+
+    test(
+      'memory frames retain their cache key across ticks but not pack upgrades',
+      () {
+        PackLocation load() => PackLocation(
+          packId: 'sh-2026-web',
+          kind: PackLocationKind.inMemoryBytes,
+          rootPath: 'memory',
+          source: 'external_sbp',
+          assetSource: MemoryPackAssetSource(
+            const {},
+            binaryFiles: {
+              'first.png': _kValid1x1PngBytes,
+              'next.png': _kValid1x1PngBytes,
+            },
+          ),
+        );
+        final pack = load();
+        final first = resolvePackImage(
+          packLocation: pack,
+          relativePath: 'first.png',
+        );
+        expect(first, isA<MemoryImage>());
+        expect(
+          resolvePackImage(packLocation: pack, relativePath: 'first.png'),
+          first,
+        );
+        expect(
+          resolvePackImage(packLocation: pack, relativePath: 'next.png'),
+          isNot(first),
+        );
+        expect(
+          resolvePackImage(packLocation: load(), relativePath: 'first.png'),
+          isNot(first),
+        );
+      },
+    );
+
     testWidgets('updates cached art after a same-path local pack upgrade', (
       tester,
     ) async {

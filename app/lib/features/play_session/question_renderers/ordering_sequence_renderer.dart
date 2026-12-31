@@ -19,6 +19,7 @@ class OrderingSequenceRenderer extends StatefulWidget {
     required this.retryShakeNonce,
     required this.onSubmitAnswer,
     this.onOrderChanged,
+    this.sideBySide = false,
   });
 
   final QuestionItem question;
@@ -29,6 +30,7 @@ class OrderingSequenceRenderer extends StatefulWidget {
   final int retryShakeNonce;
   final ValueChanged<Object?> onSubmitAnswer;
   final VoidCallback? onOrderChanged;
+  final bool sideBySide;
 
   @override
   State<OrderingSequenceRenderer> createState() =>
@@ -92,53 +94,62 @@ class _OrderingSequenceRendererState extends State<OrderingSequenceRenderer> {
     final items = widget.question.interaction.sequenceItems;
     final allPlaced = items.isNotEmpty && _ordered.length == items.length;
     final placedIds = _ordered.map((e) => e.itemId).toSet();
+    final shortItems =
+        widget.sideBySide &&
+        items.length <= 3 &&
+        items.every((item) => item.media == null && item.label.length <= 5);
+    final slots = Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: widget.sideBySide ? WrapAlignment.center : WrapAlignment.start,
+      children: <Widget>[
+        for (var i = 0; i < items.length; i++)
+          _buildOrderSlot(
+            index: i,
+            item: i < _ordered.length ? _ordered[i] : null,
+            totalPlaced: _ordered.length,
+          ),
+      ],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         // Ordered sequence train slots
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: StudyBuddyColors.softParchment,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: widget.isLockedCorrect
-                  ? StudyBuddyColors.forestEmerald
-                  : widget.lastWasWrong
-                      ? StudyBuddyColors.gentleRetryBorder
-                      : StudyBuddyColors.outlineWarm,
-              width: 2.5,
+        if (widget.sideBySide)
+          slots
+        else
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: StudyBuddyColors.softParchment,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: widget.isLockedCorrect
+                    ? StudyBuddyColors.forestEmerald
+                    : widget.lastWasWrong
+                    ? StudyBuddyColors.gentleRetryBorder
+                    : StudyBuddyColors.outlineWarm,
+                width: 2.5,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Text(
+                  '按顺序排成小火车（点槽位可撤回，点箭头可调换顺序）',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: StudyBuddyColors.inkSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                slots,
+              ],
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const Text(
-                '按顺序排成小火车（点槽位可撤回，点箭头可调换顺序）',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: StudyBuddyColors.inkSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  for (var i = 0; i < items.length; i++)
-                    _buildOrderSlot(
-                      index: i,
-                      item: i < _ordered.length ? _ordered[i] : null,
-                      totalPlaced: _ordered.length,
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 12),
         // Source item cards (>= 72dp tall, responsive Wrap)
         LayoutBuilder(
@@ -148,7 +159,11 @@ class _OrderingSequenceRendererState extends State<OrderingSequenceRenderer> {
               itemCount: items.length,
               spacing: 12,
               maxColumns: 4,
-              minItemWidth: 165,
+              minItemWidth: shortItems
+                  ? 188
+                  : items.any((item) => item.media != null)
+                  ? 286
+                  : 232,
             );
             return Wrap(
               spacing: 12,
@@ -166,14 +181,15 @@ class _OrderingSequenceRendererState extends State<OrderingSequenceRenderer> {
                         final visualState = widget.isLockedCorrect
                             ? AnswerCardVisualState.correct
                             : isPlaced
-                                ? AnswerCardVisualState.selected
-                                : AnswerCardVisualState.idle;
+                            ? AnswerCardVisualState.selected
+                            : AnswerCardVisualState.idle;
                         return AnswerOptionCard(
                           key: ValueKey<String>(
                             'order_item_${widget.question.questionId}_${item.itemId}',
                           ),
-                          badgeText:
-                              placedIndex >= 0 ? '${placedIndex + 1}' : null,
+                          badgeText: placedIndex >= 0
+                              ? '${placedIndex + 1}'
+                              : null,
                           visualState: visualState,
                           enabled: !widget.isLockedCorrect,
                           debounceDuration: Duration.zero,
@@ -214,49 +230,62 @@ class _OrderingSequenceRendererState extends State<OrderingSequenceRenderer> {
             );
           },
         ),
-        const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: <Widget>[
-            if (_ordered.isNotEmpty && !widget.isLockedCorrect) ...<Widget>[
+        if (!widget.sideBySide || !widget.isLockedCorrect) ...[
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              if (widget.sideBySide)
+                const Expanded(
+                  child: Text(
+                    '依次点选下排卡片。点上排撤回，用箭头换位。',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: StudyBuddyColors.inkSecondary,
+                    ),
+                  ),
+                ),
+              if (_ordered.isNotEmpty && !widget.isLockedCorrect) ...<Widget>[
+                TactileGameButton(
+                  key: ValueKey<String>(
+                    'order_clear_btn_${widget.question.questionId}',
+                  ),
+                  onPressed: () => setState(_ordered.clear),
+                  minHeight: StudyBuddyColors.minButtonHeight,
+                  backgroundColor: StudyBuddyColors.softParchment,
+                  shadowColor: StudyBuddyColors.warmSand,
+                  foregroundColor: StudyBuddyColors.inkPrimary,
+                  debounceDuration: Duration.zero,
+                  child: const Text('重新排'),
+                ),
+                const SizedBox(width: 12),
+              ],
               TactileGameButton(
                 key: ValueKey<String>(
-                  'order_clear_btn_${widget.question.questionId}',
+                  'order_submit_btn_${widget.question.questionId}',
                 ),
-                onPressed: () => setState(_ordered.clear),
-                minHeight: StudyBuddyColors.minButtonHeight,
-                backgroundColor: StudyBuddyColors.softParchment,
-                shadowColor: StudyBuddyColors.warmSand,
-                foregroundColor: StudyBuddyColors.inkPrimary,
-                debounceDuration: Duration.zero,
-                child: const Text('重新排'),
-              ),
-              const SizedBox(width: 12),
-            ],
-            TactileGameButton(
-              key: ValueKey<String>(
-                'order_submit_btn_${widget.question.questionId}',
-              ),
-              onPressed: (!widget.isLockedCorrect && allPlaced)
-                  ? () => widget.onSubmitAnswer(
+                onPressed: (!widget.isLockedCorrect && allPlaced)
+                    ? () => widget.onSubmitAnswer(
                         _ordered.map((e) => e.itemId).toList(),
                       )
-                  : null,
-              minHeight: StudyBuddyColors.minButtonHeight,
-              minWidth: 164,
-              backgroundColor: StudyBuddyColors.forestEmerald,
-              shadowColor: StudyBuddyColors.forestDeep,
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(Icons.train_rounded, size: 22),
-                  SizedBox(width: 6),
-                  Text('排好出发'),
-                ],
+                    : null,
+                minHeight: StudyBuddyColors.minButtonHeight,
+                minWidth: 164,
+                backgroundColor: StudyBuddyColors.forestEmerald,
+                shadowColor: StudyBuddyColors.forestDeep,
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(Icons.train_rounded, size: 22),
+                    SizedBox(width: 6),
+                    Text('排好出发'),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -270,13 +299,13 @@ class _OrderingSequenceRendererState extends State<OrderingSequenceRenderer> {
     final bgColor = !hasItem
         ? StudyBuddyColors.warmPaper
         : widget.isLockedCorrect
-            ? StudyBuddyColors.forestSoft
-            : StudyBuddyColors.starlightSoft;
+        ? StudyBuddyColors.forestSoft
+        : StudyBuddyColors.starlightSoft;
     final borderColor = !hasItem
         ? StudyBuddyColors.outlineWarm
         : widget.isLockedCorrect
-            ? StudyBuddyColors.forestEmerald
-            : StudyBuddyColors.starlightGold;
+        ? StudyBuddyColors.forestEmerald
+        : StudyBuddyColors.starlightGold;
 
     return Container(
       constraints: const BoxConstraints(minWidth: 126, minHeight: 56),
@@ -296,8 +325,8 @@ class _OrderingSequenceRendererState extends State<OrderingSequenceRenderer> {
             decoration: BoxDecoration(
               color: hasItem
                   ? (widget.isLockedCorrect
-                      ? StudyBuddyColors.forestEmerald
-                      : StudyBuddyColors.starlightGold)
+                        ? StudyBuddyColors.forestEmerald
+                        : StudyBuddyColors.starlightGold)
                   : StudyBuddyColors.softParchment,
               shape: BoxShape.circle,
             ),
@@ -308,42 +337,53 @@ class _OrderingSequenceRendererState extends State<OrderingSequenceRenderer> {
                 fontWeight: FontWeight.w900,
                 color: hasItem
                     ? (widget.isLockedCorrect
-                        ? Colors.white
-                        : StudyBuddyColors.inkPrimary)
+                          ? Colors.white
+                          : StudyBuddyColors.inkPrimary)
                     : StudyBuddyColors.inkSecondary,
               ),
             ),
           ),
           const SizedBox(width: 8),
-          GestureDetector(
-            key: ValueKey<String>(
-              'order_slot_${widget.question.questionId}_$index',
-            ),
-            behavior: HitTestBehavior.opaque,
-            onTap: hasItem ? () => _removeAtSlot(index) : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Text(
-                item?.label ?? '空位 ${index + 1}',
-                style: TextStyle(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w900,
-                  color: hasItem
-                      ? StudyBuddyColors.inkPrimary
-                      : StudyBuddyColors.inkSecondary,
+          Flexible(
+            child: GestureDetector(
+              key: ValueKey<String>(
+                'order_slot_${widget.question.questionId}_$index',
+              ),
+              behavior: HitTestBehavior.opaque,
+              onTap: hasItem ? () => _removeAtSlot(index) : null,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    item?.label ?? '空位 ${index + 1}',
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w900,
+                      color: hasItem
+                          ? StudyBuddyColors.inkPrimary
+                          : StudyBuddyColors.inkSecondary,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
           if (hasItem && !widget.isLockedCorrect) ...<Widget>[
+            const SizedBox(width: StudyBuddyColors.minTouchSpacing),
             if (index > 0)
               IconButton(
                 key: ValueKey<String>(
                   'order_move_left_${widget.question.questionId}_$index',
                 ),
                 tooltip: '往前移一位',
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                visualDensity: VisualDensity.standard,
+                constraints: const BoxConstraints.tightFor(
+                  width: 56,
+                  height: 56,
+                ),
                 padding: EdgeInsets.zero,
                 onPressed: () => _swapSlots(index, index - 1),
                 icon: const Icon(
@@ -352,14 +392,19 @@ class _OrderingSequenceRendererState extends State<OrderingSequenceRenderer> {
                   color: StudyBuddyColors.inkSecondary,
                 ),
               ),
+            if (index > 0 && index + 1 < totalPlaced)
+              const SizedBox(width: StudyBuddyColors.minTouchSpacing),
             if (index + 1 < totalPlaced)
               IconButton(
                 key: ValueKey<String>(
                   'order_move_right_${widget.question.questionId}_$index',
                 ),
                 tooltip: '往后移一位',
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                visualDensity: VisualDensity.standard,
+                constraints: const BoxConstraints.tightFor(
+                  width: 56,
+                  height: 56,
+                ),
                 padding: EdgeInsets.zero,
                 onPressed: () => _swapSlots(index, index + 1),
                 icon: const Icon(

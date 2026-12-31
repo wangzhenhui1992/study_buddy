@@ -6,6 +6,14 @@ import '../../../content_engine/pack_asset_source.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import '../../shared/art/art.dart';
 import '../../shared/theme/theme.dart';
+import 'interaction_label_size.dart';
+
+const _labelStyle = TextStyle(
+  fontSize: 17.5,
+  fontWeight: FontWeight.w900,
+  color: StudyBuddyColors.inkPrimary,
+  height: 1.25,
+);
 
 /// Renders `matching_pairs` with two columns of >= 72dp tactile cards and soft
 /// colorful cubic Bezier connecting arcs drawn via [CustomPainter].
@@ -22,6 +30,7 @@ class MatchingPairsRenderer extends StatefulWidget {
     required this.retryShakeNonce,
     required this.onSubmitAnswer,
     this.onPairChanged,
+    this.sideBySide = false,
   });
 
   final QuestionItem question;
@@ -32,13 +41,14 @@ class MatchingPairsRenderer extends StatefulWidget {
   final int retryShakeNonce;
   final ValueChanged<Object?> onSubmitAnswer;
   final VoidCallback? onPairChanged;
+  final bool sideBySide;
 
   @override
   State<MatchingPairsRenderer> createState() => _MatchingPairsRendererState();
 }
 
 class _MatchingPairsRendererState extends State<MatchingPairsRenderer> {
-  static const double _cardHeight = 76.0;
+  static const double _minCardHeight = 76.0;
   static const double _rowGap = 12.0;
 
   static const List<Color> _arcColors = <Color>[
@@ -145,164 +155,220 @@ class _MatchingPairsRendererState extends State<MatchingPairsRenderer> {
   Widget build(BuildContext context) {
     final pairs = widget.question.interaction.pairs;
     final rightPairs = _displayRightOrder(pairs);
-    final allConnected = pairs.isNotEmpty && _connections.length == pairs.length;
-    final totalHeight = pairs.isEmpty
-        ? _cardHeight
-        : pairs.length * _cardHeight + (pairs.length - 1) * _rowGap;
+    final allConnected =
+        pairs.isNotEmpty && _connections.length == pairs.length;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: StudyBuddyColors.lavenderTint,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: StudyBuddyColors.lavenderSoft,
-                  width: 1.5,
-                ),
-              ),
-              child: Text(
-                '点左边再点右边连成好朋友（点已连卡片可撤销）· 已连 ${_connections.length}/${pairs.length} 对',
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: StudyBuddyColors.lavenderDeep,
-                ),
-              ),
-            ),
-          ],
+    final instruction = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: StudyBuddyColors.lavenderTint,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: StudyBuddyColors.lavenderSoft, width: 1.5),
+      ),
+      child: Text(
+        widget.sideBySide
+            ? widget.isLockedCorrect
+                  ? '全部连好啦！'
+                  : '左右各点一张卡片\n再点一次可撤回\n已连 ${_connections.length}/${pairs.length} 对'
+            : '点左边再点右边连成好朋友（点已连卡片可撤销）· 已连 ${_connections.length}/${pairs.length} 对',
+        textAlign: widget.sideBySide ? TextAlign.center : TextAlign.start,
+        style: const TextStyle(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w800,
+          color: StudyBuddyColors.lavenderDeep,
         ),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final laneWidth = math.min(96.0, math.max(52.0, constraints.maxWidth * 0.14));
-            final colWidth = math.max(
-              140.0,
-              (constraints.maxWidth - laneWidth) / 2,
+      ),
+    );
+    final board = LayoutBuilder(
+      builder: (context, constraints) {
+        final laneWidth = math.min(
+          96.0,
+          math.max(52.0, constraints.maxWidth * 0.14),
+        );
+        final colWidth = (constraints.maxWidth - laneWidth) / 2;
+        // The painter connects row centres. Measure both columns and keep
+        // a shared row height even after shuffling or selecting a card.
+        var cardHeight = widget.sideBySide
+            ? StudyBuddyColors.minAnswerCardHeight
+            : _minCardHeight;
+        for (final pair in pairs) {
+          for (final (label, media) in [
+            (pair.leftLabel, pair.leftMedia),
+            (pair.rightLabel, pair.rightMedia),
+          ]) {
+            // Horizontal padding, selected border, dot and gap use 61dp.
+            final available = colWidth - 61 - (media == null ? 0 : 58);
+            final size = interactionLabelSize(
+              context,
+              label,
+              _labelStyle,
+              maxWidth: math.max(1, available),
             );
-            return SizedBox(
-              height: totalHeight,
-              child: Stack(
-                children: <Widget>[
-                  // Center Bezier rainbow arc layer
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        key: ValueKey<String>(
-                          'match_arcs_${widget.question.questionId}',
-                        ),
-                        painter: _MatchingArcsPainter(
-                          leftPairs: pairs,
-                          rightPairs: rightPairs,
-                          connections: Map<String, String>.from(_connections),
-                          leftColumnRightX: colWidth,
-                          rightColumnLeftX: colWidth + laneWidth,
-                          cardHeight: _cardHeight,
-                          rowGap: _rowGap,
-                          colors: _arcColors,
-                          isSolved: widget.isLockedCorrect,
-                        ),
-                      ),
+            final contentHeight = math.max(
+              size.height,
+              media == null ? 0.0 : 48.0,
+            );
+            cardHeight = math.max(
+              cardHeight,
+              contentHeight.ceilToDouble() + 28,
+            );
+          }
+        }
+        final totalHeight = pairs.isEmpty
+            ? cardHeight
+            : pairs.length * cardHeight + (pairs.length - 1) * _rowGap;
+        return SizedBox(
+          height: totalHeight,
+          child: Stack(
+            children: <Widget>[
+              // Center Bezier rainbow arc layer
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    key: ValueKey<String>(
+                      'match_arcs_${widget.question.questionId}',
+                    ),
+                    painter: _MatchingArcsPainter(
+                      leftPairs: pairs,
+                      rightPairs: rightPairs,
+                      connections: Map<String, String>.from(_connections),
+                      leftColumnRightX: colWidth,
+                      rightColumnLeftX: colWidth + laneWidth,
+                      cardHeight: cardHeight,
+                      rowGap: _rowGap,
+                      colors: _arcColors,
+                      isSolved: widget.isLockedCorrect,
                     ),
                   ),
-                  // Left & Right columns
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      SizedBox(
-                        width: colWidth,
-                        child: Column(
-                          children: <Widget>[
-                            for (var i = 0; i < pairs.length; i++) ...<Widget>[
-                              if (i > 0) const SizedBox(height: _rowGap),
-                              _buildLeftCard(pairs[i], pairs),
-                            ],
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: laneWidth),
-                      SizedBox(
-                        width: colWidth,
-                        child: Column(
-                          children: <Widget>[
-                            for (var i = 0; i < rightPairs.length; i++) ...<Widget>[
-                              if (i > 0) const SizedBox(height: _rowGap),
-                              _buildRightCard(rightPairs[i], pairs),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
+                ),
+              ),
+              // Left & Right columns
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SizedBox(
+                    width: colWidth,
+                    child: Column(
+                      children: <Widget>[
+                        for (var i = 0; i < pairs.length; i++) ...<Widget>[
+                          if (i > 0) const SizedBox(height: _rowGap),
+                          _buildLeftCard(pairs[i], pairs, cardHeight),
+                        ],
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: laneWidth),
+                  SizedBox(
+                    width: colWidth,
+                    child: Column(
+                      children: <Widget>[
+                        for (var i = 0; i < rightPairs.length; i++) ...<Widget>[
+                          if (i > 0) const SizedBox(height: _rowGap),
+                          _buildRightCard(rightPairs[i], pairs, cardHeight),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
-            );
-          },
-        ),
-        const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: <Widget>[
-            if (_connections.isNotEmpty && !widget.isLockedCorrect) ...<Widget>[
-              TactileGameButton(
-                key: ValueKey<String>(
-                  'match_clear_btn_${widget.question.questionId}',
-                ),
-                onPressed: () {
+            ],
+          ),
+        );
+      },
+    );
+    final actions = <Widget>[
+      if ((widget.sideBySide || _connections.isNotEmpty) &&
+          !widget.isLockedCorrect) ...<Widget>[
+        TactileGameButton(
+          key: ValueKey<String>(
+            'match_clear_btn_${widget.question.questionId}',
+          ),
+          onPressed: _connections.isEmpty
+              ? null
+              : () {
                   setState(() {
                     _connections.clear();
                     _selectedLeftId = null;
                     _selectedRightId = null;
                   });
                 },
-                minHeight: StudyBuddyColors.minButtonHeight,
-                backgroundColor: StudyBuddyColors.softParchment,
-                shadowColor: StudyBuddyColors.warmSand,
-                foregroundColor: StudyBuddyColors.inkPrimary,
-                debounceDuration: Duration.zero,
-                child: const Text('全部重连'),
-              ),
-              const SizedBox(width: 12),
-            ],
-            TactileGameButton(
-              key: ValueKey<String>(
-                'match_submit_btn_${widget.question.questionId}',
-              ),
-              onPressed: (!widget.isLockedCorrect && allConnected)
-                  ? () => widget.onSubmitAnswer(
-                        Map<String, String>.from(_connections),
-                      )
-                  : null,
-              minHeight: StudyBuddyColors.minButtonHeight,
-              minWidth: 164,
-              backgroundColor: StudyBuddyColors.forestEmerald,
-              shadowColor: StudyBuddyColors.forestDeep,
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(Icons.link_rounded, size: 22),
-                  SizedBox(width: 6),
-                  Text('连好确认'),
-                ],
-              ),
-            ),
+          minHeight: StudyBuddyColors.minButtonHeight,
+          backgroundColor: StudyBuddyColors.softParchment,
+          shadowColor: StudyBuddyColors.warmSand,
+          foregroundColor: StudyBuddyColors.inkPrimary,
+          debounceDuration: Duration.zero,
+          child: const Text('全部重连'),
+        ),
+        const SizedBox(width: 12, height: 12),
+      ],
+      TactileGameButton(
+        key: ValueKey<String>('match_submit_btn_${widget.question.questionId}'),
+        onPressed: (!widget.isLockedCorrect && allConnected)
+            ? () =>
+                  widget.onSubmitAnswer(Map<String, String>.from(_connections))
+            : null,
+        minHeight: StudyBuddyColors.minButtonHeight,
+        minWidth: 164,
+        padding: widget.sideBySide
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+            : const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        backgroundColor: StudyBuddyColors.forestEmerald,
+        shadowColor: StudyBuddyColors.forestDeep,
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(Icons.link_rounded, size: 22),
+            SizedBox(width: 6),
+            Text('连好确认'),
           ],
         ),
+      ),
+    ];
+    if (widget.sideBySide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: board),
+          const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+          SizedBox(
+            width: 166,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                instruction,
+                if (!widget.isLockedCorrect) ...[
+                  const SizedBox(height: 12),
+                  ...actions,
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(alignment: Alignment.centerLeft, child: instruction),
+        const SizedBox(height: 12),
+        board,
+        const SizedBox(height: 14),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
       ],
     );
   }
 
-  Widget _buildLeftCard(MatchingPair pair, List<MatchingPair> allPairs) {
+  Widget _buildLeftCard(
+    MatchingPair pair,
+    List<MatchingPair> allPairs,
+    double height,
+  ) {
     final isSelected = _selectedLeftId == pair.leftId;
     final isConnected = _connections.containsKey(pair.leftId);
     final accent = _colorForLeftId(pair.leftId, allPairs);
 
     return SizedBox(
-      height: _cardHeight,
+      height: height,
       child: _MatchEndpointCard(
         cardKey: ValueKey<String>(
           'match_left_${widget.question.questionId}_${pair.leftId}',
@@ -321,7 +387,11 @@ class _MatchingPairsRendererState extends State<MatchingPairsRenderer> {
     );
   }
 
-  Widget _buildRightCard(MatchingPair pair, List<MatchingPair> allPairs) {
+  Widget _buildRightCard(
+    MatchingPair pair,
+    List<MatchingPair> allPairs,
+    double height,
+  ) {
     final pairedLeft = _pairedLeftForRight(pair.rightId);
     final isSelected = _selectedRightId == pair.rightId;
     final isConnected = pairedLeft != null;
@@ -330,7 +400,7 @@ class _MatchingPairsRendererState extends State<MatchingPairsRenderer> {
         : StudyBuddyColors.skyDeep;
 
     return SizedBox(
-      height: _cardHeight,
+      height: height,
       child: _MatchEndpointCard(
         cardKey: ValueKey<String>(
           'match_right_${widget.question.questionId}_${pair.rightId}',
@@ -422,10 +492,7 @@ class _MatchEndpointCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: borderColor,
-            width: isSelected ? 3.2 : 2.5,
-          ),
+          border: Border.all(color: borderColor, width: isSelected ? 3.2 : 2.5),
           boxShadow: <BoxShadow>[
             BoxShadow(
               color: isConnected
@@ -438,10 +505,7 @@ class _MatchEndpointCard extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            if (!dotOnRight) ...<Widget>[
-              dot,
-              const SizedBox(width: 10),
-            ],
+            if (!dotOnRight) ...<Widget>[dot, const SizedBox(width: 10)],
             if (media != null) ...<Widget>[
               PackArtworkView(
                 mediaRef: media,
@@ -454,23 +518,8 @@ class _MatchEndpointCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
             ],
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 17.5,
-                  fontWeight: FontWeight.w900,
-                  color: StudyBuddyColors.inkPrimary,
-                  height: 1.25,
-                ),
-              ),
-            ),
-            if (dotOnRight) ...<Widget>[
-              const SizedBox(width: 10),
-              dot,
-            ],
+            Expanded(child: Text(label, style: _labelStyle)),
+            if (dotOnRight) ...<Widget>[const SizedBox(width: 10), dot],
           ],
         ),
       ),
@@ -522,19 +571,13 @@ class _MatchingArcsPainter extends CustomPainter {
         rightColumnLeftX + 2,
         rightIdx * stride + cardHeight * 0.5,
       );
-      final color =
-          isSolved ? StudyBuddyColors.forestEmerald : colors[i % colors.length];
+      final color = isSolved
+          ? StudyBuddyColors.forestEmerald
+          : colors[i % colors.length];
 
       final path = Path()
         ..moveTo(start.dx, start.dy)
-        ..cubicTo(
-          start.dx + dx,
-          start.dy,
-          end.dx - dx,
-          end.dy,
-          end.dx,
-          end.dy,
-        );
+        ..cubicTo(start.dx + dx, start.dy, end.dx - dx, end.dy, end.dx, end.dy);
 
       // Soft cream halo underneath arc
       canvas.drawPath(
@@ -570,6 +613,7 @@ class _MatchingArcsPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MatchingArcsPainter oldDelegate) {
     return oldDelegate.connections.length != connections.length ||
+        oldDelegate.cardHeight != cardHeight ||
         oldDelegate.isSolved != isSolved ||
         oldDelegate.leftColumnRightX != leftColumnRightX ||
         oldDelegate.rightColumnLeftX != rightColumnLeftX ||

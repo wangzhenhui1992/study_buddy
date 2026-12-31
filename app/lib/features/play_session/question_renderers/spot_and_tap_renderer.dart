@@ -7,6 +7,7 @@ import '../../../domain/dungeon/dungeon.dart';
 import '../../../domain/pack_models/pack_models.dart';
 import '../../shared/art/art.dart';
 import '../../shared/theme/theme.dart';
+import 'interaction_label_size.dart';
 
 /// Renders `spot_and_tap` on an interactive picture-book scene canvas.
 /// Converts tap local positions into `(x_pct, y_pct)` percentages and resolves
@@ -37,6 +38,12 @@ class SpotAndTapRenderer extends StatefulWidget {
 }
 
 class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
+  static const _caption = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w900,
+    height: 1.25,
+    color: StudyBuddyColors.inkPrimary,
+  );
   final QuestionEvaluator _evaluator = const QuestionEvaluator();
   final Set<String> _selectedHotspotIds = <String>{};
   String? _statusMessage;
@@ -57,7 +64,7 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
     setState(() {
       if (_selectedHotspotIds.contains(hotspot.hotspotId)) {
         _selectedHotspotIds.remove(hotspot.hotspotId);
-        _statusMessage = '取消了「${hotspot.label}」，可以继续点选画面目标！';
+        _statusMessage = '取消了「${hotspot.label}」，还可以继续点选。';
       } else {
         _selectedHotspotIds.add(hotspot.hotspotId);
         _statusMessage = '找到啦：「${hotspot.label}」！';
@@ -72,10 +79,14 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
         canvasSize.height <= 0) {
       return;
     }
-    final xPct = (details.localPosition.dx / canvasSize.width * 100.0)
-        .clamp(0.0, 100.0);
-    final yPct = (details.localPosition.dy / canvasSize.height * 100.0)
-        .clamp(0.0, 100.0);
+    final xPct = (details.localPosition.dx / canvasSize.width * 100.0).clamp(
+      0.0,
+      100.0,
+    );
+    final yPct = (details.localPosition.dy / canvasSize.height * 100.0).clamp(
+      0.0,
+      100.0,
+    );
     final hit = _evaluator.hitTestHotspot(
       widget.question,
       tapXPct: xPct,
@@ -88,6 +99,103 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
         _statusMessage = '这里空空的哦，再仔细点一点图画里发亮的小圈吧！';
       });
     }
+  }
+
+  Rect _targetBounds(TapHotspot hotspot, Size size) {
+    final radius = (size.shortestSide * hotspot.radiusPct / 100).clamp(
+      32.0,
+      56.0,
+    );
+    double centre(double extent, double pct) => (extent * pct / 100).clamp(
+      radius + 4,
+      math.max(radius + 4, extent - radius - 4),
+    );
+    return Rect.fromCircle(
+      center: Offset(
+        centre(size.width, hotspot.xPct),
+        centre(size.height, hotspot.yPct),
+      ),
+      radius: radius,
+    );
+  }
+
+  /// Keep short labels at their authored coordinates. When text or targets
+  /// would collide, switch the entire set to a readable, equally weighted grid.
+  bool _needsGrid(List<TapHotspot> spots, List<Rect> bounds) {
+    for (var i = 0; i < spots.length; i++) {
+      final size = interactionLabelSize(context, spots[i].label, _caption);
+      // Padding and selected border use 15dp. The star takes another 22dp.
+      if (size.width > bounds[i].width - 15 ||
+          size.height > bounds[i].height - 37 ||
+          bounds
+              .take(i)
+              .any(
+                bounds[i].inflate(StudyBuddyColors.minTouchSpacing).overlaps,
+              )) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Widget _buildGrid(List<TapHotspot> spots, double width) {
+    const gap = StudyBuddyColors.minTouchSpacing;
+    final columns = width >= 460 && spots.length > 1 ? 2 : 1;
+    final tileWidth = ((width - gap * (columns - 1)) / columns).floorToDouble();
+    return Wrap(
+      key: ValueKey('spot_grid_${widget.question.questionId}'),
+      spacing: gap,
+      runSpacing: gap,
+      children: [
+        for (final spot in spots)
+          SizedBox(width: tileWidth, child: _buildGridCard(spot)),
+      ],
+    );
+  }
+
+  Widget _buildGridCard(TapHotspot spot) {
+    final selected = _selectedHotspotIds.contains(spot.hotspotId);
+    return Semantics(
+      selected: selected,
+      child: AnswerOptionCard(
+        key: ValueKey(
+          'spot_hotspot_${widget.question.questionId}_${spot.hotspotId}',
+        ),
+        visualState: !selected
+            ? AnswerCardVisualState.idle
+            : widget.isLockedCorrect
+            ? AnswerCardVisualState.correct
+            : AnswerCardVisualState.selected,
+        enabled: !widget.isLockedCorrect,
+        debounceDuration: Duration.zero,
+        onTap: () => _toggleHotspot(spot),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.star_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 28,
+              color: selected
+                  ? StudyBuddyColors.starlightDeep
+                  : StudyBuddyColors.skyDeep,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                spot.label,
+                style: const TextStyle(
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.w800,
+                  color: StudyBuddyColors.inkPrimary,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -103,11 +211,37 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
           builder: (context, constraints) {
             final canvasWidth = constraints.maxWidth;
             const canvasHeight = 200.0;
-            final shortest = math.min(canvasWidth, canvasHeight);
+            final size = Size(canvasWidth, canvasHeight);
+            final bounds = [
+              for (final spot in hotspots) _targetBounds(spot, size),
+            ];
+            final grid = _needsGrid(hotspots, bounds);
+            final picture = PackArtworkView(
+              mediaRef: widget.question.prompt.media,
+              fallbackKey:
+                  widget.question.prompt.media?.path ??
+                  widget.question.questionId,
+              packRootPath: widget.packRootPath,
+              packLocation: widget.packLocation,
+              borderRadius: 0,
+            );
+            if (grid) {
+              return Column(
+                key: ValueKey('spot_canvas_${widget.question.questionId}'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.question.prompt.media?.isReady ?? false) ...[
+                    SizedBox(height: canvasHeight, child: picture),
+                    const SizedBox(height: 12),
+                  ],
+                  _buildGrid(hotspots, canvasWidth),
+                ],
+              );
+            }
 
             return Container(
               height: canvasHeight,
-              decoration: BoxDecoration(
+              foregroundDecoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: widget.isLockedCorrect
@@ -130,21 +264,12 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: <Widget>[
-                      PackArtworkView(
-                        mediaRef: widget.question.prompt.media,
-                        fallbackKey: widget.question.prompt.media?.path ??
-                            widget.question.questionId,
-                        packRootPath: widget.packRootPath,
-                        packLocation: widget.packLocation,
-                        borderRadius: 0,
-                      ),
+                      picture,
                       // Subtle hotspot rings & selected highlight badges
-                      for (final hotspot in hotspots)
+                      for (var i = 0; i < hotspots.length; i++)
                         _buildHotspotOverlay(
-                          hotspot: hotspot,
-                          canvasWidth: canvasWidth,
-                          canvasHeight: canvasHeight,
-                          shortestSide: shortest,
+                          hotspot: hotspots[i],
+                          bounds: bounds[i],
                         ),
                     ],
                   ),
@@ -158,8 +283,10 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
           children: <Widget>[
             Expanded(
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: StudyBuddyColors.softParchment,
                   borderRadius: BorderRadius.circular(14),
@@ -170,7 +297,7 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
                 ),
                 child: Text(
                   _statusMessage ??
-                      '在图画上点出目标位置（已选中 ${_selectedHotspotIds.length} 处）',
+                      '点选目标，再点一次可取消（已选 ${_selectedHotspotIds.length} 处）',
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -208,26 +335,11 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
 
   Widget _buildHotspotOverlay({
     required TapHotspot hotspot,
-    required double canvasWidth,
-    required double canvasHeight,
-    required double shortestSide,
+    required Rect bounds,
   }) {
     final isSelected = _selectedHotspotIds.contains(hotspot.hotspotId);
-    final radiusPx =
-        (shortestSide * (hotspot.radiusPct / 100.0)).clamp(28.0, 56.0);
-    final diameter = radiusPx * 2;
-    final left = (canvasWidth * (hotspot.xPct / 100.0) - radiusPx)
-        .clamp(4.0, math.max(4.0, canvasWidth - diameter - 4.0))
-        .toDouble();
-    final top = (canvasHeight * (hotspot.yPct / 100.0) - radiusPx)
-        .clamp(4.0, math.max(4.0, canvasHeight - diameter - 4.0))
-        .toDouble();
-
-    return Positioned(
-      left: left,
-      top: top,
-      width: diameter,
-      height: diameter,
+    return Positioned.fromRect(
+      rect: bounds,
       child: GestureDetector(
         key: ValueKey<String>(
           'spot_hotspot_${widget.question.questionId}_${hotspot.hotspotId}',
@@ -240,14 +352,14 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
             shape: BoxShape.circle,
             color: isSelected
                 ? (widget.isLockedCorrect
-                    ? StudyBuddyColors.forestEmerald.withAlpha(85)
-                    : StudyBuddyColors.starlightGold.withAlpha(90))
+                      ? StudyBuddyColors.forestEmerald.withAlpha(85)
+                      : StudyBuddyColors.starlightGold.withAlpha(90))
                 : StudyBuddyColors.warmPaper.withAlpha(95),
             border: Border.all(
               color: isSelected
                   ? (widget.isLockedCorrect
-                      ? StudyBuddyColors.forestEmerald
-                      : StudyBuddyColors.starlightDeep)
+                        ? StudyBuddyColors.forestEmerald
+                        : StudyBuddyColors.starlightDeep)
                   : StudyBuddyColors.starlightGold.withAlpha(190),
               width: isSelected ? 3.5 : 2,
             ),
@@ -266,17 +378,7 @@ class _SpotAndTapRendererState extends State<SpotAndTapRenderer> {
                     ? StudyBuddyColors.starlightDeep
                     : StudyBuddyColors.inkPrimary.withAlpha(170),
               ),
-              Text(
-                hotspot.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w900,
-                  color: StudyBuddyColors.inkPrimary,
-                ),
-              ),
+              Text(hotspot.label, textAlign: TextAlign.center, style: _caption),
             ],
           ),
         ),

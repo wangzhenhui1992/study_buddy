@@ -10,6 +10,7 @@ import '../../content_engine/content_engine.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/pack_models/pack_models.dart';
+import '../island_map/course_unavailable.dart';
 import '../providers/providers.dart';
 import '../play_session/question_renderers/question_renderers.dart';
 import '../shared/art/art.dart';
@@ -619,6 +620,9 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
     }
 
     final material = _resolveMaterial(gameState.pack);
+    if (material != null && !gameState.courseScope.allowsMaterial(material)) {
+      return const CourseUnavailable();
+    }
     if (material == null) {
       return Scaffold(
         backgroundColor: StudyBuddyColors.creamCanvas,
@@ -738,6 +742,11 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
     final stepBadge = _phase == _PreviewPhase.slides
         ? '导学卡 ${_slideIndex + 1}/${material.slides.length}'
         : '微自测 ${_quickCheckIndex + 1}/${quickChecks.length}';
+    final hasPinyin = _phase == _PreviewPhase.slides
+        ? material.slides[_slideIndex].pinyinText?.trim().isNotEmpty == true
+        : quickChecks[_quickCheckIndex].hasDisplayPinyin(
+            guidedStep: _guidedStepAnswers.length,
+          );
 
     return Row(
       children: <Widget>[
@@ -818,25 +827,27 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        TactileGameButton(
-          key: const ValueKey<String>('preview_pinyin_toggle_btn'),
-          onPressed: () {
-            _playSfx(SfxCue.tap, packRoot);
-            setState(() => _showPinyinOverride = !showPinyin);
-          },
-          minHeight: StudyBuddyColors.minButtonHeight,
-          backgroundColor: showPinyin
-              ? StudyBuddyColors.forestSoft
-              : StudyBuddyColors.softParchment,
-          shadowColor: showPinyin
-              ? StudyBuddyColors.forestLeaf
-              : StudyBuddyColors.warmSand,
-          foregroundColor: StudyBuddyColors.inkPrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          debounceDuration: Duration.zero,
-          child: Text(showPinyin ? '拼音开' : '拼音关'),
-        ),
+        if (hasPinyin) ...<Widget>[
+          const SizedBox(width: 10),
+          TactileGameButton(
+            key: const ValueKey<String>('preview_pinyin_toggle_btn'),
+            onPressed: () {
+              _playSfx(SfxCue.tap, packRoot);
+              setState(() => _showPinyinOverride = !showPinyin);
+            },
+            minHeight: StudyBuddyColors.minButtonHeight,
+            backgroundColor: showPinyin
+                ? StudyBuddyColors.forestSoft
+                : StudyBuddyColors.softParchment,
+            shadowColor: showPinyin
+                ? StudyBuddyColors.forestLeaf
+                : StudyBuddyColors.warmSand,
+            foregroundColor: StudyBuddyColors.inkPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            debounceDuration: Duration.zero,
+            child: Text(showPinyin ? '拼音开' : '拼音关'),
+          ),
+        ],
       ],
     );
   }

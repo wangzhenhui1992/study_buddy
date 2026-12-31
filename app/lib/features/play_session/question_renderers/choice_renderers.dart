@@ -18,7 +18,7 @@ double computeResponsiveCardWidth({
   double minItemWidth = 190,
 }) {
   if (maxWidth <= 0 || itemCount <= 1) {
-    return math.max(minItemWidth, maxWidth);
+    return maxWidth > 0 ? maxWidth : minItemWidth;
   }
   final maxFittingCols = ((maxWidth + spacing) / (minItemWidth + spacing))
       .floor()
@@ -35,7 +35,7 @@ double computeResponsiveCardWidth({
   }
   final cols = desiredCols < 1 ? 1 : desiredCols;
   final rawWidth = ((maxWidth - spacing * (cols - 1) - 1.0) / cols).floorToDouble();
-  return rawWidth.clamp(120.0, maxWidth).toDouble();
+  return rawWidth.clamp(math.min(120.0, maxWidth), maxWidth).toDouble();
 }
 
 /// Renders `single_choice_visual` with a responsive [Wrap] grid (>= 72dp cards).
@@ -84,8 +84,7 @@ class SingleChoiceVisualRenderer extends StatelessWidget {
           maxWidth: constraints.maxWidth,
           itemCount: options.length,
           spacing: 14,
-          maxColumns: options.length >= 5 ? 3 : 3,
-          minItemWidth: 220,
+          minItemWidth: options.any((o) => o.media != null) ? 296 : 240,
         );
         return Wrap(
           spacing: 14,
@@ -322,8 +321,7 @@ class _AudioListenPickRendererState extends State<AudioListenPickRenderer> {
                     _hasPlayedListenAudio
                         ? '再听一遍：${listenScript.text}'
                         : '点击大喇叭听语音',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
@@ -342,7 +340,7 @@ class _AudioListenPickRendererState extends State<AudioListenPickRenderer> {
               itemCount: options.length,
               spacing: 14,
               maxColumns: 3,
-              minItemWidth: 220,
+              minItemWidth: options.any((o) => o.media != null) ? 296 : 240,
             );
             return Wrap(
               spacing: 14,
@@ -463,7 +461,7 @@ class _MultiChoiceVisualRendererState extends State<MultiChoiceVisualRenderer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(
+        Wrap(
           children: <Widget>[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -494,7 +492,7 @@ class _MultiChoiceVisualRendererState extends State<MultiChoiceVisualRenderer> {
               itemCount: options.length,
               spacing: 12,
               maxColumns: 3,
-              minItemWidth: 210,
+              minItemWidth: options.any((o) => o.media != null) ? 324 : 268,
             );
             return Wrap(
               spacing: 12,

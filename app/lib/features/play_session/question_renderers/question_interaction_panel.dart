@@ -12,6 +12,32 @@ import 'speak_repeat_renderer.dart';
 import 'spot_and_tap_renderer.dart';
 import 'step_by_step_renderer.dart';
 
+/// A reading aid exists only for text the current renderer actually displays.
+/// Generic help labels or pronunciation data used by speech do not count.
+extension QuestionPinyin on QuestionItem {
+  bool hasDisplayPinyin({int? guidedStep}) {
+    if (prompt.pinyinText?.trim().isNotEmpty == true) return true;
+    bool annotated(ChoiceOption option) =>
+        option.pinyin?.trim().isNotEmpty == true;
+    switch (gameplayType) {
+      case 'single_choice_visual':
+      case 'multi_choice_visual':
+      case 'audio_listen_pick':
+        return interaction.options.any(annotated);
+      case 'step_by_step_guided':
+        final steps = interaction.steps;
+        if (guidedStep == null) {
+          return steps.any((step) => step.options.any(annotated));
+        }
+        return guidedStep >= 0 &&
+            guidedStep < steps.length &&
+            steps[guidedStep].options.any(annotated);
+      default:
+        return false;
+    }
+  }
+}
+
 /// Strategy-dispatched interactive question widget supporting ALL 11 declarative
 /// child-friendly gameplay templates from `question-item.schema.json`:
 /// 1. `single_choice_visual`
@@ -44,6 +70,7 @@ class QuestionInteractionPanel extends StatelessWidget {
     this.onSubmitGuidedStep,
     this.onInteractionTap,
     this.fillBlankSubmitLabel = '放上木板',
+    this.sideBySide = false,
   });
 
   final QuestionItem question;
@@ -62,6 +89,9 @@ class QuestionInteractionPanel extends StatelessWidget {
   final void Function(int stepIndex, String optionId)? onSubmitGuidedStep;
   final VoidCallback? onInteractionTap;
   final String fillBlankSubmitLabel;
+
+  /// In a shallow dungeon viewport the prompt sits beside the activity.
+  final bool sideBySide;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +127,8 @@ class QuestionInteractionPanel extends StatelessWidget {
           lastWasWrong: lastWasWrong,
           retryShakeNonce: retryShakeNonce,
           onSubmitAnswer: onSubmitAnswer,
-          onPlayListenAudio: onPlayListenAudio ??
+          onPlayListenAudio:
+              onPlayListenAudio ??
               () {
                 final script =
                     question.prompt.listenAudio ?? question.prompt.voiceScript;
@@ -120,6 +151,7 @@ class QuestionInteractionPanel extends StatelessWidget {
       case 'ordering_sequence':
         return OrderingSequenceRenderer(
           question: question,
+          sideBySide: sideBySide,
           packRootPath: packRootPath,
           packLocation: packLocation,
           isLockedCorrect: isLockedCorrect,
@@ -131,6 +163,7 @@ class QuestionInteractionPanel extends StatelessWidget {
       case 'matching_pairs':
         return MatchingPairsRenderer(
           question: question,
+          sideBySide: sideBySide,
           packRootPath: packRootPath,
           packLocation: packLocation,
           isLockedCorrect: isLockedCorrect,
@@ -179,7 +212,8 @@ class QuestionInteractionPanel extends StatelessWidget {
           question: question,
           isLockedCorrect: isLockedCorrect,
           onSubmitAnswer: onSubmitAnswer,
-          onSpeakUtterance: onSpeakScript ??
+          onSpeakUtterance:
+              onSpeakScript ??
               (_) {
                 onPlayListenAudio?.call();
               },

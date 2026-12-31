@@ -75,7 +75,7 @@ class Family:
     def center(self, name):
         self.expect(name)
         hit = self.page.get_by_role("button", name=re.compile(re.escape(name))).first
-        box = hit.bounding_box(timeout=2500)
+        box = hit.bounding_box()
         assert box, name
         return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
 
@@ -89,8 +89,11 @@ class Family:
     def parent(self):
         self.tap("长按 2 秒", 3200)
         self.expect("请计算")
-        a, b = map(int, re.search(r"(\d+)\s*×\s*(\d+)", self.snapshot()).groups())
-        for digit in str(a * b):
+        challenge = re.search(r"(\d+)\s*([×÷])\s*(\d+)\s*=", self.snapshot())
+        assert challenge, "Unknown parent challenge"
+        left, operation, right = challenge.groups()
+        value = int(left) * int(right) if operation == "×" else int(left) // int(right)
+        for digit in str(value):
             self.tap(digit)
         self.tap("确认验证")
         self.expect("家长守护中心")
@@ -172,9 +175,18 @@ class Family:
         self.tap("返回冒险")
         self.expect("橡果森林岛")
         self.expect("XP 20/100")
-        self.expect("待清雾 1 题")
+        assert "待清雾 1 题" not in self.snapshot()
         assert "换座岛" not in self.snapshot()
         self.check("13-history")
+        self.parent()
+        self.tap("内容包管理")
+        self.select_pack(archive)
+        self.expect("已安装「灯塔湾探险包」")
+        self.tap("返回冒险")
+        self.expect("换座岛")
+        self.expect("待清雾 1 题")
+        self.expect("XP 20/100")
+        self.check("14-reinstalled")
 
 
 def main():

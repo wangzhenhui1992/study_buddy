@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import '../../domain/models/domain_entities.dart';
@@ -193,6 +194,105 @@ class _StoreState {
     }
     return state;
   }
+
+  /// Row IDs are unique across profiles. Check raw values before fromJson
+  /// truncates fractional numbers. A v1 archive may lack IDs or counters,
+  /// and an older browser may already have persisted them that way as v2.
+  factory _StoreState.fromSnapshot(
+    Map<String, dynamic> snapshot, {
+    required bool fromBackup,
+  }) {
+    const maxSafeInteger = 9007199254740991; // Web uses JavaScript numbers.
+    final strict = fromBackup && snapshot['schema_version'] != 1;
+    final normalized = Map<String, dynamic>.of(snapshot);
+    for (final (table, counter) in const [
+      ('mistakes', 'next_mistake_id'),
+      ('session_logs', 'next_session_log_id'),
+    ]) {
+      final rows = snapshot[table] as List? ?? const [];
+      final saved = snapshot[counter];
+      final validCounter = saved is int && saved > 0 && saved < maxSafeInteger;
+      if (!validCounter && (strict || (fromBackup && saved != null))) {
+        throw FormatException('Invalid snapshot counter: $counter');
+      }
+      var next = validCounter ? saved : 1;
+      final seen = <int>{};
+      final missing = <int>[];
+      for (var i = 0; i < rows.length; i++) {
+        final id = (rows[i] as Map)['id'];
+        if (id is! int || id < 1 || id >= maxSafeInteger || !seen.add(id)) {
+          if (strict || (fromBackup && id != null)) {
+            throw FormatException('Invalid or duplicate ID in $table');
+          }
+          missing.add(i);
+        } else if (id >= next) {
+          if (strict) throw FormatException('Stale snapshot counter: $counter');
+          next = id + 1;
+        }
+      }
+      // Reserve all existing IDs first, including IDs after an unnumbered row.
+      if (next + missing.length >= maxSafeInteger) {
+        throw FormatException('No usable ID remaining in $table');
+      }
+      if (missing.isNotEmpty) {
+        final repaired = List<dynamic>.of(rows);
+        for (final index in missing) {
+          repaired[index] = {...rows[index] as Map, 'id': next++};
+        }
+        normalized[table] = repaired;
+      }
+      normalized[counter] = next;
+    }
+    return _StoreState.fromJson(normalized);
+  }
+
+  /// Local boot tolerates old defaults. Import must never silently substitute
+  /// those defaults for a missing collection or a missing field in a v2 file.
+  factory _StoreState.fromBackup(Map<String, dynamic> snapshot) {
+    final version = snapshot['schema_version'];
+    if (version is! int ||
+        version < 1 ||
+        version > WebLocalGameStore.currentSchemaVersion) {
+      throw FormatException('Unsupported Web snapshot schema_version: $version');
+    }
+    if (snapshot['profiles'] is! List) {
+      throw const FormatException('Missing profiles');
+    }
+    final _StoreState draft;
+    try {
+      draft = _StoreState.fromSnapshot(snapshot, fromBackup: true);
+    } on TypeError {
+      throw const FormatException('Missing or malformed snapshot field');
+    }
+    // Legacy exports could omit empty collections and v2-only fields.
+    if (version == 1) return draft;
+    for (final entry in draft.toJson().entries) {
+      final expected = entry.value;
+      final actual = snapshot[entry.key];
+      if (expected is List) {
+        if (actual is! List || actual.length != expected.length) {
+          throw FormatException('Missing or duplicate rows in ${entry.key}');
+        }
+        for (var i = 0; i < expected.length; i++) {
+          final row = actual[i] as Map;
+          for (final field in (expected[i] as Map).entries) {
+            if (!row.containsKey(field.key) ||
+                (field.value != null && row[field.key] == null)) {
+              throw FormatException('Missing field in ${entry.key}: ${field.key}');
+            }
+          }
+        }
+      }
+    }
+    return draft;
+  }
+}
+
+/// Reload may initialize quests or rest cards. Isolate those updates from both
+/// the browser and readers outside the restore callback until a single commit.
+class _RestoreDraft {
+  _RestoreDraft(this.state);
+  _StoreState state;
 }
 
 String _pairKey(String a, String b) => '$a::$b';
@@ -208,7 +308,7 @@ class WebLocalGameStore implements GameStorageBundle {
     KeyValueStoreBackend? backend,
     this.storageKey = kWebPreviewStorageNamespace,
   }) : _backend = backend ?? InMemoryKeyValueBackend() {
-    _state = _loadInitialState();
+    _live = _loadInitialState();
     _profilesRepo = _WebProfileRepository(this);
     _companionInventoryRepo = _WebCompanionInventoryRepository(this);
     _storiesRepo = _WebStoryProgressRepository(this);
@@ -222,7 +322,9 @@ class WebLocalGameStore implements GameStorageBundle {
 
   final KeyValueStoreBackend _backend;
   final String storageKey;
-  late _StoreState _state;
+  late _StoreState _live;
+  _RestoreDraft? get _restore => Zone.current[this] as _RestoreDraft?;
+  _StoreState get _state => _restore?.state ?? _live;
 
   late final ProfileRepository _profilesRepo;
   late final CompanionInventoryRepository _companionInventoryRepo;
@@ -267,21 +369,19 @@ class WebLocalGameStore implements GameStorageBundle {
   Future<void> restoreFromSnapshotMap(
     Map<String, dynamic> snapshot, {
     Future<void> Function()? beforeCommitHook,
+    Future<void> Function()? verifyDraft,
   }) async {
-    final rawVersion = snapshot['schema_version'];
-    if (rawVersion is! int ||
-        rawVersion < 1 ||
-        rawVersion > currentSchemaVersion) {
-      throw FormatException(
-        'Unsupported Web snapshot schema_version: $rawVersion '
-        '(supported: 1..$currentSchemaVersion)',
+    final draft = _RestoreDraft(_StoreState.fromBackup(snapshot));
+    if (verifyDraft != null) {
+      await runZoned(
+        verifyDraft,
+        zoneValues: {this: draft},
       );
     }
-    final draft = _StoreState.fromJson(snapshot);
     if (beforeCommitHook != null) {
       await beforeCommitHook();
     }
-    _commit(draft);
+    _commit(draft.state);
   }
 
   /// Validates and atomically replaces the Web store state from a JSON string.
@@ -312,7 +412,7 @@ class WebLocalGameStore implements GameStorageBundle {
             (rawVersion is int &&
                 rawVersion >= 1 &&
                 rawVersion <= currentSchemaVersion)) {
-          return _StoreState.fromJson(decoded);
+          return _StoreState.fromSnapshot(decoded, fromBackup: false);
         }
       }
     } catch (_) {
@@ -322,6 +422,7 @@ class WebLocalGameStore implements GameStorageBundle {
   }
 
   void _persist() {
+    if (_restore != null) return;
     try {
       _backend.write(storageKey, jsonEncode(_state.toJson()));
     } catch (_) {
@@ -332,8 +433,13 @@ class WebLocalGameStore implements GameStorageBundle {
   // Persist before exposing new state. A full browser store is a failed
   // transaction, so the UI must not claim an import or settlement succeeded.
   void _commit(_StoreState draft) {
+    final restore = _restore;
+    if (restore != null) {
+      restore.state = draft;
+      return;
+    }
     _backend.write(storageKey, jsonEncode(draft.toJson()));
-    _state = draft;
+    _live = draft;
   }
 
   Future<void> _runAtomic(

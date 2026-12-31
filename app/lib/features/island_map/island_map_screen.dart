@@ -14,7 +14,9 @@ import '../parent_hub/parent_hub.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
+import 'course_picker.dart';
 import 'island_switcher.dart';
+import 'map_music_scope.dart';
 
 /// Data-driven 2D picture-book fog-of-war map for the active island
 /// (e.g. Acorn Forest Island). Renders all map nodes strictly from
@@ -37,11 +39,16 @@ class IslandMapScreen extends ConsumerWidget {
     }
 
     final island = gameState.currentIsland;
-    final dungeons = island == null
-        ? const <Dungeon>[]
-        : gameState.pack.dungeonsOnIsland(island.islandId);
+    final shelf = CourseShelf.of(
+      island == null
+          ? const <Dungeon>[]
+          : gameState.dungeonsOnIsland(island.islandId),
+      (d) => (grade: d.grade, semester: d.semester),
+      preferred: gameState.preferredBook,
+      selection: ref.watch(selectedCourseBookProvider),
+    );
 
-    return Scaffold(
+    final map = Scaffold(
       backgroundColor: StudyBuddyColors.creamCanvas,
       body: SafeArea(
         child: LayoutBuilder(
@@ -66,7 +73,7 @@ class IslandMapScreen extends ConsumerWidget {
                       ref: ref,
                       gameState: gameState,
                       island: island,
-                      dungeons: dungeons,
+                      shelf: shelf,
                       compact: compact,
                     ),
                   ),
@@ -83,6 +90,7 @@ class IslandMapScreen extends ConsumerWidget {
         ),
       ),
     );
+    return MapMusicScope(child: map);
   }
 
   Widget _buildTopHudBar({
@@ -561,17 +569,19 @@ class IslandMapScreen extends ConsumerWidget {
             badgeKey: const ValueKey<String>('island_dock_mistakes_badge'),
             onPressed: () => context.go('/mistakes'),
           ),
-          const SizedBox(width: StudyBuddyColors.minTouchSpacing),
-          buildDockItem(
-            buttonKey: const ValueKey<String>('island_dock_literacy_btn'),
-            title: '素养探索',
-            subtitle: '七大成长岛',
-            icon: Icons.eco_rounded,
-            bgColor: StudyBuddyColors.forestSoft,
-            shadowColor: StudyBuddyColors.forestLeaf,
-            fgColor: StudyBuddyColors.forestDeep,
-            onPressed: () => context.go('/literacy'),
-          ),
+          if (gameState.courseScope.allowsSubject('literacy')) ...[
+            const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+            buildDockItem(
+              buttonKey: const ValueKey<String>('island_dock_literacy_btn'),
+              title: '素养探索',
+              subtitle: '七大成长岛',
+              icon: Icons.eco_rounded,
+              bgColor: StudyBuddyColors.forestSoft,
+              shadowColor: StudyBuddyColors.forestLeaf,
+              fgColor: StudyBuddyColors.forestDeep,
+              onPressed: () => context.go('/literacy'),
+            ),
+          ],
         ],
       ),
     );
@@ -582,9 +592,16 @@ class IslandMapScreen extends ConsumerWidget {
     required WidgetRef ref,
     required AppGameState gameState,
     required IslandDefinition? island,
-    required List<Dungeon> dungeons,
+    required CourseShelf<Dungeon> shelf,
     required bool compact,
   }) {
+    final subjects = shelf.items.map((d) => d.subject).toSet().toList();
+    final requested = ref.watch(mapSubjectProvider);
+    final subject = subjects.contains(requested) ? requested : null;
+    final library = shelf.items.length > 6 || shelf.books.length > 1;
+    final dungeons = !library || subject == null
+        ? shelf.items
+        : shelf.items.where((d) => d.subject == subject).toList();
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
@@ -612,6 +629,7 @@ class IslandMapScreen extends ConsumerWidget {
                   gameState: gameState,
                   island: island,
                   dungeons: dungeons,
+                  library: library,
                   viewport: constraints.biggest,
                   compact: compact,
                 ),
@@ -633,6 +651,21 @@ class IslandMapScreen extends ConsumerWidget {
                             width: StudyBuddyColors.minTouchSpacing,
                           ),
                           IslandSwitcher(gameState: gameState),
+                        ],
+                        if (shelf.books.length > 1) ...[
+                          const SizedBox(
+                            width: StudyBuddyColors.minTouchSpacing,
+                          ),
+                          CourseBookButton(shelf: shelf),
+                        ],
+                        if (library && subjects.length > 1) ...[
+                          const SizedBox(
+                            width: StudyBuddyColors.minTouchSpacing,
+                          ),
+                          MapSubjectButton(
+                            subjects: subjects,
+                            subject: subject,
+                          ),
                         ],
                       ],
                     ),
@@ -705,6 +738,7 @@ class IslandMapScreen extends ConsumerWidget {
     required AppGameState gameState,
     required IslandDefinition? island,
     required List<Dungeon> dungeons,
+    required bool library,
     required Size viewport,
     required bool compact,
   }) {
@@ -720,7 +754,7 @@ class IslandMapScreen extends ConsumerWidget {
         scaler.scale(13.5) * 1.5 +
         math.max(16.0, scaler.scale(11.5) * 1.5);
     final bounds = <String, Rect>{};
-    var crowded = top + markerHeight + gap > height;
+    var crowded = library || top + markerHeight + gap > height;
     for (final dungeon in dungeons) {
       if (crowded) break;
       final node = dungeon.mapNode!;
@@ -792,10 +826,13 @@ class IslandMapScreen extends ConsumerWidget {
           )
         else
           CustomPaint(
-            painter: IslandMapBackdropPainter(trailSegments: trails),
-            child: island != null && gameState.allIslands.length > 1
-                ? ColoredBox(color: islandTint(island).withAlpha(45))
-                : null,
+            isComplex: true,
+            painter: IslandMapBackdropPainter(
+              islandKey: island?.islandId ?? '',
+              themeColor: island == null ? null : islandTint(island),
+              courseShelf: library,
+              trailSegments: trails,
+            ),
           ),
         if (dungeons.isEmpty)
           const Center(
@@ -804,6 +841,17 @@ class IslandMapScreen extends ConsumerWidget {
                 padding: EdgeInsets.all(16),
                 child: Text('这里还没有关卡，先去微课剧场看看吧！'),
               ),
+            ),
+          )
+        else if (library)
+          Positioned.fill(
+            top: top,
+            child: _buildCourseCards(
+              context: context,
+              ref: ref,
+              game: gameState,
+              width: width,
+              dungeons: dungeons,
             ),
           )
         else if (crowded)
@@ -829,6 +877,44 @@ class IslandMapScreen extends ConsumerWidget {
               child: marker(dungeon),
             ),
       ],
+    );
+  }
+
+  /// A large library can have many lessons at the same coordinates.
+  /// Use the entire card as a target and keep the map header in view.
+  Widget _buildCourseCards({
+    required BuildContext context,
+    required WidgetRef ref,
+    required AppGameState game,
+    required double width,
+    required List<Dungeon> dungeons,
+  }) {
+    const gap = StudyBuddyColors.minTouchSpacing;
+    final cols = (width / 290).floor().clamp(1, 4);
+    final cardWidth = (width - (cols + 1) * gap) / cols;
+    return SingleChildScrollView(
+      key: ValueKey(
+        'island_courses_${dungeons.first.dungeonId}_${dungeons.length}',
+      ),
+      padding: const EdgeInsets.all(gap),
+      child: Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final dungeon in dungeons)
+            SizedBox(
+              width: cardWidth,
+              child: _buildMapNodeMarker(
+                context: context,
+                ref: ref,
+                gameState: game,
+                allDungeons: dungeons,
+                dungeon: dungeon,
+                card: true,
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -872,6 +958,7 @@ class IslandMapScreen extends ConsumerWidget {
     required AppGameState gameState,
     required List<Dungeon> allDungeons,
     required Dungeon dungeon,
+    bool card = false,
   }) {
     final unlock = gameState.unlockStatusFor(dungeon.dungeonId);
     final capability = gameState.capabilityFor(dungeon.dungeonId);
@@ -906,20 +993,92 @@ class IslandMapScreen extends ConsumerWidget {
       statusTag = '可挑战';
     }
 
+    void enter() => _handleNodeTap(
+      context: context,
+      ref: ref,
+      gameState: gameState,
+      allDungeons: allDungeons,
+      dungeon: dungeon,
+      unlock: unlock,
+      capability: capability,
+    );
+    if (card) {
+      final subject = CurriculumMetadataStyle.subjectMeta(dungeon.subject);
+      final book = bookLabel(dungeon.grade, dungeon.semester);
+      return TactileGameButton(
+        key: ValueKey('map_node_${dungeon.dungeonId}'),
+        onPressed: enter,
+        minHeight: 86,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        semanticLabel: '$book，${subject.label}，${dungeon.title}，$statusTag',
+        backgroundColor: StudyBuddyColors.warmPaper,
+        foregroundColor: StudyBuddyColors.inkPrimary,
+        borderColor: subject.softBgColor,
+        shadowColor: subject.accentColor,
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: subject.softBgColor,
+              foregroundColor: subject.shadowColor,
+              child: Icon(
+                dungeon.bossConfig == null
+                    ? subject.icon
+                    : Icons.shield_rounded,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${subject.label} · $book',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: subject.shadowColor,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    dungeon.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 5),
+            if (bestStars > 0)
+              Row(
+                children: [
+                  const Icon(
+                    Icons.star_rounded,
+                    color: StudyBuddyColors.starlightGold,
+                    size: 22,
+                  ),
+                  Text('$bestStars', style: const TextStyle(fontSize: 16)),
+                ],
+              )
+            else
+              Icon(beaconIcon, size: 28, color: beaconShadow),
+          ],
+        ),
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         TactileGameButton(
           key: ValueKey<String>('map_node_${dungeon.dungeonId}'),
-          onPressed: () => _handleNodeTap(
-            context: context,
-            ref: ref,
-            gameState: gameState,
-            allDungeons: allDungeons,
-            dungeon: dungeon,
-            unlock: unlock,
-            capability: capability,
-          ),
+          onPressed: enter,
           minHeight: 62,
           minWidth: 62,
           borderRadius: 31,

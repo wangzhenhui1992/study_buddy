@@ -25,9 +25,27 @@
       height: 100%;
       background-color: #FFF9EE;
     }
+    #opening {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 18px;
+      color: #224c3c;
+      font: bold 22px system-ui, sans-serif;
+      pointer-events: none;
+    }
+    #opening img { width: 108px; height: 108px; }
+    #opening small { color: #61564c; font-size: 16px; font-weight: 500; }
   </style>
 </head>
 <body>
+  <div id="opening" role="status">
+    <img alt="" width="108" height="108" src="icons/Icon-192.png">
+    <span>学伴冒险 · 星光群岛</span>
+    <small>正在打开离线绘本…</small>
+  </div>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

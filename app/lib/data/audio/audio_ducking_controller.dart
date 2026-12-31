@@ -78,6 +78,7 @@ class AudioDuckingController {
   final double duckedBgmVolume;
 
   final List<BgmVolumeListener> _listeners = <BgmVolumeListener>[];
+  final _sfxMuteListeners = <void Function()>{};
   AudioDuckingState _state;
   int _activeVoiceCount = 0;
 
@@ -125,17 +126,27 @@ class AudioDuckingController {
     return _recalculateAndNotify();
   }
 
-  /// Toggles interactive SFX output.
+  void addSfxMuteListener(void Function() listener) =>
+      _sfxMuteListeners.add(listener);
+
+  void removeSfxMuteListener(void Function() listener) =>
+      _sfxMuteListeners.remove(listener);
+
+  /// Stop a cue already playing or loading, including after a settings restore.
   void setSfxEnabled(bool enabled) {
+    if (enabled == _state.sfxEnabled) return;
     _state = _state.copyWith(sfxEnabled: enabled);
+    if (!enabled) {
+      for (final stop in _sfxMuteListeners.toList()) {
+        stop();
+      }
+    }
   }
 
   /// Batch-syncs audio mute preferences (e.g. from `ParentSettingsRecord`).
   double syncPreferences({bool? bgmEnabled, bool? sfxEnabled}) {
-    _state = _state.copyWith(
-      bgmEnabled: bgmEnabled,
-      sfxEnabled: sfxEnabled,
-    );
+    if (sfxEnabled != null) setSfxEnabled(sfxEnabled);
+    _state = _state.copyWith(bgmEnabled: bgmEnabled);
     return _recalculateAndNotify();
   }
 

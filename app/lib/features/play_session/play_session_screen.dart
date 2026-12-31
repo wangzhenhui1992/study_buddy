@@ -6,12 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../content_engine/content_engine.dart';
+import '../../domain/curriculum/course_scope.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/models/models.dart';
 import '../../domain/pack_models/pack_models.dart';
 import '../../domain/srs/srs.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../bridge_dungeon/dungeon_settlement_view.dart';
+import '../island_map/course_unavailable.dart';
+import '../mistake_station/review_availability.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
@@ -128,20 +131,31 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     final nowMs = ref.read(clockProvider)();
     final activeMistakesList =
         widget.overrideMistakeRecords ?? gameState.activeMistakes;
-    final Dungeon? dungeon;
+    Dungeon? dungeon = widget.overrideDungeon ??
+        gameState.pack.dungeonsById[widget.dungeonId];
+    final isReview = widget.isAllMistakesStation ||
+        dungeon?.challengeSource.mode == 'dynamic_mistakes';
+    final warmups = isReview
+        ? CourseShelf.of(
+            gameState.practiceQuestions,
+            (q) => (grade: q.grade, semester: q.semester),
+            preferred: gameState.preferredBook,
+            selection: ref.read(selectedCourseBookProvider),
+          ).items
+        : const <QuestionItem>[];
     if (widget.isAllMistakesStation) {
+      final focus = gameState.pack.questionsById[
+          activeMistakesList.firstOrNull?.questionId] ?? warmups.firstOrNull;
       dungeon = widget.overrideDungeon ??
           MistakeDungeonAssembler.buildAllSubjectStationDungeon(
-            grade: profile.grade,
-            semester: profile.semester,
+            grade: focus?.grade ?? profile.grade,
+            semester: focus?.semester ?? profile.semester,
+            subject: focus?.subject ??
+                gameState.settings?.enabledSubjects.firstOrNull ??
+                'math',
             kpIds: activeMistakesList.map((m) => m.kpId).toSet().toList(),
             availableRewards: gameState.pack.rewardsById.values.toList(),
           );
-    } else {
-      dungeon = widget.overrideDungeon ??
-          (widget.dungeonId == null
-              ? null
-              : gameState.pack.dungeonsById[widget.dungeonId!]);
     }
     if (dungeon == null) {
       return;
@@ -154,15 +168,22 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
 
     if (widget.overrideQuestions != null) {
       questions = widget.overrideQuestions!;
-    } else if (widget.isAllMistakesStation) {
-      final assembly = ref
-          .read(mistakeDungeonAssemblerProvider)
-          .assembleForAllActiveMistakes(
-            mistakes: activeMistakesList,
-            questionsById: gameState.pack.questionsById,
-            nowMs: nowMs,
-            warmupFallbackPool: gameState.pack.questions,
-          );
+    } else if (isReview) {
+      final assembler = ref.read(mistakeDungeonAssemblerProvider);
+      final assembly = widget.isAllMistakesStation
+          ? assembler.assembleForAllActiveMistakes(
+              mistakes: activeMistakesList,
+              questionsById: gameState.pack.questionsById,
+              nowMs: nowMs,
+              warmupFallbackPool: warmups,
+            )
+          : assembler.assembleForDungeon(
+              dungeon: dungeon,
+              mistakes: activeMistakesList,
+              questionsById: gameState.pack.questionsById,
+              nowMs: nowMs,
+              warmupFallbackPool: warmups,
+            );
       if (assembly.isMistCleared) {
         _initializedSessionKey = _sessionKey;
         _mistClearedDungeon = dungeon;
@@ -172,53 +193,10 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
         _settlementErrorMessage = null;
         _isSettling = false;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) {
-            return;
-          }
+          if (!mounted || _mistClearedAssembly != assembly) return;
           _playSfx(SfxCue.victory, gameState.pack.packRoot);
           _speakScript(
-            const VoiceScript(
-              text: '太棒啦！所有错题迷雾都已经全部清空啦！要不要来一组轻松巩固热身呢？',
-              locale: 'zh-CN',
-              speed: 'slow',
-              audioStatus: 'tts_only',
-            ),
-            gameState.pack.packRoot,
-          );
-        });
-        return;
-      }
-      questions = assembly.questions;
-      activeMistakesMap = assembly.mistakeRecordsByQuestionId;
-    } else if (dungeon.challengeSource.mode == 'dynamic_mistakes') {
-      final assembly =
-          ref.read(mistakeDungeonAssemblerProvider).assembleForDungeon(
-                dungeon: dungeon,
-                mistakes: activeMistakesList,
-                questionsById: gameState.pack.questionsById,
-                nowMs: nowMs,
-                warmupFallbackPool: gameState.pack.questions,
-              );
-      if (assembly.isMistCleared) {
-        _initializedSessionKey = _sessionKey;
-        _mistClearedDungeon = dungeon;
-        _mistClearedAssembly = assembly;
-        _session = null;
-        _settlementResult = null;
-        _settlementErrorMessage = null;
-        _isSettling = false;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) {
-            return;
-          }
-          _playSfx(SfxCue.victory, gameState.pack.packRoot);
-          _speakScript(
-            const VoiceScript(
-              text: '迷雾已全部清空！目前没有待消灭的错题，可以返回地图或来做一组轻松热身哦！',
-              locale: 'zh-CN',
-              speed: 'slow',
-              audioStatus: 'tts_only',
-            ),
+            _emptyReviewScript(gameState, assembly),
             gameState.pack.packRoot,
           );
         });
@@ -360,6 +338,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     });
 
     if (eval != null) {
+      _scrollQuestionToTop();
       if (eval.isCorrect) {
         _playSfx(
           next.isBossBattle ? SfxCue.beamHit : SfxCue.correct,
@@ -408,6 +387,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       }
     });
 
+    if (isFullCorrect || isRetry) _scrollQuestionToTop();
     if (isFullCorrect) {
       _playSfx(
         next.isBossBattle ? SfxCue.beamHit : SfxCue.correct,
@@ -518,6 +498,8 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     String materialId,
     AppGameState gameState,
   ) async {
+    final material = gameState.pack.materialsById[materialId];
+    if (material == null || !gameState.courseScope.allowsMaterial(material)) return;
     _playSfx(SfxCue.tap, gameState.pack.packRoot);
     if (widget.onOpenMaterial != null) {
       widget.onOpenMaterial!(materialId);
@@ -530,8 +512,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       return;
     }
 
-    final material = gameState.pack.materialsById[materialId];
-    if (material == null || !mounted) {
+    if (!mounted) {
       return;
     }
     final showPinyin = _showPinyinOverride ?? gameState.showPinyinByDefault;
@@ -839,11 +820,20 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       );
     }
 
+    // Validate the route before starting the FSM or speaking the first prompt.
+    final dungeon = widget.overrideDungeon ?? gameState.pack.dungeonsById[widget.dungeonId];
+    final scope = gameState.courseScope;
+    if ((!widget.isAllMistakesStation &&
+            (dungeon == null || !scope.allowsDungeon(dungeon))) ||
+        (_initializedSessionKey == _sessionKey && _session != null &&
+            !_session!.questions.every(scope.allowsQuestion))) {
+      return const CourseUnavailable();
+    }
     _ensureSessionStarted(gameState);
 
     final companionId = profile.activeCompanionId;
     final evoStage = gameState.activeCompanionState?.evolutionStage ?? 1;
-    final showPinyin = _showPinyinOverride ?? gameState.showPinyinByDefault;
+    final preferPinyin = _showPinyinOverride ?? gameState.showPinyinByDefault;
 
     // Warm zero-mistake celebration view (never crashes on empty mistake pools)
     if (_mistClearedDungeon != null && _mistClearedAssembly != null) {
@@ -853,7 +843,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
         gameState: gameState,
         companionId: companionId,
         evolutionStage: evoStage,
-        showPinyin: showPinyin,
+        showPinyin: preferPinyin,
       );
     }
 
@@ -918,14 +908,19 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     }
 
     final question = session.currentQuestion;
+    final hasPinyin = question.hasDisplayPinyin(
+      guidedStep: session.currentGuidedStepAnswers.length,
+    );
+    final showPinyin = hasPinyin && preferPinyin;
     final isCorrectPhase = session.phase == PlaySessionPhase.feedbackCorrect;
     final isRetryPhase = session.phase == PlaySessionPhase.feedbackRetry;
     final showHintFooter =
         question.hintLadder.isNotEmpty && !isCorrectPhase;
     final recommendedMatId = session.directorSuggestion.recommendedMaterialId;
-    final recommendedMat = recommendedMatId == null
+    final linked = recommendedMatId == null
         ? null
         : gameState.pack.materialsById[recommendedMatId];
+    final recommendedMat = linked != null && scope.allowsMaterial(linked) ? linked : null;
 
     return Scaffold(
       backgroundColor: StudyBuddyColors.creamCanvas,
@@ -933,6 +928,76 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxHeight < 650;
+            final shallowTablet = compact && constraints.maxWidth >= 1000;
+            final sideBySide = shallowTablet &&
+                (question.gameplayType == 'ordering_sequence' ||
+                    question.gameplayType == 'matching_pairs');
+            final tiles = question.interaction.tileBank;
+            final shortFill = shallowTablet &&
+                question.gameplayType == 'fill_blank_tiles' &&
+                tiles.length <= 4 &&
+                tiles.every((tile) => tile.label.length <= 5);
+            // Keep three rows of 72dp cards or the equation and its tiles
+            // visible when system bars leave just 528dp for play.
+            final compactActivity = sideBySide || shortFill;
+            final stageFlex = compactActivity && constraints.maxHeight < 570
+                ? 23
+                : compact ? 30 : 35;
+            final prompt = _buildQuestionPromptRow(
+              question: question,
+              showPinyin: showPinyin,
+              pack: gameState.pack,
+              compact: compact,
+              sideBySide: sideBySide,
+            );
+            final interaction = QuestionInteractionPanel(
+              question: question,
+              sideBySide: sideBySide,
+              packRootPath: gameState.pack.packRoot,
+              packLocation: gameState.pack
+                  .locationForQuestion(question.questionId),
+              showPinyin: showPinyin,
+              isLockedCorrect: isCorrectPhase,
+              lastSubmittedAnswer:
+                  session.lastEvaluation?.submittedAnswer,
+              lastWasWrong: isRetryPhase,
+              retryShakeNonce: _retryShakeNonce,
+              fillBlankSubmitLabel:
+                  GameModeStageFactory.fillBlankSubmitLabel(
+                session.dungeon.gameMode?.kind,
+              ),
+              lockedGuidedStepAnswers:
+                  session.currentGuidedStepAnswers,
+              lastGuidedStepEvaluation:
+                  session.lastGuidedStepEvaluation,
+              onSubmitAnswer: (ans) =>
+                  _handleSubmitAnswer(ans, gameState),
+              onSubmitGuidedStep: (stepIdx, optId) =>
+                  _handleSubmitGuidedStep(
+                stepIdx,
+                optId,
+                gameState,
+              ),
+              onPlayListenAudio: () {
+                final audio =
+                    question.prompt.listenAudio ??
+                        question.prompt.voiceScript;
+                _speakQuestion(
+                  question,
+                  gameState.pack,
+                  audio,
+                );
+              },
+              onSpeakScript: (script) => _speakQuestion(
+                question,
+                gameState.pack,
+                script,
+              ),
+              onInteractionTap: () => _playSfx(
+                SfxCue.tap,
+                gameState.pack.packRoot,
+              ),
+            );
             return Padding(
               padding: EdgeInsets.all(compact ? 8 : 14),
               child: Column(
@@ -940,14 +1005,15 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                 children: <Widget>[
                   _buildTopBar(
                     session: session,
+                    hasPinyin: hasPinyin,
                     showPinyin: showPinyin,
                     gameState: gameState,
                     compact: compact,
                   ),
                   SizedBox(height: compact ? 6 : 10),
-                  // Upper light-game stage (~29-35% height, strategy dispatched)
+                  // Upper light-game stage (strategy dispatched)
                   Expanded(
-                    flex: compact ? 30 : 35,
+                    flex: stageFlex,
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(26),
@@ -972,7 +1038,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                   SizedBox(height: compact ? 6 : 10),
                   // Lower interactive question card + pinned bottom-right Hint Ladder trigger
                   Expanded(
-                    flex: compact ? 70 : 65,
+                    flex: 100 - stageFlex,
                     child: Container(
                       padding: EdgeInsets.fromLTRB(
                         compact ? 12 : 16,
@@ -992,143 +1058,125 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           Expanded(
-                            child: SingleChildScrollView(
+                            child: RawScrollbar(
                               controller: _questionScrollController,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: <Widget>[
-                                  _buildQuestionPromptRow(
-                                    question: question,
-                                    showPinyin: showPinyin,
-                                    pack: gameState.pack,
-                                    compact: compact,
-                                  ),
-                                  if (session.directorSuggestion.hasSuggestion &&
-                                      !isCorrectPhase) ...<Widget>[
-                                    const SizedBox(height: 8),
-                                    AdaptiveDirectorBubble(
-                                      suggestion: session.directorSuggestion,
-                                      companionId: companionId,
-                                      showPinyin: showPinyin,
-                                      recommendedMaterialTitle:
-                                          recommendedMat?.title,
-                                      onOpenL1Hint: () =>
-                                          _handleRequestHint(gameState),
-                                      onOpenMaterial: recommendedMatId != null
-                                          ? () =>
-                                              _handleOpenRecommendedMaterial(
-                                                recommendedMatId,
-                                                gameState,
-                                              )
-                                          : null,
-                                      onDismiss: () =>
-                                          _handleDismissDirector(gameState),
-                                    ),
-                                  ],
-                                  if (session.revealedHints.isNotEmpty &&
-                                      _isHintPanelExpanded &&
-                                      !isCorrectPhase) ...<Widget>[
-                                    const SizedBox(height: 8),
-                                    HintLadderPanel(
-                                      hintLadder: question.hintLadder,
-                                      revealedHintLevel:
-                                          session.revealedHintLevel,
-                                      showPinyin: showPinyin,
-                                      hintL1Penalty:
-                                          session.dungeon.starRules.hintL1Penalty,
-                                      companionId: companionId,
-                                      compact: compact,
-                                      onSpeakHint: (script) => _speakQuestion(
-                                        question,
-                                        gameState.pack,
-                                        script,
+                              thumbVisibility: true,
+                              interactive: false,
+                              thickness: 6,
+                              radius: const Radius.circular(6),
+                              thumbColor: StudyBuddyColors.forestLeaf,
+                              child: SingleChildScrollView(
+                                key: const ValueKey('session_question_scroll'),
+                                controller: _questionScrollController,
+                                padding: EdgeInsets.only(
+                                  // Keep the scroll cue beside short-screen
+                                  // answer cards and illustrations.
+                                  right: compact ? 12 : 0,
+                                  bottom: sideBySide ? 3 : 0,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    if (!sideBySide) prompt,
+                                    if (session.directorSuggestion.hasSuggestion &&
+                                        !isCorrectPhase) ...<Widget>[
+                                      const SizedBox(height: 8),
+                                      AdaptiveDirectorBubble(
+                                        suggestion: session.directorSuggestion,
+                                        companionId: companionId,
+                                        showPinyin: showPinyin,
+                                        recommendedMaterialTitle:
+                                            recommendedMat?.title,
+                                        onOpenL1Hint: () =>
+                                            _handleRequestHint(gameState),
+                                        onOpenMaterial: recommendedMat != null
+                                            ? () =>
+                                                _handleOpenRecommendedMaterial(
+                                                  recommendedMat.materialId,
+                                                  gameState,
+                                                )
+                                            : null,
+                                        onDismiss: () =>
+                                            _handleDismissDirector(gameState),
                                       ),
-                                      onRequestNextHint: session.hasMoreHints
-                                          ? () => _handleRequestHint(gameState)
-                                          : null,
-                                      onCollapse: () {
-                                        _playSfx(
-                                          SfxCue.tap,
-                                          gameState.pack.packRoot,
-                                        );
-                                        setState(() {
-                                          _isHintPanelExpanded = false;
-                                        });
-                                      },
-                                    ),
+                                    ],
+                                    if (session.revealedHints.isNotEmpty &&
+                                        _isHintPanelExpanded &&
+                                        !isCorrectPhase) ...<Widget>[
+                                      const SizedBox(height: 8),
+                                      HintLadderPanel(
+                                        hintLadder: question.hintLadder,
+                                        revealedHintLevel:
+                                            session.revealedHintLevel,
+                                        showPinyin: showPinyin,
+                                        hintL1Penalty:
+                                            session.dungeon.starRules.hintL1Penalty,
+                                        companionId: companionId,
+                                        compact: compact,
+                                        onSpeakHint: (script) => _speakQuestion(
+                                          question,
+                                          gameState.pack,
+                                          script,
+                                        ),
+                                        onRequestNextHint: session.hasMoreHints
+                                            ? () => _handleRequestHint(gameState)
+                                            : null,
+                                        onCollapse: () {
+                                          _playSfx(
+                                            SfxCue.tap,
+                                            gameState.pack.packRoot,
+                                          );
+                                          setState(() {
+                                            _isHintPanelExpanded = false;
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                    if (isRetryPhase &&
+                                        session.lastEvaluation != null) ...<Widget>[
+                                      const SizedBox(height: 8),
+                                      _buildGentleRetryBanner(
+                                        companionId: companionId,
+                                        feedbackText:
+                                            session.lastEvaluation!.feedbackText,
+                                      ),
+                                    ],
+                                    if (_settlementErrorMessage != null) ...<Widget>[
+                                      const SizedBox(height: 8),
+                                      _buildSettlementErrorBanner(
+                                        _settlementErrorMessage!,
+                                      ),
+                                    ],
+                                    if (isCorrectPhase &&
+                                        session.lastEvaluation != null) ...<Widget>[
+                                      if (!sideBySide) const SizedBox(height: 8),
+                                      _buildCorrectFeedbackBanner(
+                                        session: session,
+                                        gameState: gameState,
+                                        compact: compactActivity,
+                                      ),
+                                    ],
+                                    if (!sideBySide ||
+                                        isCorrectPhase ||
+                                        isRetryPhase ||
+                                        session.directorSuggestion.hasSuggestion ||
+                                        (session.revealedHints.isNotEmpty &&
+                                            _isHintPanelExpanded))
+                                      SizedBox(height: compact ? 8 : 12),
+                                    if (sideBySide)
+                                      Row(
+                                        key: const ValueKey('session_split_problem'),
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          SizedBox(width: 266, child: prompt),
+                                          const SizedBox(width: 16),
+                                          Expanded(child: interaction),
+                                        ],
+                                      )
+                                    else
+                                      interaction,
                                   ],
-                                  if (isRetryPhase &&
-                                      session.lastEvaluation != null) ...<Widget>[
-                                    const SizedBox(height: 8),
-                                    _buildGentleRetryBanner(
-                                      companionId: companionId,
-                                      feedbackText:
-                                          session.lastEvaluation!.feedbackText,
-                                    ),
-                                  ],
-                                  if (_settlementErrorMessage != null) ...<Widget>[
-                                    const SizedBox(height: 8),
-                                    _buildSettlementErrorBanner(
-                                      _settlementErrorMessage!,
-                                    ),
-                                  ],
-                                  if (isCorrectPhase &&
-                                      session.lastEvaluation != null) ...<Widget>[
-                                    const SizedBox(height: 8),
-                                    _buildCorrectFeedbackBanner(
-                                      session: session,
-                                      gameState: gameState,
-                                    ),
-                                  ],
-                                  SizedBox(height: compact ? 8 : 12),
-                                  QuestionInteractionPanel(
-                                    question: question,
-                                    packRootPath: gameState.pack.packRoot,
-                                    packLocation: gameState.pack
-                                        .locationForQuestion(question.questionId),
-                                    showPinyin: showPinyin,
-                                    isLockedCorrect: isCorrectPhase,
-                                    lastSubmittedAnswer:
-                                        session.lastEvaluation?.submittedAnswer,
-                                    lastWasWrong: isRetryPhase,
-                                    retryShakeNonce: _retryShakeNonce,
-                                    fillBlankSubmitLabel:
-                                        GameModeStageFactory.fillBlankSubmitLabel(
-                                      session.dungeon.gameMode?.kind,
-                                    ),
-                                    lockedGuidedStepAnswers:
-                                        session.currentGuidedStepAnswers,
-                                    lastGuidedStepEvaluation:
-                                        session.lastGuidedStepEvaluation,
-                                    onSubmitAnswer: (ans) =>
-                                        _handleSubmitAnswer(ans, gameState),
-                                    onSubmitGuidedStep: (stepIdx, optId) =>
-                                        _handleSubmitGuidedStep(
-                                      stepIdx,
-                                      optId,
-                                      gameState,
-                                    ),
-                                    onPlayListenAudio: () {
-                                      final audio =
-                                          question.prompt.listenAudio ??
-                                              question.prompt.voiceScript;
-                                      _speakQuestion(
-                                        question,
-                                        gameState.pack,
-                                        audio,
-                                      );
-                                    },
-                                    onSpeakScript: (script) => _speakQuestion(
-                                      question,
-                                      gameState.pack,
-                                      script,
-                                    ),
-                                    onInteractionTap: () => _playSfx(
-                                      SfxCue.tap,
-                                      gameState.pack.packRoot,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
@@ -1209,6 +1257,18 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     );
   }
 
+  VoiceScript _emptyReviewScript(AppGameState game, MistakeAssemblyResult assembly) {
+    final saved = savedReviewNotice(game);
+    return VoiceScript(
+      text: saved.isNotEmpty
+          ? saved
+          : assembly.skippedIncompatibleCount > 0
+          ? '这关没有待练题，其他题可以去错题清雾站复习。'
+          : '迷雾已全部清空！你把错题都打败啦，真是太棒的小探险家！',
+      locale: 'zh-CN', speed: 'slow', audioStatus: 'tts_only',
+    );
+  }
+
   Widget _buildMistClearedCelebrationView({
     required Dungeon dungeon,
     required MistakeAssemblyResult assembly,
@@ -1218,12 +1278,9 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     required bool showPinyin,
   }) {
     final hasWarmup = assembly.warmupQuestions.isNotEmpty;
-    const celebrationScript = VoiceScript(
-      text: '迷雾已全部清空！你把错题都打败啦，真是太棒的小探险家！',
-      locale: 'zh-CN',
-      speed: 'slow',
-      audioStatus: 'tts_only',
-    );
+    final saved = savedReviewNotice(gameState);
+    final allClear = saved.isEmpty && assembly.skippedIncompatibleCount == 0;
+    final celebrationScript = _emptyReviewScript(gameState, assembly);
 
     return Scaffold(
       backgroundColor: StudyBuddyColors.creamCanvas,
@@ -1278,9 +1335,10 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
                                       PinyinTextDisplay(
-                                        text: '迷雾已全部清空！',
-                                        pinyinText:
-                                            'mí wù yǐ quán bù qīng kōng',
+                                        text: allClear ? '迷雾已全部清空！' : '这关暂时没有待练题',
+                                        pinyinText: allClear
+                                            ? 'mí wù yǐ quán bù qīng kōng'
+                                            : 'zhè guān zàn shí méi yǒu dài liàn tí',
                                         showPinyin: showPinyin,
                                         textStyle: TextStyle(
                                           fontSize: compact ? 24 : 28,
@@ -1290,7 +1348,11 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        '「${dungeon.title}」里目前没有需要消灭的错题啦！你可以回星光岛继续探险，或者来一组轻松巩固热身！',
+                                        saved.isNotEmpty
+                                            ? saved
+                                            : hasWarmup
+                                            ? '可以回地图继续探险，或者来一组轻松巩固热身！'
+                                            : '回到地图，去看看其他冒险吧！',
                                         style: const TextStyle(
                                           fontSize: 15.5,
                                           fontWeight: FontWeight.w700,
@@ -1401,6 +1463,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
 
   Widget _buildTopBar({
     required PlaySessionState session,
+    required bool hasPinyin,
     required bool showPinyin,
     required AppGameState gameState,
     required bool compact,
@@ -1484,24 +1547,26 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        TactileGameButton(
-          key: const ValueKey<String>('bridge_pinyin_toggle_btn'),
-          onPressed: () {
-            _playSfx(SfxCue.tap, gameState.pack.packRoot);
-            setState(() => _showPinyinOverride = !showPinyin);
-          },
-          backgroundColor: showPinyin
-              ? StudyBuddyColors.forestSoft
-              : StudyBuddyColors.softParchment,
-          shadowColor: showPinyin
-              ? StudyBuddyColors.forestLeaf
-              : StudyBuddyColors.warmSand,
-          foregroundColor: StudyBuddyColors.inkPrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          debounceDuration: Duration.zero,
-          child: Text(showPinyin ? '拼音开' : '拼音关'),
-        ),
+        if (hasPinyin) ...<Widget>[
+          const SizedBox(width: 10),
+          TactileGameButton(
+            key: const ValueKey<String>('bridge_pinyin_toggle_btn'),
+            onPressed: () {
+              _playSfx(SfxCue.tap, gameState.pack.packRoot);
+              setState(() => _showPinyinOverride = !showPinyin);
+            },
+            backgroundColor: showPinyin
+                ? StudyBuddyColors.forestSoft
+                : StudyBuddyColors.softParchment,
+            shadowColor: showPinyin
+                ? StudyBuddyColors.forestLeaf
+                : StudyBuddyColors.warmSand,
+            foregroundColor: StudyBuddyColors.inkPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            debounceDuration: Duration.zero,
+            child: Text(showPinyin ? '拼音开' : '拼音关'),
+          ),
+        ],
       ],
     );
   }
@@ -1511,41 +1576,67 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     required bool showPinyin,
     required LoadedContentPack pack,
     required bool compact,
+    required bool sideBySide,
   }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        VoiceSpeakerButton(
-          key: const ValueKey<String>('bridge_prompt_voice_btn'),
-          size: StudyBuddyColors.minButtonHeight,
-          onPressed: () => _speakQuestion(question, pack),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: PinyinTextDisplay(
-            text: question.prompt.text,
-            pinyinText: question.prompt.pinyinText,
-            showPinyin: showPinyin,
-            textStyle: TextStyle(
-              fontSize: compact ? 18 : 20.5,
-              fontWeight: FontWeight.w900,
-              color: StudyBuddyColors.inkPrimary,
-              height: 1.32,
-            ),
-          ),
-        ),
-        if (question.prompt.media != null) ...<Widget>[
-          const SizedBox(width: 12),
-          PackArtworkView(
-            mediaRef: question.prompt.media,
-            fallbackKey: question.prompt.media!.path,
+    final voice = VoiceSpeakerButton(
+      key: const ValueKey<String>('bridge_prompt_voice_btn'),
+      size: StudyBuddyColors.minButtonHeight,
+      onPressed: () => _speakQuestion(question, pack),
+    );
+    final label = PinyinTextDisplay(
+      text: question.prompt.text,
+      pinyinText: question.prompt.pinyinText,
+      showPinyin: showPinyin,
+      textAlign: sideBySide ? TextAlign.center : TextAlign.start,
+      textStyle: TextStyle(
+        fontSize: compact ? 18 : 20.5,
+        fontWeight: FontWeight.w900,
+        color: StudyBuddyColors.inkPrimary,
+        height: 1.32,
+      ),
+    );
+    final media = question.prompt.media;
+    final picture = media == null
+        ? null
+        : PackArtworkView(
+            mediaRef: media,
+            fallbackKey: media.path,
             packRootPath: pack.packRoot,
             packLocation: pack.locationForQuestion(question.questionId),
-            width: compact ? 112 : 144,
-            height: compact ? 60 : 76,
+            width: sideBySide ? 152 : compact ? 112 : 144,
+            height: sideBySide ? 81 : compact ? 60 : 76,
             borderRadius: 16,
-          ),
-        ],
+          );
+    if (sideBySide) {
+      return Container(
+        constraints: const BoxConstraints(minHeight: 222),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: StudyBuddyColors.skySoft.withAlpha(160),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                voice,
+                if (picture != null) ...[const SizedBox(width: 12), picture],
+              ],
+            ),
+            const SizedBox(height: 12),
+            label,
+          ],
+        ),
+      );
+    }
+    return Row(
+      children: [
+        voice,
+        const SizedBox(width: 12),
+        Expanded(child: label),
+        if (picture != null) ...[const SizedBox(width: 12), picture],
       ],
     );
   }
@@ -1623,6 +1714,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
   Widget _buildCorrectFeedbackBanner({
     required PlaySessionState session,
     required AppGameState gameState,
+    required bool compact,
   }) {
     final isLastQuestion = session.currentIndex + 1 >= session.totalQuestions;
     final ctaLabel = _isSettling
@@ -1631,7 +1723,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
 
     return Container(
       key: const ValueKey<String>('bridge_correct_feedback_banner'),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: compact ? 3 : 10),
       decoration: BoxDecoration(
         color: StudyBuddyColors.forestSoft,
         borderRadius: BorderRadius.circular(18),

@@ -280,6 +280,7 @@ abstract class ExternalPackStore {
     required String packId,
     required LoadedContentPack builtinPack,
     required GameStorageBundle storage,
+    Future<void> Function()? beforeCommitHook,
   });
 }
 
@@ -308,6 +309,7 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
   Future<LoadedContentPack> persistPackAtomically({
     required Future<LoadedContentPack> Function(PackAssetSource) validate,
     required DecodedSbpArchive decoded,
+    required Uint8List archiveBytes,
     required InstalledPackRecord newRecord,
     required InstalledPackRecord? previousRecord,
     required GameStorageBundle storage,
@@ -695,6 +697,7 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
         return LoadedContentPack.fromParsed(live);
       },
       decoded: decoded,
+      archiveBytes: bytes,
       newRecord: newRecord,
       previousRecord: existingRecord,
       storage: storage,
@@ -717,6 +720,7 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
     required String packId,
     required LoadedContentPack builtinPack,
     required GameStorageBundle storage,
+    Future<void> Function()? beforeCommitHook,
   }) async {
     codec.validateSafePackId(packId);
 
@@ -766,6 +770,7 @@ abstract class BaseExternalPackStore implements ExternalPackStore {
 
     // Remove installed_packs row ONLY — never delete kp_mastery, dungeon_progress,
     // mistake_records, session_logs, inventory_items, or story_progress!
+    if (beforeCommitHook != null) await beforeCommitHook();
     await storage.profiles.deleteInstalledPack(packId);
     try {
       await deleteLocalPackPayload(packId);

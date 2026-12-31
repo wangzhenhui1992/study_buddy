@@ -188,18 +188,20 @@ class _StepByStepGuidedRendererState extends State<StepByStepGuidedRenderer> {
             ),
           ),
           const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: StudyBuddyColors.forestEmerald,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Text(
-              chosen.label,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: StudyBuddyColors.forestEmerald,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                chosen.label,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),

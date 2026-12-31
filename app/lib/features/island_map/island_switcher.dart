@@ -130,7 +130,7 @@ class _IslandPicker extends StatelessWidget {
                   itemBuilder: (context, i) {
                     final island = islands[i];
                     final selected = island.islandId == currentId;
-                    final dungeons = gameState.pack.dungeonsOnIsland(
+                    final dungeons = gameState.dungeonsOnIsland(
                       island.islandId,
                     );
                     final cleared = dungeons

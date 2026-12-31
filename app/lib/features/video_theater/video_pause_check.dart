@@ -156,6 +156,7 @@ class _VideoPauseCheckState extends ConsumerState<VideoPauseCheck> {
   Widget build(BuildContext context) {
     final prompt = _question.prompt;
     final hints = _question.hintLadder;
+    final showPinyin = widget.showPinyin && _question.hasDisplayPinyin();
     final assist = Column(
       children: [
         if (prompt.media != null)
@@ -183,7 +184,7 @@ class _VideoPauseCheckState extends ConsumerState<VideoPauseCheck> {
             key: const ValueKey('video_hint_btn'),
             hintLadder: hints,
             revealedHintLevel: _hintLevel,
-            showPinyin: widget.showPinyin,
+            showPinyin: showPinyin,
             isHighlighted: _answer?.isCorrect == false,
             enabled:
                 !_solved &&
@@ -196,7 +197,7 @@ class _VideoPauseCheckState extends ConsumerState<VideoPauseCheck> {
           HintLadderPanel(
             hintLadder: hints,
             revealedHintLevel: _hintLevel,
-            showPinyin: widget.showPinyin,
+            showPinyin: showPinyin,
             onSpeakHint: _speak,
             onRequestNextHint: _solved ? null : _hint,
             compact: true,
@@ -214,7 +215,7 @@ class _VideoPauseCheckState extends ConsumerState<VideoPauseCheck> {
               child: PinyinTextDisplay(
                 text: prompt.text,
                 pinyinText: prompt.pinyinText,
-                showPinyin: widget.showPinyin,
+                showPinyin: showPinyin,
               ),
             ),
             const SizedBox(width: 12),
@@ -234,7 +235,7 @@ class _VideoPauseCheckState extends ConsumerState<VideoPauseCheck> {
           question: _question,
           packRootPath: widget.location.rootPath,
           packLocation: widget.location,
-          showPinyin: widget.showPinyin,
+          showPinyin: showPinyin,
           isLockedCorrect: _solved,
           lastSubmittedAnswer: _answer?.submittedAnswer,
           lastWasWrong: _answer?.isCorrect == false,

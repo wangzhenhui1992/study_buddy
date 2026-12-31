@@ -77,10 +77,10 @@ class PackLocation {
 
   /// Synchronous byte lookup when backed by [MemoryPackAssetSource] (useful for
   /// `Image.memory` rendering on Web preview and widget tests).
-  Uint8List? tryReadBytesSync(String packRelativePath) {
+  Uint8List? tryReadBytesSync(String packRelativePath, {int? maxBytes}) {
     final backing = assetSource;
     if (backing is MemoryPackAssetSource) {
-      return backing.tryReadBytesSync(packRelativePath);
+      return backing.tryReadBytesSync(packRelativePath, maxBytes: maxBytes);
     }
     return null;
   }
@@ -218,16 +218,19 @@ class MemoryPackAssetSource implements PackAssetSource {
     return bytes;
   }
 
-  /// Synchronous byte lookup for Web preview / widget tests (`Image.memory`).
-  Uint8List? tryReadBytesSync(String packRelativePath) {
+  /// Check the optional size limit before copying binary assets for playback.
+  Uint8List? tryReadBytesSync(String packRelativePath, {int? maxBytes}) {
     final normalized = normalizePackRelativePath(packRelativePath);
     final binary = _binaryFiles[normalized];
     if (binary != null) {
+      if (maxBytes != null && binary.length > maxBytes) return null;
       return Uint8List.fromList(binary);
     }
     final text = _textFiles[normalized];
     if (text != null) {
-      return Uint8List.fromList(utf8.encode(text));
+      if (maxBytes != null && text.length > maxBytes) return null;
+      final bytes = utf8.encode(text);
+      return maxBytes != null && bytes.length > maxBytes ? null : bytes;
     }
     return null;
   }

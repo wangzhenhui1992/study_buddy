@@ -1820,7 +1820,7 @@ void main() {
     // Reject beforeCommitHook failure without mutating live store.
     await expectLater(
       store.restoreFromSnapshotJson(
-        jsonEncode(<String, dynamic>{'schema_version': 2}),
+        exportedJson,
         beforeCommitHook: () async => throw StateError('abort restore'),
       ),
       throwsStateError,

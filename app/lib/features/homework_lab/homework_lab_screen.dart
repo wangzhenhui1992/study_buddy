@@ -9,6 +9,8 @@ import '../../content_engine/content_engine.dart';
 import '../../data/audio/audio_voice_service.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/pack_models/pack_models.dart';
+import '../island_map/course_picker.dart';
+import '../island_map/course_unavailable.dart';
 import '../play_session/hint_ladder_panel.dart';
 import '../play_session/question_renderers/question_renderers.dart';
 import '../providers/providers.dart';
@@ -39,6 +41,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
   final ScrollController _workbenchScrollController = ScrollController();
 
   bool _filtersInitialized = false;
+  CourseBook? _linkedBook;
   String _selectedSubject = 'all';
   String? _selectedKpId;
   String? _activeQuestionId;
@@ -66,25 +69,31 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     super.dispose();
   }
 
-  void _ensureFiltersInitialized(LoadedContentPack pack) {
+  void _ensureFiltersInitialized(List<QuestionItem> questions) {
     if (_filtersInitialized) {
       return;
     }
     _filtersInitialized = true;
     if (widget.initialSubject != null &&
         widget.initialSubject!.isNotEmpty &&
-        pack.questions.any((q) => q.subject == widget.initialSubject)) {
+        questions.any((q) => q.subject == widget.initialSubject)) {
       _selectedSubject = widget.initialSubject!;
     }
-    if (widget.initialKpId != null &&
-        widget.initialKpId!.isNotEmpty &&
-        pack.questions.any((q) => q.kpIds.contains(widget.initialKpId))) {
-      _selectedKpId = widget.initialKpId!;
+    // A review link can point to a skill in another semester.
+    if (widget.initialKpId != null) {
+      final linked = questions.firstWhereOrNull(
+        (q) => q.kpIds.contains(widget.initialKpId) &&
+            (_selectedSubject == 'all' || q.subject == _selectedSubject),
+      );
+      if (linked != null) {
+        _selectedKpId = widget.initialKpId;
+        _linkedBook = (grade: linked.grade, semester: linked.semester);
+      }
     }
   }
 
-  List<QuestionItem> _filteredQuestions(LoadedContentPack pack) {
-    return pack.questions.where((q) {
+  List<QuestionItem> _filteredQuestions(List<QuestionItem> questions) {
+    return questions.where((q) {
       if (_selectedSubject != 'all' && q.subject != _selectedSubject) {
         return false;
       }
@@ -396,23 +405,37 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     }
 
     final pack = gameState.pack;
-    _ensureFiltersInitialized(pack);
+    if (widget.initialSubject != null &&
+        widget.initialSubject != 'all' &&
+        !gameState.courseScope.allowsSubject(widget.initialSubject!)) {
+      return const CourseUnavailable();
+    }
+    final available = gameState.practiceQuestions;
+    _ensureFiltersInitialized(available);
+    final selection = ref.watch(selectedCourseBookProvider);
+    final shelf = CourseShelf.of(
+      available,
+      (q) => (grade: q.grade, semester: q.semester),
+      preferred: gameState.preferredBook,
+      selection: _linkedBook ?? selection,
+    );
+    final questions = shelf.items;
 
-    final showPinyin = _showPinyinOverride ?? gameState.showPinyinByDefault;
     final companionId = profile.activeCompanionId;
     final evoStage = gameState.activeCompanionState?.evolutionStage ?? 1;
 
     final availableSubjects = <String>{
       for (final s in CurriculumMetadataStyle.kPreferredSubjectOrder)
-        if (pack.questions.any((q) => q.subject == s)) s,
-      for (final q in pack.questions)
+        if (questions.any((q) => q.subject == s)) s,
+      for (final q in questions)
         if (!CurriculumMetadataStyle.kPreferredSubjectOrder.contains(q.subject))
           q.subject,
     }.toList();
 
+    if (!availableSubjects.contains(_selectedSubject)) _selectedSubject = 'all';
     final subjectQuestions = _selectedSubject == 'all'
-        ? pack.questions
-        : pack.questions.where((q) => q.subject == _selectedSubject).toList();
+        ? questions
+        : questions.where((q) => q.subject == _selectedSubject).toList();
     final availableKpIds = <String>{
       for (final q in subjectQuestions) ...q.kpIds,
     }.toList();
@@ -420,7 +443,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
       _selectedKpId = null;
     }
 
-    final filtered = _filteredQuestions(pack);
+    final filtered = _filteredQuestions(questions);
     final activeQuestion = filtered.firstWhereOrNull(
           (q) => q.questionId == _activeQuestionId,
         ) ??
@@ -437,6 +460,12 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
       _mistakeSavedForCurrentQuestion = false;
     }
 
+    final hasPinyin = activeQuestion?.hasDisplayPinyin(
+          guidedStep: _guidedStepAnswers.length,
+        ) ??
+        false;
+    final showPinyin = hasPinyin &&
+        (_showPinyinOverride ?? gameState.showPinyinByDefault);
     return Scaffold(
       backgroundColor: StudyBuddyColors.creamCanvas,
       body: SafeArea(
@@ -453,19 +482,23 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                     children: <Widget>[
                       _buildTopBar(
                         pack: pack,
+                        questionCount: questions.length,
                         gameState: gameState,
+                        hasPinyin: hasPinyin,
                         showPinyin: showPinyin,
                         compact: compact,
                       ),
                       SizedBox(height: compact ? 6 : 10),
                       _buildFilterRow(
                         pack: pack,
+                        shelf: shelf,
                         availableSubjects: availableSubjects,
                         availableKpIds: availableKpIds,
                         compact: compact,
                       ),
                       SizedBox(height: compact ? 6 : 10),
                       Expanded(
+                        key: ValueKey((shelf.book, _selectedSubject, _selectedKpId)),
                         child: activeQuestion == null
                             ? _buildEmptyFilterState()
                             : Row(
@@ -511,7 +544,9 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
 
   Widget _buildTopBar({
     required LoadedContentPack pack,
+    required int questionCount,
     required AppGameState gameState,
+    required bool hasPinyin,
     required bool showPinyin,
     required bool compact,
   }) {
@@ -587,7 +622,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
-                    '题库 ${pack.questions.length} 题',
+                    '题库 $questionCount 题',
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w900,
@@ -623,30 +658,33 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
           ),
           const SizedBox(width: 8),
         ],
-        TactileGameButton(
-          key: const ValueKey<String>('homework_pinyin_btn'),
-          onPressed: () {
-            _playSfx(SfxCue.tap, pack.packRoot);
-            setState(() => _showPinyinOverride = !showPinyin);
-          },
-          minHeight: StudyBuddyColors.minButtonHeight,
-          backgroundColor: showPinyin
-              ? StudyBuddyColors.forestSoft
-              : StudyBuddyColors.softParchment,
-          shadowColor: showPinyin
-              ? StudyBuddyColors.forestLeaf
-              : StudyBuddyColors.warmSand,
-          foregroundColor: StudyBuddyColors.inkPrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          debounceDuration: Duration.zero,
-          child: Text(showPinyin ? '拼音开' : '拼音关'),
-        ),
+        if (hasPinyin) ...<Widget>[
+          TactileGameButton(
+            key: const ValueKey<String>('homework_pinyin_btn'),
+            onPressed: () {
+              _playSfx(SfxCue.tap, pack.packRoot);
+              setState(() => _showPinyinOverride = !showPinyin);
+            },
+            minHeight: StudyBuddyColors.minButtonHeight,
+            backgroundColor: showPinyin
+                ? StudyBuddyColors.forestSoft
+                : StudyBuddyColors.softParchment,
+            shadowColor: showPinyin
+                ? StudyBuddyColors.forestLeaf
+                : StudyBuddyColors.warmSand,
+            foregroundColor: StudyBuddyColors.inkPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            debounceDuration: Duration.zero,
+            child: Text(showPinyin ? '拼音开' : '拼音关'),
+          ),
+        ],
       ],
     );
   }
 
   Widget _buildFilterRow({
     required LoadedContentPack pack,
+    required CourseShelf<QuestionItem> shelf,
     required List<String> availableSubjects,
     required List<String> availableKpIds,
     required bool compact,
@@ -655,6 +693,16 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: <Widget>[
+          if (shelf.books.length > 1) ...[
+            CourseBookButton(
+              shelf: shelf,
+              onChange: () => setState(() {
+                _linkedBook = null;
+                _selectedKpId = null;
+              }),
+            ),
+            const SizedBox(width: 12),
+          ],
           TactileGameButton(
             key: const ValueKey<String>('homework_subject_all'),
             onPressed: () {
@@ -676,7 +724,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                 : StudyBuddyColors.inkPrimary,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             debounceDuration: Duration.zero,
-            child: Text('全部 (${pack.questions.length})'),
+            child: Text('全部 (${shelf.items.length})'),
           ),
           const SizedBox(width: 8),
           for (final subject in availableSubjects) ...<Widget>[
@@ -684,7 +732,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
               builder: (context) {
                 final meta = CurriculumMetadataStyle.subjectMeta(subject);
                 final count =
-                    pack.questions.where((q) => q.subject == subject).length;
+                    shelf.items.where((q) => q.subject == subject).length;
                 final selected = _selectedSubject == subject;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -837,7 +885,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${subjectMeta.label} · ${CurriculumMetadataStyle.gameplayTypeLabel(q.gameplayType)}',
+                          '${subjectMeta.label} · ${bookLabel(q.grade, q.semester)}',
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w900,
@@ -895,8 +943,12 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     final isWrong = eval != null && !eval.isCorrect && !_isLockedCorrect;
     final matchedDiag = eval?.matchedDiagnosis ??
         (isWrong ? question.errorDiagnosis.firstOrNull : null);
-    final recommendedMat = isWrong
+    final recommendation = isWrong
         ? _recommendedMaterialFor(pack, question, matchedDiag)
+        : null;
+    final recommendedMat = recommendation != null &&
+            gameState.courseScope.allowsMaterial(recommendation)
+        ? recommendation
         : null;
     final currentIdx =
         questions.indexWhere((q) => q.questionId == question.questionId);

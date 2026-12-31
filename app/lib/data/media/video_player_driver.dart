@@ -30,6 +30,8 @@ class VideoPlayerPlaybackDriver implements VideoPlaybackDriver {
       StreamController<VideoPlaybackState>.broadcast();
 
   VideoPlayerController? _controller;
+  Completer<void>? _cancelInitialization;
+  int _generation = 0;
   VideoPlaybackState _state = const VideoPlaybackState();
   Duration? _lastEmittedPosition;
   bool _disposed = false;
@@ -66,7 +68,9 @@ class VideoPlayerPlaybackDriver implements VideoPlaybackDriver {
     }
 
     source.validateOfflinePath();
+    final generation = ++_generation;
     await _disposeActiveController();
+    if (_disposed || generation != _generation) return;
 
     _emitState(
       _state.copyWith(
@@ -75,31 +79,21 @@ class VideoPlayerPlaybackDriver implements VideoPlaybackDriver {
       ),
     );
 
-    VideoPlayerController? candidate;
     try {
-      candidate = _controllerFactory(source);
-      await candidate.initialize();
-
-      if (_disposed) {
-        await candidate.dispose();
-        return;
-      }
+      // Keep ownership even before the first decoded frame. A platform that
+      // never finishes initialize still needs to receive dispose on exit.
+      final candidate = _controller = _controllerFactory(source);
+      final cancelled = _cancelInitialization = Completer<void>();
+      await Future.any<void>([candidate.initialize(), cancelled.future]);
+      if (_disposed || generation != _generation) return;
+      _cancelInitialization = null;
 
       final value = candidate.value;
       if (value.hasError) {
-        final message =
-            value.errorDescription ?? 'Offline video decoder initialization failed';
-        await candidate.dispose();
-        _emitState(
-          _state.copyWith(
-            status: VideoDriverStatus.error,
-            errorMessage: message,
-          ),
+        throw StateError(
+          value.errorDescription ?? 'Offline video decoder initialization failed',
         );
-        throw StateError(message);
       }
-
-      _controller = candidate;
       candidate.addListener(_handleControllerUpdate);
       _lastEmittedPosition = null;
 
@@ -115,19 +109,16 @@ class VideoPlayerPlaybackDriver implements VideoPlaybackDriver {
         forceEmitPosition: true,
       );
     } catch (error) {
-      if (candidate != null && !identical(candidate, _controller)) {
-        try {
-          await candidate.dispose();
-        } catch (_) {}
-      }
-      if (!_disposed) {
-        _emitState(
-          _state.copyWith(
-            status: VideoDriverStatus.error,
-            errorMessage: error.toString(),
-          ),
-        );
-      }
+      if (_disposed || generation != _generation) return;
+      // A failed platform creation can leave native disposal waiting for an
+      // ID indefinitely. Do not block the caller's storyboard on this.
+      unawaited(_disposeActiveController());
+      _emitState(
+        _state.copyWith(
+          status: VideoDriverStatus.error,
+          errorMessage: error.toString(),
+        ),
+      );
       rethrow;
     }
   }
@@ -235,7 +226,7 @@ class VideoPlayerPlaybackDriver implements VideoPlaybackDriver {
       return;
     }
     _disposed = true;
-    await _disposeActiveController();
+    final release = _disposeActiveController();
     _state = _state.copyWith(status: VideoDriverStatus.disposed);
     if (!_stateController.isClosed) {
       _stateController.add(_state);
@@ -244,14 +235,21 @@ class VideoPlayerPlaybackDriver implements VideoPlaybackDriver {
     if (!_positionController.isClosed) {
       await _positionController.close();
     }
+    await release;
   }
 
   Future<void> _disposeActiveController() async {
+    _cancelInitialization?.complete();
+    _cancelInitialization = null;
     final existing = _controller;
     _controller = null;
     if (existing != null) {
       existing.removeListener(_handleControllerUpdate);
-      await existing.dispose();
+      try {
+        await existing.dispose();
+      } catch (_) {
+        // The platform may already have released a failed decoder.
+      }
     }
   }
 

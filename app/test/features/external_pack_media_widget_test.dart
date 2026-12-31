@@ -143,6 +143,7 @@ void main() {
       );
       final session = scope.read(gameSessionControllerProvider.notifier);
       final router = scope.read(appRouterProvider);
+      scope.read(parentGateTokenProvider.notifier).grantAccess();
       await session.importExternalSbpBytes(await _mediaPack());
       await tester.pumpAndSettle();
       final pack = scope.read(gameSessionControllerProvider).requireValue.pack;

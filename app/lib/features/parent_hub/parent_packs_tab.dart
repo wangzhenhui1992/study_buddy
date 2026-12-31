@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/packs/external_pack_store_contract.dart';
+import '../../data/packs/grade_library.dart';
 import '../../data/packs/sbp_picker.dart';
 import '../../domain/sbp/sbp.dart';
 import '../providers/providers.dart';
 import '../shared/theme/theme.dart';
+import 'grade_library_shelf.dart';
 
 /// Parent-only offline library for verified, locally installed lesson packs.
 class ParentPacksTab extends ConsumerStatefulWidget {
@@ -66,7 +68,8 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
       gate.revoke();
       return false;
     }
-    return session == null || session == ref.read(parentGateTokenProvider);
+    return session == null ||
+        identical(session, ref.read(parentGateTokenProvider));
   }
 
   Future<void> _scan() async {
@@ -105,6 +108,8 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
 
   Future<void> _run(String label, Future<String?> Function() action) async {
     if (_busy || !_authorized()) return;
+    final session = ref.read(parentGateTokenProvider);
+    bool stillAuthorized() => mounted && _authorized(session: session);
     FocusScope.of(context).unfocus();
     setState(() {
       _progress = label;
@@ -112,15 +117,46 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
     });
     try {
       final message = await action();
-      if (message != null) _notify(message);
+      if (message != null && stillAuthorized()) _notify(message);
     } on SbpPackException catch (error) {
-      _notify(_failureMessage(error), error: true);
+      if (stillAuthorized()) _notify(_failureMessage(error), error: true);
     } catch (_) {
-      _notify('操作未完成。请检查本机文件和剩余空间，然后重试。', error: true);
+      if (stillAuthorized()) {
+        _notify('操作未完成。请检查本机文件和剩余空间，然后重试。', error: true);
+      }
     } finally {
       if (mounted) setState(() => _progress = null);
     }
   }
+
+  Future<void> _installGrade(GradeEdition book) => _run('正在安装年级课程…', () async {
+    final installed = book.installedIn(widget.gameState.installedPacks);
+    if (installed != null) {
+      final details = installed.version == book.version
+          ? '两个版本号相同，但文件内容不同。'
+          : '当前为 v${installed.version}，随应用提供的是 v${book.version}。';
+      if (!await _confirmChange(
+        title: '切换到随应用提供的课程？',
+        body:
+            '「${book.title}」已有其他版本。$details\n\n'
+            '切换会替换当前课程文件，保留学习记录。请保留原文件，以便需要时装回。',
+        confirm: '确认切换',
+      )) {
+        return null;
+      }
+    }
+    try {
+      return _receipt(
+        await _controller.installGradeEdition(
+          book,
+          replacingChecksum: installed?.checksum,
+        ),
+      );
+    } on FormatException {
+      _notify('课程文件与本机目录不符，未安装。请检查应用版本。', error: true);
+      return null;
+    }
+  });
 
   Future<void> _chooseFile() => _run('正在选择本机文件…', () async {
     final session = ref.read(parentGateTokenProvider);
@@ -155,31 +191,30 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
 
   String _receipt(ExternalPackImportResult receipt) {
     final title = receipt.installedPack.manifest.title;
-    final change = receipt.wasUpgrade
-        ? '已更新「$title」 · v${receipt.previousVersion} → v${receipt.version}'
-        : '已安装「$title」 · v${receipt.version}';
+    final change = !receipt.wasUpgrade
+        ? '已安装「$title」 · v${receipt.version}'
+        : receipt.previousVersion == receipt.version
+        ? '已重新安装「$title」 · v${receipt.version}'
+        : '已更新「$title」 · v${receipt.previousVersion} → v${receipt.version}';
     return '$change\nSHA-256 校验通过 · ${receipt.fileCount} 个文件 · '
         '${receipt.unitCount} 个单元 · ${receipt.dungeonCount} 个副本 · '
         '${receipt.videoCount} 节微课';
   }
 
-  Future<void> _remove(InstalledPackSummary pack) async {
-    if (_busy || !pack.canUninstall || !_authorized()) return;
+  Future<bool> _confirmChange({
+    required String title,
+    required String body,
+    required String confirm,
+  }) async {
     final session = ref.read(parentGateTokenProvider);
+    if (session == null || !_authorized(session: session)) return false;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const ValueKey('parent_packs_confirm_dialog'),
         scrollable: true,
-        title: const Text('确认卸载内容包？'),
-        content: SizedBox(
-          width: 400,
-          child: Text(
-            '卸载「${pack.title}」后，相关的副本与微课会从冒险地图和剧场移除。'
-            '孩子的学习记录、错题和已获得的奖励都会保留。\n\n'
-            '重新导入同一内容包后，可以接着学习。',
-          ),
-        ),
+        title: Text(title),
+        content: SizedBox(width: 400, child: Text(body)),
         actions: [
           TextButton(
             key: const ValueKey('parent_packs_confirm_cancel_btn'),
@@ -194,12 +229,25 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
               minimumSize: const Size(112, 56),
             ),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('确认卸载'),
+            child: Text(confirm),
           ),
         ],
       ),
     );
-    if (confirmed != true || !mounted || !_authorized(session: session)) return;
+    return confirmed == true && mounted && _authorized(session: session);
+  }
+
+  Future<void> _remove(InstalledPackSummary pack) async {
+    if (_busy || !pack.canUninstall || !_authorized()) return;
+    final confirmed = await _confirmChange(
+      title: '确认卸载内容包？',
+      body:
+          '卸载「${pack.title}」后，相关的副本与微课会从冒险地图和剧场移除。'
+          '孩子的学习记录、错题和已获得的奖励都会保留。\n\n'
+          '重新导入同一内容包后，可以接着学习。',
+      confirm: '确认卸载',
+    );
+    if (!confirmed || !mounted) return;
     await _run('正在卸载内容包…', () async {
       await _controller.uninstallExternalPack(pack.packId);
       return '已卸载「${pack.title}」。学习进度和已获得的奖励均已保留。';
@@ -213,6 +261,12 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
       return const Center(child: Text('请返回冒险，重新验证家长身份。'));
     }
 
+    final editions = {
+      for (final edition
+          in ref.watch(gradeEditionsProvider).valueOrNull ??
+              const <GradeEdition>[])
+        edition.packId: edition,
+    };
     final library = _section(
       title: '已安装的内容包',
       icon: Icons.auto_stories_rounded,
@@ -223,7 +277,7 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
       children: [
         for (final pack in widget.gameState.installedPacks) ...[
           const Divider(height: 26, color: StudyBuddyColors.warmSand),
-          _packRow(pack),
+          _packRow(pack, editions[pack.packId]),
         ],
       ],
     );
@@ -243,6 +297,12 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
                 _banner(notice.message, error: notice.error),
                 const SizedBox(height: 12),
               ],
+              GradeLibraryShelf(
+                game: widget.gameState,
+                busy: _busy,
+                install: _installGrade,
+              ),
+              const SizedBox(height: 14),
               if (wide)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,7 +461,7 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
     );
   }
 
-  Widget _packRow(InstalledPackSummary pack) {
+  Widget _packRow(InstalledPackSummary pack, GradeEdition? edition) {
     final missing = pack.isMissingLocalFiles || pack.loadError != null;
     final subjects = pack.subjects
         .map((code) => CurriculumMetadataStyle.subjectMeta(code).label)
@@ -422,7 +482,10 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(pack.title, style: _body),
+              Text(
+                missing && edition != null ? edition.title : pack.title,
+                style: _body,
+              ),
               const SizedBox(height: 5),
               Text(
                 [
@@ -435,7 +498,10 @@ class _ParentPacksTabState extends ConsumerState<ParentPacksTab> {
               const SizedBox(height: 5),
               if (missing)
                 Text(
-                  pack.isMissingLocalFiles
+                  edition != null
+                      ? '${pack.isMissingLocalFiles ? '本地文件缺失' : '课程未能加载'}，'
+                            '请在上方选择相应年级并点「安装课程」。'
+                      : pack.isMissingLocalFiles
                       ? '本地文件缺失，请重新导入对应的 .sbp 文件。'
                       : '内容未能加载。请补齐前置包或重新导入。',
                   style: _caption.copyWith(

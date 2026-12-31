@@ -1,9 +1,20 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:study_buddy/domain/backup/backup_archive_codec.dart';
 
 void main() {
   final appRoot = Directory.current;
+
+  test('Backup metadata records this build version', () {
+    final version = File('pubspec.yaml')
+        .readAsLinesSync()
+        .singleWhere((line) => line.startsWith('version:'))
+        .split(':')
+        .last
+        .trim();
+    expect(BackupArchiveCodec.kDefaultAppVersion, version);
+  });
 
   Map<String, List<String>> parsePubspecDependencySections(String yaml) {
     final sections = <String, List<String>>{

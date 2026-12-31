@@ -483,7 +483,7 @@ class HintLadderPanel extends StatelessWidget {
                 TactileGameButton(
                   key: const ValueKey<String>('hint_ladder_collapse_btn'),
                   onPressed: onCollapse,
-                  minHeight: 40,
+                  minHeight: StudyBuddyColors.minButtonHeight,
                   minWidth: 68,
                   borderRadius: 14,
                   backgroundColor: StudyBuddyColors.warmPaper,

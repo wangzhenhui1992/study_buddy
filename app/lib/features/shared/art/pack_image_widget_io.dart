@@ -21,28 +21,7 @@ class _PackFileImage extends FileImage {
   int get hashCode => Object.hash(super.hashCode, identityHashCode(location));
 }
 
-/// IO (Android / desktop / VM) local-file image builder for extracted external
-/// `.sbp` content packs, gracefully falling back to [fallback] if the file is
-/// missing or fails to decode.
-Widget buildLocalFilePackImage({
-  required String filePath,
-  required PackLocation packLocation,
-  required Widget fallback,
-  double? width,
-  double? height,
-  BoxFit fit = BoxFit.cover,
-  String? semanticLabel,
-}) {
-  final file = File(filePath);
-  if (!file.existsSync()) {
-    return fallback;
-  }
-  return Image(
-    image: _PackFileImage(file, packLocation),
-    width: width,
-    height: height,
-    fit: fit,
-    semanticLabel: semanticLabel,
-    errorBuilder: (_, _, _) => fallback,
-  );
+ImageProvider? resolvePackFile(String path, PackLocation location) {
+  final file = File(path);
+  return file.existsSync() ? _PackFileImage(file, location) : null;
 }
