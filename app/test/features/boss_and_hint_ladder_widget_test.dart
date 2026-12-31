@@ -16,51 +16,10 @@ import 'test_harness.dart';
 
 /// Delegating [GameStorageBundle] that throws once on `runSettlementTransaction`
 /// to verify `PlaySessionScreen`'s `try / catch / finally` settlement recovery.
-class _FailOnceSettlementStorageBundle implements GameStorageBundle {
-  _FailOnceSettlementStorageBundle(this._inner);
+class _FailOnceSettlementStorageBundle extends DelegatingGameStorageBundle {
+  _FailOnceSettlementStorageBundle(super.inner);
 
-  final GameStorageBundle _inner;
   int settlementAttempts = 0;
-
-  @override
-  ProfileRepository get profiles => _inner.profiles;
-
-  @override
-  CompanionInventoryRepository get companionInventory =>
-      _inner.companionInventory;
-
-  @override
-  StoryProgressRepository get stories => _inner.stories;
-
-  @override
-  DungeonProgressRepository get dungeons => _inner.dungeons;
-
-  @override
-  SessionLogRepository get sessions => _inner.sessions;
-
-  @override
-  Future<void> createProfileTransaction(CreateProfileRequest request) =>
-      _inner.createProfileTransaction(request);
-
-  @override
-  Future<void> completeStoryTransaction(
-    StoryCompletionWriteRequest request, {
-    Future<void> Function()? beforeCommitHook,
-  }) =>
-      _inner.completeStoryTransaction(
-        request,
-        beforeCommitHook: beforeCommitHook,
-      );
-
-  @override
-  Future<void> completePreviewTransaction(
-    PreviewCompletionWriteRequest request, {
-    Future<void> Function()? beforeCommitHook,
-  }) =>
-      _inner.completePreviewTransaction(
-        request,
-        beforeCommitHook: beforeCommitHook,
-      );
 
   @override
   Future<void> runSettlementTransaction(
@@ -71,14 +30,11 @@ class _FailOnceSettlementStorageBundle implements GameStorageBundle {
     if (settlementAttempts == 1) {
       throw StateError('Simulated local database busy during settlement');
     }
-    await _inner.runSettlementTransaction(
+    await inner.runSettlementTransaction(
       request,
       beforeCommitHook: beforeCommitHook,
     );
   }
-
-  @override
-  Future<void> close() => _inner.close();
 }
 
 void main() {

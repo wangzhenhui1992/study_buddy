@@ -176,7 +176,7 @@ app/                                    # （待技术选型确认后在 M1 初�
 
 ## 5. 本地数据模型（面向 1–5 年级全学科可扩展）
 
-核心 SQLite 表结构设计（严格区分「内容只读索引」与「用户成长状态」）：
+核心 SQLite 表结构设计（严格区分「内容只读索引」与「用户成长状态」，当前已落地 `schemaVersion = 2` 共 14 张表，支持 `archive` + `crypto` 纯 Dart 离线 `.sbk`/`.sbp` 校验与加盐 PIN 哈希）：
 
 | 表名 | 用途 | 扩展性关键设计 |
 |---|---|---|
@@ -185,10 +185,15 @@ app/                                    # （待技术选型确认后在 M1 初�
 | `kp_mastery` | 知识点掌握度（`profile_id`, `kp_id`, `mastery_score`, `attempts`, `correct_count`, `last_practiced_at`） | 主键绑定 `kp_id`，天然覆盖 1–5 年级全学科与跨版本迁移 |
 | `mistake_records` | 错题本与 SRS 状态（`question_id`, `kp_id`, `wrong_answer_json`, `error_tags`, `srs_stage`, `next_review_at`, `resolved_at`） | 支持错因统计与自动生成错题副本 |
 | `dungeon_progress` | 副本通关记录（`dungeon_id`, `best_stars`, `clear_count`, `unlocked`, `last_cleared_at`） | 支撑解锁链、重玩刷星与学情回顾 |
+| `companion_states` | 伙伴成长状态（`bond_points`, `evolution_stage`, `equipped_pet_gear_id`） | 3 阶段正向进化与 `pet_gear` 唯一事实源 |
+| `inventory_items` | 已解锁装扮、装备、锻造材料、摆件、技能与徽章（含 `quantity`, `upgrade_level`, `equipped_slot`） | 声明式引用 `gamification-catalog` ID，5 槽位与 4 树屋摆件槽位复用 |
+| `story_progress` | 已完成剧情章节与解锁绘本页（`story_id`, `storybook_page_id`, `last_choice_ids_json`） | 支撑树屋绘本画廊与防重复强制播片 |
 | `session_logs` | 单次学习流水（`scenario_type`, `subject`, `duration_sec`, `correct_rate`, `hints_used`, `created_at`） | 驱动每日时长上限、休息提醒与家长周报 |
-| `daily_quests` | 日/周任务实例与签到状态（`date_key`, `quest_type`, `target_count`, `progress_count`, `claimed`） | 按本地日期幂等生成，离线跨天自洽 |
-| `inventory_unlocks` | 已解锁装扮、伙伴、技能、徽章及伙伴亲密度 | 声明式引用 `gamification-catalog` ID |
-| `parent_settings` | 家长配置（PIN 哈希、启用年级/学科/单元范围、每日时长、休息间隔、每日任务数） | 独立表，仅允许通过 Parent Gate 写入 |
+| `daily_quests` | 日/周任务实例（`date_key`, `template_id`, `cadence`, `target_count`, `progress_count`, `claimed`） | 按本地日期/ISO 周幂等生成，离线跨天自洽 |
+| `streak_states` | 连续打卡、历史最长连胜、月度 2 张休息卡与里程碑记录 | 学习驱动自动签到，休息卡断签保护 |
+| `shop_weekly_purchases` | 星光商城 ISO 周限购计数（`profile_id`, `week_key`, `shop_item_id`, `purchase_count`） | 纯离线跨周自动刷新 |
+| `daily_pacing_states` | 每日护眼连续时长、累计学习秒数与家长延长额度 | 重启保持当日收尾状态，跨日重置 |
+| `parent_settings` | 家长配置（加盐 SHA-256 PIN 哈希、启用年级/学科、每日时长、护眼间隔、每日任务数、音频开关） | 独立表，仅允许通过 Parent Gate 写入 |
 
 ### 备份与恢复规范（`.sbk`）
 

@@ -13,16 +13,14 @@ import 'test_harness.dart';
 
 /// Delegating [GameStorageBundle] that injects configurable one-shot (or N-shot)
 /// persistence failures before succeeding on subsequent retries.
-class _FailOnceGameStorageBundle implements GameStorageBundle {
+class _FailOnceGameStorageBundle extends DelegatingGameStorageBundle {
   _FailOnceGameStorageBundle(
-    this._inner, {
+    super.inner, {
     this.failCreateProfileRemaining = 0,
     this.failCompleteStoryRemaining = 0,
     this.failCompletePreviewRemaining = 0,
     this.failSettlementRemaining = 0,
   });
-
-  final GameStorageBundle _inner;
 
   int failCreateProfileRemaining;
   int failCompleteStoryRemaining;
@@ -35,29 +33,13 @@ class _FailOnceGameStorageBundle implements GameStorageBundle {
   int settlementCalls = 0;
 
   @override
-  ProfileRepository get profiles => _inner.profiles;
-
-  @override
-  CompanionInventoryRepository get companionInventory =>
-      _inner.companionInventory;
-
-  @override
-  StoryProgressRepository get stories => _inner.stories;
-
-  @override
-  DungeonProgressRepository get dungeons => _inner.dungeons;
-
-  @override
-  SessionLogRepository get sessions => _inner.sessions;
-
-  @override
   Future<void> createProfileTransaction(CreateProfileRequest request) async {
     createProfileCalls += 1;
     if (failCreateProfileRemaining > 0) {
       failCreateProfileRemaining -= 1;
       throw StateError('Simulated transient createProfile failure');
     }
-    return _inner.createProfileTransaction(request);
+    return inner.createProfileTransaction(request);
   }
 
   @override
@@ -70,7 +52,7 @@ class _FailOnceGameStorageBundle implements GameStorageBundle {
       failCompleteStoryRemaining -= 1;
       throw StateError('Simulated transient completeStory failure');
     }
-    return _inner.completeStoryTransaction(
+    return inner.completeStoryTransaction(
       request,
       beforeCommitHook: beforeCommitHook,
     );
@@ -86,7 +68,7 @@ class _FailOnceGameStorageBundle implements GameStorageBundle {
       failCompletePreviewRemaining -= 1;
       throw StateError('Simulated transient completePreview failure');
     }
-    return _inner.completePreviewTransaction(
+    return inner.completePreviewTransaction(
       request,
       beforeCommitHook: beforeCommitHook,
     );
@@ -102,14 +84,11 @@ class _FailOnceGameStorageBundle implements GameStorageBundle {
       failSettlementRemaining -= 1;
       throw StateError('Simulated transient runSettlement failure');
     }
-    return _inner.runSettlementTransaction(
+    return inner.runSettlementTransaction(
       request,
       beforeCommitHook: beforeCommitHook,
     );
   }
-
-  @override
-  Future<void> close() => _inner.close();
 }
 
 void main() {

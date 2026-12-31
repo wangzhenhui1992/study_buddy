@@ -44,6 +44,9 @@ class _StoreState {
     List<MistakeRecord>? mistakes,
     Map<String, DailyQuestRecord>? dailyQuests,
     Map<String, ParentSettingsRecord>? parentSettings,
+    Map<String, StreakStateRecord>? streakStates,
+    Map<String, ShopWeeklyPurchaseRecord>? shopWeeklyPurchases,
+    Map<String, DailyPacingStateRecord>? dailyPacingStates,
     this.nextSessionLogId = 1,
     this.nextMistakeId = 1,
   })  : profiles = profiles ?? <String, ChildProfile>{},
@@ -56,7 +59,12 @@ class _StoreState {
         sessionLogs = sessionLogs ?? <SessionLogRecord>[],
         mistakes = mistakes ?? <MistakeRecord>[],
         dailyQuests = dailyQuests ?? <String, DailyQuestRecord>{},
-        parentSettings = parentSettings ?? <String, ParentSettingsRecord>{};
+        parentSettings = parentSettings ?? <String, ParentSettingsRecord>{},
+        streakStates = streakStates ?? <String, StreakStateRecord>{},
+        shopWeeklyPurchases =
+            shopWeeklyPurchases ?? <String, ShopWeeklyPurchaseRecord>{},
+        dailyPacingStates =
+            dailyPacingStates ?? <String, DailyPacingStateRecord>{};
 
   final Map<String, ChildProfile> profiles;
   final Map<String, InstalledPackRecord> installedPacks;
@@ -69,13 +77,16 @@ class _StoreState {
   final List<MistakeRecord> mistakes;
   final Map<String, DailyQuestRecord> dailyQuests;
   final Map<String, ParentSettingsRecord> parentSettings;
+  final Map<String, StreakStateRecord> streakStates;
+  final Map<String, ShopWeeklyPurchaseRecord> shopWeeklyPurchases;
+  final Map<String, DailyPacingStateRecord> dailyPacingStates;
   int nextSessionLogId;
   int nextMistakeId;
 
   _StoreState clone() => _StoreState.fromJson(toJson());
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'schema_version': 1,
+        'schema_version': WebLocalGameStore.currentSchemaVersion,
         'next_session_log_id': nextSessionLogId,
         'next_mistake_id': nextMistakeId,
         'profiles': profiles.values.map((e) => e.toJson()).toList(),
@@ -92,6 +103,11 @@ class _StoreState {
         'daily_quests': dailyQuests.values.map((e) => e.toJson()).toList(),
         'parent_settings':
             parentSettings.values.map((e) => e.toJson()).toList(),
+        'streak_states': streakStates.values.map((e) => e.toJson()).toList(),
+        'shop_weekly_purchases':
+            shopWeeklyPurchases.values.map((e) => e.toJson()).toList(),
+        'daily_pacing_states':
+            dailyPacingStates.values.map((e) => e.toJson()).toList(),
       };
 
   factory _StoreState.fromJson(Map<String, dynamic> json) {
@@ -154,13 +170,38 @@ class _StoreState {
           ParentSettingsRecord.fromJson(Map<String, dynamic>.from(raw as Map));
       state.parentSettings[item.profileId] = item;
     }
+    // v2 collections — gracefully default to empty when upgrading from a v1 snapshot.
+    for (final raw in json['streak_states'] as List<dynamic>? ?? const []) {
+      final item =
+          StreakStateRecord.fromJson(Map<String, dynamic>.from(raw as Map));
+      state.streakStates[item.profileId] = item;
+    }
+    for (final raw
+        in json['shop_weekly_purchases'] as List<dynamic>? ?? const []) {
+      final item = ShopWeeklyPurchaseRecord.fromJson(
+        Map<String, dynamic>.from(raw as Map),
+      );
+      state.shopWeeklyPurchases[
+          _tripleKey(item.profileId, item.weekKey, item.shopItemId)] = item;
+    }
+    for (final raw
+        in json['daily_pacing_states'] as List<dynamic>? ?? const []) {
+      final item = DailyPacingStateRecord.fromJson(
+        Map<String, dynamic>.from(raw as Map),
+      );
+      state.dailyPacingStates[_pairKey(item.profileId, item.dateKey)] = item;
+    }
     return state;
   }
 }
 
 String _pairKey(String a, String b) => '$a::$b';
+String _tripleKey(String a, String b, String c) => '$a::$b::$c';
 
-/// Zero-WASM lightweight local store implementing all 5 domain repositories and
+bool _shouldUpdateMistakeInPlace(MistakeRecord record) =>
+    record.id != null || record.srsStage > 0 || record.resolvedAt != null;
+
+/// Zero-WASM lightweight local store implementing all 7 domain repositories and
 /// atomic transactions over an in-memory state + JSON snapshot backend.
 class WebLocalGameStore implements GameStorageBundle {
   WebLocalGameStore({
@@ -173,7 +214,11 @@ class WebLocalGameStore implements GameStorageBundle {
     _storiesRepo = _WebStoryProgressRepository(this);
     _dungeonsRepo = _WebDungeonProgressRepository(this);
     _sessionsRepo = _WebSessionLogRepository(this);
+    _shopPurchasesRepo = _WebShopPurchaseRepository(this);
+    _streakPacingRepo = _WebStreakPacingRepository(this);
   }
+
+  static const int currentSchemaVersion = 2;
 
   final KeyValueStoreBackend _backend;
   final String storageKey;
@@ -184,6 +229,8 @@ class WebLocalGameStore implements GameStorageBundle {
   late final StoryProgressRepository _storiesRepo;
   late final DungeonProgressRepository _dungeonsRepo;
   late final SessionLogRepository _sessionsRepo;
+  late final ShopPurchaseRepository _shopPurchasesRepo;
+  late final StreakPacingRepository _streakPacingRepo;
 
   @override
   ProfileRepository get profiles => _profilesRepo;
@@ -201,6 +248,58 @@ class WebLocalGameStore implements GameStorageBundle {
   @override
   SessionLogRepository get sessions => _sessionsRepo;
 
+  @override
+  ShopPurchaseRepository get shopPurchases => _shopPurchasesRepo;
+
+  @override
+  StreakPacingRepository get streakPacing => _streakPacingRepo;
+
+  /// Exports a canonical JSON-serializable map containing `schema_version = 2`
+  /// and all 14 collections for offline `.sbk` Web backup.
+  Map<String, dynamic> exportSnapshotMap() => _state.toJson();
+
+  /// Exports a canonical JSON snapshot string for offline `.sbk` Web backup.
+  String exportSnapshotJson() => jsonEncode(_state.toJson());
+
+  /// Validates and atomically replaces the in-memory and persisted Web store
+  /// state from a decoded snapshot map (supporting `schema_version` 1..2).
+  /// Any parse, schema version, or commit-hook error leaves live state untouched.
+  Future<void> restoreFromSnapshotMap(
+    Map<String, dynamic> snapshot, {
+    Future<void> Function()? beforeCommitHook,
+  }) async {
+    final rawVersion = snapshot['schema_version'];
+    if (rawVersion is! int ||
+        rawVersion < 1 ||
+        rawVersion > currentSchemaVersion) {
+      throw FormatException(
+        'Unsupported Web snapshot schema_version: $rawVersion '
+        '(supported: 1..$currentSchemaVersion)',
+      );
+    }
+    final draft = _StoreState.fromJson(snapshot);
+    if (beforeCommitHook != null) {
+      await beforeCommitHook();
+    }
+    _state = draft;
+    _persist();
+  }
+
+  /// Validates and atomically replaces the Web store state from a JSON string.
+  Future<void> restoreFromSnapshotJson(
+    String rawJson, {
+    Future<void> Function()? beforeCommitHook,
+  }) async {
+    final decoded = jsonDecode(rawJson);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Web backup snapshot root must be a JSON object');
+    }
+    await restoreFromSnapshotMap(
+      decoded,
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
   _StoreState _loadInitialState() {
     try {
       final raw = _backend.read(storageKey);
@@ -209,7 +308,13 @@ class WebLocalGameStore implements GameStorageBundle {
       }
       final decoded = jsonDecode(raw);
       if (decoded is Map<String, dynamic>) {
-        return _StoreState.fromJson(decoded);
+        final rawVersion = decoded['schema_version'];
+        if (rawVersion == null ||
+            (rawVersion is int &&
+                rawVersion >= 1 &&
+                rawVersion <= currentSchemaVersion)) {
+          return _StoreState.fromJson(decoded);
+        }
       }
     } catch (_) {
       // Corrupt or unavailable snapshot gracefully falls back to clean store.
@@ -329,6 +434,18 @@ class WebLocalGameStore implements GameStorageBundle {
       targetIndex = target.mistakes.indexWhere((m) => m.id == clean.id);
     }
     if (targetIndex < 0) {
+      // Prefer active row for `(profileId, questionId)` first.
+      for (var i = target.mistakes.length - 1; i >= 0; i--) {
+        final m = target.mistakes[i];
+        if (m.profileId == clean.profileId &&
+            m.questionId == clean.questionId &&
+            m.resolvedAt == null) {
+          targetIndex = i;
+          break;
+        }
+      }
+    }
+    if (targetIndex < 0) {
       for (var i = target.mistakes.length - 1; i >= 0; i--) {
         final m = target.mistakes[i];
         if (m.profileId == clean.profileId &&
@@ -340,11 +457,14 @@ class WebLocalGameStore implements GameStorageBundle {
     }
 
     if (targetIndex >= 0) {
-      final existingId = target.mistakes[targetIndex].id;
-      final existingCreatedAt = target.mistakes[targetIndex].createdAt;
+      final existing = target.mistakes[targetIndex];
+      final mergedTags = dedupedTags.isEmpty
+          ? existing.errorTags
+          : _mergeUniqueTags(existing.errorTags, dedupedTags);
       target.mistakes[targetIndex] = clean.copyWith(
-        id: existingId,
-        createdAt: existingCreatedAt,
+        id: existing.id,
+        errorTags: mergedTags,
+        createdAt: existing.createdAt,
       );
     } else {
       final id = target.nextMistakeId++;
@@ -432,7 +552,7 @@ class WebLocalGameStore implements GameStorageBundle {
         draft.sessionLogs.add(request.sessionLog.copyWith(id: logId));
 
         for (final mistake in request.mistakeUpdates) {
-          if (mistake.id != null) {
+          if (_shouldUpdateMistakeInPlace(mistake)) {
             _updateMistakeInState(draft, mistake);
           } else {
             _upsertMistakeInState(draft, mistake);
@@ -508,7 +628,7 @@ class WebLocalGameStore implements GameStorageBundle {
         final handledQuestionIds = <String>{};
         for (final update in request.mistakeUpdates) {
           handledQuestionIds.add(update.questionId);
-          if (update.id != null) {
+          if (_shouldUpdateMistakeInPlace(update)) {
             _updateMistakeInState(draft, update);
           } else {
             _upsertMistakeInState(draft, update);
@@ -520,6 +640,470 @@ class WebLocalGameStore implements GameStorageBundle {
             continue;
           }
           _upsertMistakeInState(draft, mistake);
+        }
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> feedCompanionTransaction(
+    FeedCompanionRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        if (request.snackQuantity <= 0) {
+          throw ArgumentError.value(
+            request.snackQuantity,
+            'snackQuantity',
+            'Must be > 0',
+          );
+        }
+        final snackKey = _pairKey(request.profileId, request.snackRewardId);
+        final snack = draft.inventory[snackKey];
+        if (snack == null || snack.quantity < request.snackQuantity) {
+          throw StateError(
+            'Insufficient pet snack ${request.snackRewardId} '
+            '(have ${snack?.quantity ?? 0}, need ${request.snackQuantity})',
+          );
+        }
+        draft.inventory[snackKey] = snack.copyWith(
+          quantity: snack.quantity - request.snackQuantity,
+          updatedAt: request.nowMs,
+        );
+
+        final compKey = _pairKey(
+          request.profileId,
+          request.updatedCompanion.companionId,
+        );
+        final existingComp = draft.companions[compKey];
+        final incoming = request.updatedCompanion;
+        final safeCompanion = existingComp == null
+            ? incoming
+            : incoming.copyWith(
+                bondPoints: incoming.bondPoints < existingComp.bondPoints
+                    ? existingComp.bondPoints
+                    : incoming.bondPoints,
+                evolutionStage:
+                    incoming.evolutionStage < existingComp.evolutionStage
+                        ? existingComp.evolutionStage
+                        : incoming.evolutionStage,
+                unlockedAt: existingComp.unlockedAt,
+                updatedAt: request.nowMs,
+              );
+        draft.companions[compKey] = safeCompanion;
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> switchCompanionTransaction(
+    SwitchCompanionRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        final profile = draft.profiles[request.profileId];
+        if (profile == null) {
+          throw StateError('Profile not found: ${request.profileId}');
+        }
+        final compKey = _pairKey(request.profileId, request.companionId);
+        if (!draft.companions.containsKey(compKey)) {
+          draft.companions[compKey] = request.initialCompanionState ??
+              CompanionStateRecord(
+                profileId: request.profileId,
+                companionId: request.companionId,
+                bondPoints: 0,
+                evolutionStage: 1,
+                unlockedAt: request.nowMs,
+                updatedAt: request.nowMs,
+              );
+        }
+        draft.profiles[request.profileId] = profile.copyWith(
+          activeCompanionId: request.companionId,
+          updatedAt: request.nowMs,
+        );
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> equipInventorySlotTransaction(
+    EquipInventorySlotRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        final slot = request.slot.trim();
+        if (slot.isEmpty || slot == 'pet_gear') {
+          throw ArgumentError.value(
+            request.slot,
+            'slot',
+            'pet_gear must use equipPetGearTransaction; slot cannot be empty',
+          );
+        }
+
+        InventoryItemRecord? targetItem;
+        if (request.rewardId != null) {
+          targetItem =
+              draft.inventory[_pairKey(request.profileId, request.rewardId!)];
+          if (targetItem == null || targetItem.quantity <= 0) {
+            throw StateError(
+              'Cannot equip unowned item ${request.rewardId} in slot $slot',
+            );
+          }
+        }
+
+        // Clear any existing item currently equipped in the same slot.
+        final keysToClear = <String>[];
+        for (final entry in draft.inventory.entries) {
+          final item = entry.value;
+          if (item.profileId == request.profileId &&
+              item.equippedSlot == slot &&
+              item.rewardId != request.rewardId) {
+            keysToClear.add(entry.key);
+          }
+        }
+        for (final key in keysToClear) {
+          final oldItem = draft.inventory[key]!;
+          draft.inventory[key] = oldItem.copyWith(
+            clearEquippedSlot: true,
+            updatedAt: request.nowMs,
+          );
+        }
+
+        if (targetItem != null) {
+          draft.inventory[_pairKey(request.profileId, targetItem.rewardId)] =
+              targetItem.copyWith(
+            equippedSlot: slot,
+            updatedAt: request.nowMs,
+          );
+        }
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> equipPetGearTransaction(
+    EquipPetGearRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        final compKey = _pairKey(request.profileId, request.companionId);
+        final companion = draft.companions[compKey];
+        if (companion == null) {
+          throw StateError(
+            'Companion ${request.companionId} is not unlocked for ${request.profileId}',
+          );
+        }
+        if (request.petGearRewardId != null) {
+          final gearItem = draft.inventory[
+              _pairKey(request.profileId, request.petGearRewardId!)];
+          if (gearItem == null || gearItem.quantity <= 0) {
+            throw StateError(
+              'Cannot equip unowned pet gear ${request.petGearRewardId}',
+            );
+          }
+        }
+        draft.companions[compKey] = companion.copyWith(
+          equippedPetGearId: request.petGearRewardId,
+          clearEquippedPetGear: request.petGearRewardId == null,
+          updatedAt: request.nowMs,
+        );
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> executeForgeTransaction(
+    ForgeTransactionRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        if (request.recipeType != 'craft' &&
+            request.recipeType != 'upgrade' &&
+            request.recipeType != 'synthesize') {
+          throw ArgumentError.value(
+            request.recipeType,
+            'recipeType',
+            'Must be craft, upgrade, or synthesize',
+          );
+        }
+        if (request.stardustCost < 0) {
+          throw ArgumentError.value(
+            request.stardustCost,
+            'stardustCost',
+            'Must be >= 0',
+          );
+        }
+        if (request.outputQuantity <= 0) {
+          throw ArgumentError.value(
+            request.outputQuantity,
+            'outputQuantity',
+            'Must be > 0',
+          );
+        }
+
+        final profile = draft.profiles[request.profileId];
+        if (profile == null) {
+          throw StateError('Profile not found: ${request.profileId}');
+        }
+        if (profile.stardust < request.stardustCost) {
+          throw StateError(
+            'Insufficient stardust (have ${profile.stardust}, need ${request.stardustCost})',
+          );
+        }
+
+        for (final entry in request.consumedIngredients.entries) {
+          if (entry.value <= 0) {
+            throw ArgumentError.value(
+              entry.value,
+              'consumedIngredients[${entry.key}]',
+              'Must be > 0',
+            );
+          }
+          final item = draft.inventory[_pairKey(request.profileId, entry.key)];
+          if (item == null || item.quantity < entry.value) {
+            throw StateError(
+              'Insufficient ingredient ${entry.key} '
+              '(have ${item?.quantity ?? 0}, need ${entry.value})',
+            );
+          }
+        }
+
+        InventoryItemRecord? existingUpgradeTarget;
+        if (request.recipeType == 'upgrade') {
+          final targetLevel = request.targetUpgradeLevel;
+          if (targetLevel == null || targetLevel < 2) {
+            throw ArgumentError.value(
+              targetLevel,
+              'targetUpgradeLevel',
+              'Upgrade recipe requires targetUpgradeLevel >= 2',
+            );
+          }
+          existingUpgradeTarget = draft.inventory[
+              _pairKey(request.profileId, request.outputRewardId)];
+          if (existingUpgradeTarget == null ||
+              existingUpgradeTarget.quantity <= 0) {
+            throw StateError(
+              'Cannot upgrade unowned item ${request.outputRewardId}',
+            );
+          }
+          if (existingUpgradeTarget.upgradeLevel >= targetLevel) {
+            throw StateError(
+              'Item ${request.outputRewardId} is already at level '
+              '${existingUpgradeTarget.upgradeLevel} (target: $targetLevel)',
+            );
+          }
+        }
+
+        // Deduct stardust and consumed ingredients.
+        draft.profiles[request.profileId] = profile.copyWith(
+          stardust: profile.stardust - request.stardustCost,
+          updatedAt: request.nowMs,
+        );
+
+        for (final entry in request.consumedIngredients.entries) {
+          final key = _pairKey(request.profileId, entry.key);
+          final item = draft.inventory[key]!;
+          draft.inventory[key] = item.copyWith(
+            quantity: item.quantity - entry.value,
+            updatedAt: request.nowMs,
+          );
+        }
+
+        // Grant forged output or apply star upgrade.
+        if (request.recipeType == 'upgrade') {
+          final key = _pairKey(request.profileId, request.outputRewardId);
+          final current = draft.inventory[key]!;
+          draft.inventory[key] = current.copyWith(
+            upgradeLevel: request.targetUpgradeLevel!,
+            updatedAt: request.nowMs,
+          );
+        } else {
+          _addInventoryInState(
+            draft,
+            profileId: request.profileId,
+            rewardId: request.outputRewardId,
+            category: request.outputCategory,
+            delta: request.outputQuantity,
+            nowMs: request.nowMs,
+          );
+        }
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> executeShopPurchaseTransaction(
+    ShopPurchaseTransactionRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        if (request.stardustPrice < 0) {
+          throw ArgumentError.value(
+            request.stardustPrice,
+            'stardustPrice',
+            'Must be >= 0',
+          );
+        }
+        if (request.quantity <= 0) {
+          throw ArgumentError.value(
+            request.quantity,
+            'quantity',
+            'Must be > 0',
+          );
+        }
+        if (request.weekKey.trim().isEmpty) {
+          throw ArgumentError.value(
+            request.weekKey,
+            'weekKey',
+            'Must not be empty',
+          );
+        }
+
+        final profile = draft.profiles[request.profileId];
+        if (profile == null) {
+          throw StateError('Profile not found: ${request.profileId}');
+        }
+        if (profile.stardust < request.stardustPrice) {
+          throw StateError(
+            'Insufficient stardust (have ${profile.stardust}, need ${request.stardustPrice})',
+          );
+        }
+
+        final purchaseKey =
+            _tripleKey(request.profileId, request.weekKey, request.shopItemId);
+        final existingPurchase = draft.shopWeeklyPurchases[purchaseKey];
+        final currentCount = existingPurchase?.purchasedCount ?? 0;
+        if (request.stockLimitPerWeek != null &&
+            currentCount >= request.stockLimitPerWeek!) {
+          throw StateError(
+            'Weekly stock limit (${request.stockLimitPerWeek}) reached for '
+            '${request.shopItemId} in ${request.weekKey}',
+          );
+        }
+
+        draft.profiles[request.profileId] = profile.copyWith(
+          stardust: profile.stardust - request.stardustPrice,
+          updatedAt: request.nowMs,
+        );
+
+        _addInventoryInState(
+          draft,
+          profileId: request.profileId,
+          rewardId: request.rewardId,
+          category: request.rewardCategory,
+          delta: request.quantity,
+          nowMs: request.nowMs,
+        );
+
+        draft.shopWeeklyPurchases[purchaseKey] = ShopWeeklyPurchaseRecord(
+          profileId: request.profileId,
+          weekKey: request.weekKey,
+          shopItemId: request.shopItemId,
+          purchasedCount: currentCount + 1,
+          updatedAt: request.nowMs,
+        );
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> claimQuestRewardTransaction(
+    QuestClaimWriteRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        final existingQuest = draft.dailyQuests[request.questId];
+        if (existingQuest == null ||
+            existingQuest.profileId != request.profileId) {
+          throw StateError('Quest not found: ${request.questId}');
+        }
+        if (existingQuest.claimed) {
+          throw StateError('Quest already claimed: ${request.questId}');
+        }
+        if (!existingQuest.isCompleted) {
+          throw StateError(
+            'Quest ${request.questId} is not completed '
+            '(${existingQuest.progressCount}/${existingQuest.targetCount})',
+          );
+        }
+
+        draft.dailyQuests[request.questId] = existingQuest.copyWith(
+          claimed: true,
+          updatedAt: request.nowMs,
+        );
+        draft.profiles[request.updatedProfile.id] = request.updatedProfile;
+
+        if (request.bonusRewardId != null && request.bonusRewardQuantity > 0) {
+          _addInventoryInState(
+            draft,
+            profileId: request.profileId,
+            rewardId: request.bonusRewardId!,
+            category: request.bonusRewardCategory ?? 'badge',
+            delta: request.bonusRewardQuantity,
+            nowMs: request.nowMs,
+          );
+        }
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> recordStreakCheckinTransaction(
+    StreakCheckinWriteRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        draft.streakStates[request.profileId] = request.streakState;
+
+        if (request.updatedProfile != null) {
+          draft.profiles[request.updatedProfile!.id] = request.updatedProfile!;
+        }
+
+        for (final rewardId in request.milestoneRewardIds) {
+          _addInventoryInState(
+            draft,
+            profileId: request.profileId,
+            rewardId: rewardId,
+            category: request.rewardCategoryById[rewardId] ?? 'badge',
+            delta: 1,
+            nowMs: request.nowMs,
+          );
+        }
+
+        for (final quest in request.questUpdates) {
+          draft.dailyQuests[quest.id] = quest;
+        }
+      },
+      beforeCommitHook: beforeCommitHook,
+    );
+  }
+
+  @override
+  Future<void> saveParentConfigTransaction(
+    SaveParentConfigRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return _runAtomic(
+      (draft) async {
+        draft.parentSettings[request.settings.profileId] = request.settings;
+        if (request.updatedProfile != null) {
+          draft.profiles[request.updatedProfile!.id] = request.updatedProfile!;
         }
       },
       beforeCommitHook: beforeCommitHook,
@@ -849,18 +1433,118 @@ class _WebSessionLogRepository implements SessionLogRepository {
   Future<List<DailyQuestRecord>> listDailyQuests(
     String profileId, {
     String? dateKey,
+    String? cadence,
   }) async =>
       List<DailyQuestRecord>.unmodifiable(
         _store._state.dailyQuests.values.where(
           (q) =>
               q.profileId == profileId &&
-              (dateKey == null || q.dateKey == dateKey),
+              (dateKey == null || q.dateKey == dateKey) &&
+              (cadence == null || q.cadence == cadence),
         ),
       );
 
   @override
+  Future<DailyQuestRecord?> getDailyQuest(
+    String profileId,
+    String questId,
+  ) async {
+    final quest = _store._state.dailyQuests[questId];
+    if (quest == null || quest.profileId != profileId) {
+      return null;
+    }
+    return quest;
+  }
+
+  @override
   Future<void> upsertDailyQuest(DailyQuestRecord quest) async {
     _store._state.dailyQuests[quest.id] = quest;
+    _store._persist();
+  }
+
+  @override
+  Future<void> upsertDailyQuests(List<DailyQuestRecord> quests) async {
+    await _store._runAtomic((draft) async {
+      for (final quest in quests) {
+        draft.dailyQuests[quest.id] = quest;
+      }
+    });
+  }
+}
+
+class _WebShopPurchaseRepository implements ShopPurchaseRepository {
+  _WebShopPurchaseRepository(this._store);
+
+  final WebLocalGameStore _store;
+
+  @override
+  Future<List<ShopWeeklyPurchaseRecord>> listWeeklyPurchases(
+    String profileId, {
+    String? weekKey,
+  }) async =>
+      List<ShopWeeklyPurchaseRecord>.unmodifiable(
+        _store._state.shopWeeklyPurchases.values.where(
+          (r) =>
+              r.profileId == profileId &&
+              (weekKey == null || r.weekKey == weekKey),
+        ),
+      );
+
+  @override
+  Future<ShopWeeklyPurchaseRecord?> getWeeklyPurchase(
+    String profileId,
+    String weekKey,
+    String shopItemId,
+  ) async =>
+      _store._state.shopWeeklyPurchases[
+          _tripleKey(profileId, weekKey, shopItemId)];
+
+  @override
+  Future<void> upsertWeeklyPurchase(ShopWeeklyPurchaseRecord record) async {
+    _store._state.shopWeeklyPurchases[
+        _tripleKey(record.profileId, record.weekKey, record.shopItemId)] =
+        record;
+    _store._persist();
+  }
+}
+
+class _WebStreakPacingRepository implements StreakPacingRepository {
+  _WebStreakPacingRepository(this._store);
+
+  final WebLocalGameStore _store;
+
+  @override
+  Future<StreakStateRecord?> getStreakState(String profileId) async =>
+      _store._state.streakStates[profileId];
+
+  @override
+  Future<void> saveStreakState(StreakStateRecord state) async {
+    _store._state.streakStates[state.profileId] = state;
+    _store._persist();
+  }
+
+  @override
+  Future<DailyPacingStateRecord?> getDailyPacingState(
+    String profileId,
+    String dateKey,
+  ) async =>
+      _store._state.dailyPacingStates[_pairKey(profileId, dateKey)];
+
+  @override
+  Future<List<DailyPacingStateRecord>> listDailyPacingStates(
+    String profileId,
+  ) async {
+    final items = _store._state.dailyPacingStates.values
+        .where((p) => p.profileId == profileId)
+        .toList()
+      ..sort((a, b) => a.dateKey.compareTo(b.dateKey));
+    return List<DailyPacingStateRecord>.unmodifiable(items);
+  }
+
+  @override
+  Future<void> saveDailyPacingState(DailyPacingStateRecord state) async {
+    _store._state.dailyPacingStates[_pairKey(state.profileId, state.dateKey)] =
+        state;
     _store._persist();
   }
 }

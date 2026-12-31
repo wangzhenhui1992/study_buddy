@@ -48,6 +48,7 @@ class PreviewGuideScreen extends ConsumerStatefulWidget {
 }
 
 class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
+  PacingNotifier? _pacingNotifier;
   String? _initializedMaterialId;
   int _startedAtMs = 0;
 
@@ -77,6 +78,30 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
   bool _isCompleting = false;
   String? _completionErrorMessage;
   PreviewCompletionPersistenceResult? _completionResult;
+
+  @override
+  void initState() {
+    super.initState();
+    _pacingNotifier = ref.read(pacingNotifierProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _pacingNotifier?.setInActivePlaySession(true, sessionToken: this);
+    });
+  }
+
+  @override
+  void dispose() {
+    final pacingNotifier = _pacingNotifier;
+    _pacingNotifier = null;
+    if (pacingNotifier != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        pacingNotifier.setInActivePlaySession(false, sessionToken: this);
+      });
+    }
+    super.dispose();
+  }
 
   LearningMaterial? _resolveMaterial(LoadedContentPack pack) {
     return widget.overrideMaterial ?? pack.materialsById[widget.materialId];

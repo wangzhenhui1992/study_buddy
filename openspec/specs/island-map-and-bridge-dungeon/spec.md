@@ -7,7 +7,7 @@
 ## Requirements
 
 ### Requirement: 数据驱动的橡果森林岛 2D 绘本迷雾地图
-冒险主界面 SHALL 从内容包读取 `stories.islands` 与 `dungeons[].map_node`（对齐 `story-chapter.schema.json` 与 `dungeon.schema.json`），在横屏 2D 绘本画布按坐标、路径、`unlock_rule` 与迷雾半径渲染节点；启航包全部 4 个地图节点 MUST 100% 可玩（仅对未注册的未来扩展外壳展示温和预告），并配备 >= `56dp` 底部探索坞直达预习、学伴实验室、错题清雾站与素养探索。
+冒险主界面 SHALL 从内容包读取 `stories.islands` 与 `dungeons[].map_node` 渲染全部可玩地图节点，在顶部 HUD 与探索坞中提供 >= `56dp` 快捷入口直达秘密树屋（`/treehouse`）、铁匠铺（`/forge`）、星光商城（`/shop`）、任务板（`/quests`，带可领奖角标）及预习/实验室/错题/素养 4 场景，并在角落提供需长按 2 秒触发的家长门禁图标，确保横屏平板零溢出。
 
 #### Scenario: 岛屿地图按内容包坐标渲染全部节点并动态评估解锁规则
 - **GIVEN** 角色已进入橡果森林岛（`isl.g1.acorn_forest`）且尚未通关任何副本
@@ -15,7 +15,7 @@
 - **THEN** 「森林数字桥」「错题迷雾山谷」「绿色家园分类大冒险」均显示为开放可玩节点，需前置 1 星的「顽皮松果大王」显示为锁定迷雾节点，无硬编码坐标且全部节点与探索坞按钮热区均 >= `56dp`
 
 #### Scenario: 点击暂未开放的 M2 游戏外壳节点展示友好语音预告
-- **GIVEN** 测试夹具或未来扩展包中存在声明未注册 `game_mode.kind` 或未支持题型的节点（沿用 M1 能力降级预告契约，而启航包全部 4 个节点均已开放可玩）
+- **GIVEN** 测试夹具或未来扩展包中存在声明未注册 `game_mode.kind` 或未支持题型的节点（沿用能力降级预告契约，而启航包全部 4 个节点均已开放可玩）
 - **WHEN** 儿童在地图上点击该未注册扩展节点
 - **THEN** `DungeonCapabilityChecker` 优雅弹出伙伴温和预告卡片（带语音朗读与「去森林数字桥」等推荐可玩引导按钮），绝不崩溃或白屏
 
@@ -24,11 +24,16 @@
 - **WHEN** 儿童依次查看并点击底部探索坞中的「预习侦察」「学伴实验室」「错题清雾站」「素养探索」大按钮
 - **THEN** 错题清雾站按钮展示待清雾角标，全部 4 个入口均准确跳转至对应离线场景页面且横屏布局零溢出
 
+#### Scenario: 主岛顶部 HUD 接入铁匠铺、星光商城、任务板与长按 2 秒家长入口且零溢出
+- **GIVEN** 角色位于 `1024×600` 或 `1280×800` 横屏平板下的橡果森林岛主地图，且存在 1 项已完成可领取的每日任务
+- **WHEN** 渲染主岛界面并依次点击「秘密树屋」「铁匠铺」「星光商城」「任务板」及测试角落家长入口短按与 2 秒长按
+- **THEN** 全部按钮热区 >= `56dp` 且布局零溢出，任务板显示可领奖角标并准确跳转各离线页面，角落家长入口仅在长按满 2 秒时唤起家长门禁
+
 ### Requirement: 副本答题与结算领域引擎（PlaySessionFsm）
-纯 Dart 领域层 SHALL 扩展 `PlaySessionFsm` 与 `QuestionEvaluator`（对齐 `question-item.schema.json` 与 `dungeon.schema.json`），支持全部 11 种互动题型判题、L1 启发提示零扣星（`hint_l1_penalty == false`）、1–3 星评定、首通/重玩 XP、星尘、亲密度与确定性区间 `material_drops` 计算，并在结算时同步输出错题 SRS 新增/复习推进变更与 `kp_mastery` 更新。
+纯 Dart 领域层 SHALL 扩展 `PlaySessionFsm` 与 `MistakeDungeonAssembler`（对齐 `question-item.schema.json`、`dungeon.schema.json` 与 `gamification-catalog.schema.json`）：支持全 11 题型与 SRS 结算，接入 `EquipmentBonusCalculator` 生效增益（`free_l1_hint`、`stardust_bonus`、`mistake_xp_boost`、`companion_bond_boost`、`combo_sparkle_visual`），并在 `buildAllSubjectStationDungeon` 去除启航包专属默认 ID 硬编码。
 
 #### Scenario: 首通森林数字桥 3 题全对结算 3 星、掉落与掌握度
-- **GIVEN** 角色首次进入 `dng.g1s1.math.u01_forest_bridge`（依次含 `fill_blank_tiles`、`single_choice_visual`、`true_false_visual` 3 题）
+- **GIVEN** 角色零装备首次进入 `dng.g1s1.math.u01_forest_bridge`（依次含 `fill_blank_tiles`、`single_choice_visual`、`true_false_visual` 3 题）
 - **WHEN** 依次提交正确答案 `["T4"]`、`"B"`、`"F"` 完成结算
 - **THEN** 引擎评定 3 星，发放 `first_clear_xp = 60`、`stardust = 20`、固定与满星掉落、区间的 `rew.mat.acorn_wood`/`rew.mat.star_ore` 材料，并将关联 2 个 `kp_id` 掌握度正向提升
 
@@ -46,6 +51,16 @@
 - **GIVEN** 角色进入 `dng.g1s1.math.u01_mistake_mist` 复习 2 道到期错题并均首答正确
 - **WHEN** `PlaySessionFsm` 执行结算计算
 - **THEN** 结算结果包含对应 `mistakeSrsUpdates` 晋级记录，且关联 `kp_mastery` 获得高于普通重试的显著正向掌握度增幅
+
+#### Scenario: 穿戴装备与伙伴增益真实影响副本星尘、错题经验与免费提示系数
+- **GIVEN** 角色穿戴 `stardust_bonus: 0.1`、`mistake_xp_boost: 0.15` 与 `free_l1_hint: 1` 装备进入副本或错题迷雾副本
+- **WHEN** 使用首次 L1 提示并全对通关完成 `PlaySessionFsm.calculateSettlement`
+- **THEN** 星尘按 `+10%` 结算、错题副本经验按 `+15%` 结算、首次 L1 提示不扣满星且掌握度保留系数为 `1.0`，同时自动推进关联日/周任务与当日签到
+
+#### Scenario: 全学科错题清雾站构造器无启航包专属硬编码 ID
+- **GIVEN** 调用 `MistakeDungeonAssembler.buildAllSubjectStationDungeon` 且传入自定义内容包的动态 `kpIds`、`guaranteedDrops` 与 `materialDrops`（或空列表）
+- **WHEN** 检查生成的动态副本对象
+- **THEN** 副本不硬编码 `sh54.g1.s1.math.u01.kp01`、`rew.pet_snack.honey_pinecone` 或 `rew.mat.star_ore`，完全由调用方从当前 `LoadedContentPack` 动态注入
 
 ### Requirement: 魔法修桥轻游戏外壳舞台与温和儿童交互
 进入 `bridge_builder` 副本时 SHALL 先检查并播放 `story_triggers.before_story_id` 战前剧情（如 `sty.g1s1.forest_bridge_pre`），随后进入自绘溪流木桥舞台。每答对 1 题铺设发光彩虹木板并触发伙伴跳跃过河动画；答错时严禁刺耳惩罚或红叉羞辱，仅轻晃选项并展示 `error_diagnosis.kid_feedback` 温和鼓励且允许重答。答题卡高度 MUST >= `72dp`、间距 >= `12dp` 并带 `300ms` 防连点保护。

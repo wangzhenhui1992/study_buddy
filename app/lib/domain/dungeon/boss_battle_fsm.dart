@@ -1,3 +1,4 @@
+import '../equipment/equipment_bonus_calculator.dart';
 import '../pack_models/dungeon_models.dart';
 
 /// Playful, non-scary picture-book expressions for the unit Boss.
@@ -24,8 +25,10 @@ enum BossBattleAction {
 /// Child-safety guarantees:
 /// - Wrong answers NEVER drop hearts below [BossBattleFsm.kMinProtectedHearts] (1).
 /// - A child is NEVER kicked out with a harsh "Game Over / Failed" screen.
-/// - Holding `rew.skill.leaf_shield` or a companion with `boss_shield_plus_one`
-///   absorbs the first wrong answer harmlessly when `helperSkillAllowed == true`.
+/// - Holding `rew.skill.leaf_shield`, wearing `boss_shield_plus_one` equipment
+///   (e.g. `rew.equip.leaf_cloak`), or a companion with `boss_shield_plus_one`
+///   absorbs the first wrong answer harmlessly when `helperSkillAllowed == true`
+///   (globally capped at 1 shield charge).
 class BossBattleState {
   const BossBattleState({
     required this.bossName,
@@ -97,12 +100,14 @@ class BossBattleFsm {
 
   static const int kDefaultMaxHearts = 3;
   static const int kMinProtectedHearts = 1;
+  static const int kMaxLeafShieldCharges = 1;
   static const String kLeafShieldRewardId = 'rew.skill.leaf_shield';
   static const String kBossShieldPetSkillCode = 'boss_shield_plus_one';
 
   BossBattleState start({
     required BossConfig bossConfig,
     bool hasLeafShieldSkill = false,
+    EquipmentBonusSummary equipmentBonuses = EquipmentBonusSummary.zero,
     int maxHearts = kDefaultMaxHearts,
     int leafShieldChargesOverride = 1,
   }) {
@@ -110,10 +115,15 @@ class BossBattleFsm {
         bossConfig.shieldPoints < 1 ? 1 : bossConfig.shieldPoints;
     final safeHearts =
         maxHearts < kMinProtectedHearts ? kMinProtectedHearts : maxHearts;
-    final safeLeafCharges =
-        bossConfig.helperSkillAllowed && hasLeafShieldSkill
-            ? (leafShieldChargesOverride < 1 ? 1 : leafShieldChargesOverride)
-            : 0;
+    final hasAnyShieldSource =
+        hasLeafShieldSkill || equipmentBonuses.bossShieldPlusOne > 0;
+    final requestedCharges =
+        leafShieldChargesOverride < 1 ? 1 : leafShieldChargesOverride;
+    final safeLeafCharges = bossConfig.helperSkillAllowed && hasAnyShieldSource
+        ? (requestedCharges > kMaxLeafShieldCharges
+            ? kMaxLeafShieldCharges
+            : requestedCharges)
+        : 0;
 
     return BossBattleState(
       bossName: bossConfig.bossName,

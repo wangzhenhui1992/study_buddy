@@ -6186,6 +6186,1547 @@ class ParentSettingsTableCompanion
   }
 }
 
+class $StreakStatesTableTable extends StreakStatesTable
+    with TableInfo<$StreakStatesTableTable, StreakStatesTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StreakStatesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<String> profileId = GeneratedColumn<String>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currentStreakMeta = const VerificationMeta(
+    'currentStreak',
+  );
+  @override
+  late final GeneratedColumn<int> currentStreak = GeneratedColumn<int>(
+    'current_streak',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _longestStreakMeta = const VerificationMeta(
+    'longestStreak',
+  );
+  @override
+  late final GeneratedColumn<int> longestStreak = GeneratedColumn<int>(
+    'longest_streak',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastCheckinDateKeyMeta =
+      const VerificationMeta('lastCheckinDateKey');
+  @override
+  late final GeneratedColumn<String> lastCheckinDateKey =
+      GeneratedColumn<String>(
+        'last_checkin_date_key',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _restCardMonthKeyMeta = const VerificationMeta(
+    'restCardMonthKey',
+  );
+  @override
+  late final GeneratedColumn<String> restCardMonthKey = GeneratedColumn<String>(
+    'rest_card_month_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _restCardsRemainingMeta =
+      const VerificationMeta('restCardsRemaining');
+  @override
+  late final GeneratedColumn<int> restCardsRemaining = GeneratedColumn<int>(
+    'rest_cards_remaining',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _checkedInDatesJsonMeta =
+      const VerificationMeta('checkedInDatesJson');
+  @override
+  late final GeneratedColumn<String> checkedInDatesJson =
+      GeneratedColumn<String>(
+        'checked_in_dates_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _restCardUsedDatesJsonMeta =
+      const VerificationMeta('restCardUsedDatesJson');
+  @override
+  late final GeneratedColumn<String> restCardUsedDatesJson =
+      GeneratedColumn<String>(
+        'rest_card_used_dates_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _claimedMilestonesJsonMeta =
+      const VerificationMeta('claimedMilestonesJson');
+  @override
+  late final GeneratedColumn<String> claimedMilestonesJson =
+      GeneratedColumn<String>(
+        'claimed_milestones_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    profileId,
+    currentStreak,
+    longestStreak,
+    lastCheckinDateKey,
+    restCardMonthKey,
+    restCardsRemaining,
+    checkedInDatesJson,
+    restCardUsedDatesJson,
+    claimedMilestonesJson,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'streak_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StreakStatesTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_profileIdMeta);
+    }
+    if (data.containsKey('current_streak')) {
+      context.handle(
+        _currentStreakMeta,
+        currentStreak.isAcceptableOrUnknown(
+          data['current_streak']!,
+          _currentStreakMeta,
+        ),
+      );
+    }
+    if (data.containsKey('longest_streak')) {
+      context.handle(
+        _longestStreakMeta,
+        longestStreak.isAcceptableOrUnknown(
+          data['longest_streak']!,
+          _longestStreakMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_checkin_date_key')) {
+      context.handle(
+        _lastCheckinDateKeyMeta,
+        lastCheckinDateKey.isAcceptableOrUnknown(
+          data['last_checkin_date_key']!,
+          _lastCheckinDateKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rest_card_month_key')) {
+      context.handle(
+        _restCardMonthKeyMeta,
+        restCardMonthKey.isAcceptableOrUnknown(
+          data['rest_card_month_key']!,
+          _restCardMonthKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_restCardMonthKeyMeta);
+    }
+    if (data.containsKey('rest_cards_remaining')) {
+      context.handle(
+        _restCardsRemainingMeta,
+        restCardsRemaining.isAcceptableOrUnknown(
+          data['rest_cards_remaining']!,
+          _restCardsRemainingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('checked_in_dates_json')) {
+      context.handle(
+        _checkedInDatesJsonMeta,
+        checkedInDatesJson.isAcceptableOrUnknown(
+          data['checked_in_dates_json']!,
+          _checkedInDatesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rest_card_used_dates_json')) {
+      context.handle(
+        _restCardUsedDatesJsonMeta,
+        restCardUsedDatesJson.isAcceptableOrUnknown(
+          data['rest_card_used_dates_json']!,
+          _restCardUsedDatesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('claimed_milestones_json')) {
+      context.handle(
+        _claimedMilestonesJsonMeta,
+        claimedMilestonesJson.isAcceptableOrUnknown(
+          data['claimed_milestones_json']!,
+          _claimedMilestonesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {profileId};
+  @override
+  StreakStatesTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StreakStatesTableData(
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      currentStreak: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_streak'],
+      )!,
+      longestStreak: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}longest_streak'],
+      )!,
+      lastCheckinDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_checkin_date_key'],
+      ),
+      restCardMonthKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rest_card_month_key'],
+      )!,
+      restCardsRemaining: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rest_cards_remaining'],
+      )!,
+      checkedInDatesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}checked_in_dates_json'],
+      )!,
+      restCardUsedDatesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rest_card_used_dates_json'],
+      )!,
+      claimedMilestonesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}claimed_milestones_json'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StreakStatesTableTable createAlias(String alias) {
+    return $StreakStatesTableTable(attachedDatabase, alias);
+  }
+}
+
+class StreakStatesTableData extends DataClass
+    implements Insertable<StreakStatesTableData> {
+  final String profileId;
+  final int currentStreak;
+  final int longestStreak;
+  final String? lastCheckinDateKey;
+  final String restCardMonthKey;
+  final int restCardsRemaining;
+  final String checkedInDatesJson;
+  final String restCardUsedDatesJson;
+  final String claimedMilestonesJson;
+  final int updatedAt;
+  const StreakStatesTableData({
+    required this.profileId,
+    required this.currentStreak,
+    required this.longestStreak,
+    this.lastCheckinDateKey,
+    required this.restCardMonthKey,
+    required this.restCardsRemaining,
+    required this.checkedInDatesJson,
+    required this.restCardUsedDatesJson,
+    required this.claimedMilestonesJson,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['profile_id'] = Variable<String>(profileId);
+    map['current_streak'] = Variable<int>(currentStreak);
+    map['longest_streak'] = Variable<int>(longestStreak);
+    if (!nullToAbsent || lastCheckinDateKey != null) {
+      map['last_checkin_date_key'] = Variable<String>(lastCheckinDateKey);
+    }
+    map['rest_card_month_key'] = Variable<String>(restCardMonthKey);
+    map['rest_cards_remaining'] = Variable<int>(restCardsRemaining);
+    map['checked_in_dates_json'] = Variable<String>(checkedInDatesJson);
+    map['rest_card_used_dates_json'] = Variable<String>(restCardUsedDatesJson);
+    map['claimed_milestones_json'] = Variable<String>(claimedMilestonesJson);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  StreakStatesTableCompanion toCompanion(bool nullToAbsent) {
+    return StreakStatesTableCompanion(
+      profileId: Value(profileId),
+      currentStreak: Value(currentStreak),
+      longestStreak: Value(longestStreak),
+      lastCheckinDateKey: lastCheckinDateKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastCheckinDateKey),
+      restCardMonthKey: Value(restCardMonthKey),
+      restCardsRemaining: Value(restCardsRemaining),
+      checkedInDatesJson: Value(checkedInDatesJson),
+      restCardUsedDatesJson: Value(restCardUsedDatesJson),
+      claimedMilestonesJson: Value(claimedMilestonesJson),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory StreakStatesTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StreakStatesTableData(
+      profileId: serializer.fromJson<String>(json['profileId']),
+      currentStreak: serializer.fromJson<int>(json['currentStreak']),
+      longestStreak: serializer.fromJson<int>(json['longestStreak']),
+      lastCheckinDateKey: serializer.fromJson<String?>(
+        json['lastCheckinDateKey'],
+      ),
+      restCardMonthKey: serializer.fromJson<String>(json['restCardMonthKey']),
+      restCardsRemaining: serializer.fromJson<int>(json['restCardsRemaining']),
+      checkedInDatesJson: serializer.fromJson<String>(
+        json['checkedInDatesJson'],
+      ),
+      restCardUsedDatesJson: serializer.fromJson<String>(
+        json['restCardUsedDatesJson'],
+      ),
+      claimedMilestonesJson: serializer.fromJson<String>(
+        json['claimedMilestonesJson'],
+      ),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'profileId': serializer.toJson<String>(profileId),
+      'currentStreak': serializer.toJson<int>(currentStreak),
+      'longestStreak': serializer.toJson<int>(longestStreak),
+      'lastCheckinDateKey': serializer.toJson<String?>(lastCheckinDateKey),
+      'restCardMonthKey': serializer.toJson<String>(restCardMonthKey),
+      'restCardsRemaining': serializer.toJson<int>(restCardsRemaining),
+      'checkedInDatesJson': serializer.toJson<String>(checkedInDatesJson),
+      'restCardUsedDatesJson': serializer.toJson<String>(restCardUsedDatesJson),
+      'claimedMilestonesJson': serializer.toJson<String>(claimedMilestonesJson),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  StreakStatesTableData copyWith({
+    String? profileId,
+    int? currentStreak,
+    int? longestStreak,
+    Value<String?> lastCheckinDateKey = const Value.absent(),
+    String? restCardMonthKey,
+    int? restCardsRemaining,
+    String? checkedInDatesJson,
+    String? restCardUsedDatesJson,
+    String? claimedMilestonesJson,
+    int? updatedAt,
+  }) => StreakStatesTableData(
+    profileId: profileId ?? this.profileId,
+    currentStreak: currentStreak ?? this.currentStreak,
+    longestStreak: longestStreak ?? this.longestStreak,
+    lastCheckinDateKey: lastCheckinDateKey.present
+        ? lastCheckinDateKey.value
+        : this.lastCheckinDateKey,
+    restCardMonthKey: restCardMonthKey ?? this.restCardMonthKey,
+    restCardsRemaining: restCardsRemaining ?? this.restCardsRemaining,
+    checkedInDatesJson: checkedInDatesJson ?? this.checkedInDatesJson,
+    restCardUsedDatesJson: restCardUsedDatesJson ?? this.restCardUsedDatesJson,
+    claimedMilestonesJson: claimedMilestonesJson ?? this.claimedMilestonesJson,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  StreakStatesTableData copyWithCompanion(StreakStatesTableCompanion data) {
+    return StreakStatesTableData(
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      currentStreak: data.currentStreak.present
+          ? data.currentStreak.value
+          : this.currentStreak,
+      longestStreak: data.longestStreak.present
+          ? data.longestStreak.value
+          : this.longestStreak,
+      lastCheckinDateKey: data.lastCheckinDateKey.present
+          ? data.lastCheckinDateKey.value
+          : this.lastCheckinDateKey,
+      restCardMonthKey: data.restCardMonthKey.present
+          ? data.restCardMonthKey.value
+          : this.restCardMonthKey,
+      restCardsRemaining: data.restCardsRemaining.present
+          ? data.restCardsRemaining.value
+          : this.restCardsRemaining,
+      checkedInDatesJson: data.checkedInDatesJson.present
+          ? data.checkedInDatesJson.value
+          : this.checkedInDatesJson,
+      restCardUsedDatesJson: data.restCardUsedDatesJson.present
+          ? data.restCardUsedDatesJson.value
+          : this.restCardUsedDatesJson,
+      claimedMilestonesJson: data.claimedMilestonesJson.present
+          ? data.claimedMilestonesJson.value
+          : this.claimedMilestonesJson,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StreakStatesTableData(')
+          ..write('profileId: $profileId, ')
+          ..write('currentStreak: $currentStreak, ')
+          ..write('longestStreak: $longestStreak, ')
+          ..write('lastCheckinDateKey: $lastCheckinDateKey, ')
+          ..write('restCardMonthKey: $restCardMonthKey, ')
+          ..write('restCardsRemaining: $restCardsRemaining, ')
+          ..write('checkedInDatesJson: $checkedInDatesJson, ')
+          ..write('restCardUsedDatesJson: $restCardUsedDatesJson, ')
+          ..write('claimedMilestonesJson: $claimedMilestonesJson, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    profileId,
+    currentStreak,
+    longestStreak,
+    lastCheckinDateKey,
+    restCardMonthKey,
+    restCardsRemaining,
+    checkedInDatesJson,
+    restCardUsedDatesJson,
+    claimedMilestonesJson,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StreakStatesTableData &&
+          other.profileId == this.profileId &&
+          other.currentStreak == this.currentStreak &&
+          other.longestStreak == this.longestStreak &&
+          other.lastCheckinDateKey == this.lastCheckinDateKey &&
+          other.restCardMonthKey == this.restCardMonthKey &&
+          other.restCardsRemaining == this.restCardsRemaining &&
+          other.checkedInDatesJson == this.checkedInDatesJson &&
+          other.restCardUsedDatesJson == this.restCardUsedDatesJson &&
+          other.claimedMilestonesJson == this.claimedMilestonesJson &&
+          other.updatedAt == this.updatedAt);
+}
+
+class StreakStatesTableCompanion
+    extends UpdateCompanion<StreakStatesTableData> {
+  final Value<String> profileId;
+  final Value<int> currentStreak;
+  final Value<int> longestStreak;
+  final Value<String?> lastCheckinDateKey;
+  final Value<String> restCardMonthKey;
+  final Value<int> restCardsRemaining;
+  final Value<String> checkedInDatesJson;
+  final Value<String> restCardUsedDatesJson;
+  final Value<String> claimedMilestonesJson;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const StreakStatesTableCompanion({
+    this.profileId = const Value.absent(),
+    this.currentStreak = const Value.absent(),
+    this.longestStreak = const Value.absent(),
+    this.lastCheckinDateKey = const Value.absent(),
+    this.restCardMonthKey = const Value.absent(),
+    this.restCardsRemaining = const Value.absent(),
+    this.checkedInDatesJson = const Value.absent(),
+    this.restCardUsedDatesJson = const Value.absent(),
+    this.claimedMilestonesJson = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StreakStatesTableCompanion.insert({
+    required String profileId,
+    this.currentStreak = const Value.absent(),
+    this.longestStreak = const Value.absent(),
+    this.lastCheckinDateKey = const Value.absent(),
+    required String restCardMonthKey,
+    this.restCardsRemaining = const Value.absent(),
+    this.checkedInDatesJson = const Value.absent(),
+    this.restCardUsedDatesJson = const Value.absent(),
+    this.claimedMilestonesJson = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : profileId = Value(profileId),
+       restCardMonthKey = Value(restCardMonthKey),
+       updatedAt = Value(updatedAt);
+  static Insertable<StreakStatesTableData> custom({
+    Expression<String>? profileId,
+    Expression<int>? currentStreak,
+    Expression<int>? longestStreak,
+    Expression<String>? lastCheckinDateKey,
+    Expression<String>? restCardMonthKey,
+    Expression<int>? restCardsRemaining,
+    Expression<String>? checkedInDatesJson,
+    Expression<String>? restCardUsedDatesJson,
+    Expression<String>? claimedMilestonesJson,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (profileId != null) 'profile_id': profileId,
+      if (currentStreak != null) 'current_streak': currentStreak,
+      if (longestStreak != null) 'longest_streak': longestStreak,
+      if (lastCheckinDateKey != null)
+        'last_checkin_date_key': lastCheckinDateKey,
+      if (restCardMonthKey != null) 'rest_card_month_key': restCardMonthKey,
+      if (restCardsRemaining != null)
+        'rest_cards_remaining': restCardsRemaining,
+      if (checkedInDatesJson != null)
+        'checked_in_dates_json': checkedInDatesJson,
+      if (restCardUsedDatesJson != null)
+        'rest_card_used_dates_json': restCardUsedDatesJson,
+      if (claimedMilestonesJson != null)
+        'claimed_milestones_json': claimedMilestonesJson,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StreakStatesTableCompanion copyWith({
+    Value<String>? profileId,
+    Value<int>? currentStreak,
+    Value<int>? longestStreak,
+    Value<String?>? lastCheckinDateKey,
+    Value<String>? restCardMonthKey,
+    Value<int>? restCardsRemaining,
+    Value<String>? checkedInDatesJson,
+    Value<String>? restCardUsedDatesJson,
+    Value<String>? claimedMilestonesJson,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return StreakStatesTableCompanion(
+      profileId: profileId ?? this.profileId,
+      currentStreak: currentStreak ?? this.currentStreak,
+      longestStreak: longestStreak ?? this.longestStreak,
+      lastCheckinDateKey: lastCheckinDateKey ?? this.lastCheckinDateKey,
+      restCardMonthKey: restCardMonthKey ?? this.restCardMonthKey,
+      restCardsRemaining: restCardsRemaining ?? this.restCardsRemaining,
+      checkedInDatesJson: checkedInDatesJson ?? this.checkedInDatesJson,
+      restCardUsedDatesJson:
+          restCardUsedDatesJson ?? this.restCardUsedDatesJson,
+      claimedMilestonesJson:
+          claimedMilestonesJson ?? this.claimedMilestonesJson,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (profileId.present) {
+      map['profile_id'] = Variable<String>(profileId.value);
+    }
+    if (currentStreak.present) {
+      map['current_streak'] = Variable<int>(currentStreak.value);
+    }
+    if (longestStreak.present) {
+      map['longest_streak'] = Variable<int>(longestStreak.value);
+    }
+    if (lastCheckinDateKey.present) {
+      map['last_checkin_date_key'] = Variable<String>(lastCheckinDateKey.value);
+    }
+    if (restCardMonthKey.present) {
+      map['rest_card_month_key'] = Variable<String>(restCardMonthKey.value);
+    }
+    if (restCardsRemaining.present) {
+      map['rest_cards_remaining'] = Variable<int>(restCardsRemaining.value);
+    }
+    if (checkedInDatesJson.present) {
+      map['checked_in_dates_json'] = Variable<String>(checkedInDatesJson.value);
+    }
+    if (restCardUsedDatesJson.present) {
+      map['rest_card_used_dates_json'] = Variable<String>(
+        restCardUsedDatesJson.value,
+      );
+    }
+    if (claimedMilestonesJson.present) {
+      map['claimed_milestones_json'] = Variable<String>(
+        claimedMilestonesJson.value,
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StreakStatesTableCompanion(')
+          ..write('profileId: $profileId, ')
+          ..write('currentStreak: $currentStreak, ')
+          ..write('longestStreak: $longestStreak, ')
+          ..write('lastCheckinDateKey: $lastCheckinDateKey, ')
+          ..write('restCardMonthKey: $restCardMonthKey, ')
+          ..write('restCardsRemaining: $restCardsRemaining, ')
+          ..write('checkedInDatesJson: $checkedInDatesJson, ')
+          ..write('restCardUsedDatesJson: $restCardUsedDatesJson, ')
+          ..write('claimedMilestonesJson: $claimedMilestonesJson, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ShopWeeklyPurchasesTableTable extends ShopWeeklyPurchasesTable
+    with
+        TableInfo<
+          $ShopWeeklyPurchasesTableTable,
+          ShopWeeklyPurchasesTableData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ShopWeeklyPurchasesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<String> profileId = GeneratedColumn<String>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weekKeyMeta = const VerificationMeta(
+    'weekKey',
+  );
+  @override
+  late final GeneratedColumn<String> weekKey = GeneratedColumn<String>(
+    'week_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shopItemIdMeta = const VerificationMeta(
+    'shopItemId',
+  );
+  @override
+  late final GeneratedColumn<String> shopItemId = GeneratedColumn<String>(
+    'shop_item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purchasedCountMeta = const VerificationMeta(
+    'purchasedCount',
+  );
+  @override
+  late final GeneratedColumn<int> purchasedCount = GeneratedColumn<int>(
+    'purchased_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    profileId,
+    weekKey,
+    shopItemId,
+    purchasedCount,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shop_weekly_purchases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ShopWeeklyPurchasesTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_profileIdMeta);
+    }
+    if (data.containsKey('week_key')) {
+      context.handle(
+        _weekKeyMeta,
+        weekKey.isAcceptableOrUnknown(data['week_key']!, _weekKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekKeyMeta);
+    }
+    if (data.containsKey('shop_item_id')) {
+      context.handle(
+        _shopItemIdMeta,
+        shopItemId.isAcceptableOrUnknown(
+          data['shop_item_id']!,
+          _shopItemIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_shopItemIdMeta);
+    }
+    if (data.containsKey('purchased_count')) {
+      context.handle(
+        _purchasedCountMeta,
+        purchasedCount.isAcceptableOrUnknown(
+          data['purchased_count']!,
+          _purchasedCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {profileId, weekKey, shopItemId};
+  @override
+  ShopWeeklyPurchasesTableData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ShopWeeklyPurchasesTableData(
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      weekKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}week_key'],
+      )!,
+      shopItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shop_item_id'],
+      )!,
+      purchasedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}purchased_count'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ShopWeeklyPurchasesTableTable createAlias(String alias) {
+    return $ShopWeeklyPurchasesTableTable(attachedDatabase, alias);
+  }
+}
+
+class ShopWeeklyPurchasesTableData extends DataClass
+    implements Insertable<ShopWeeklyPurchasesTableData> {
+  final String profileId;
+  final String weekKey;
+  final String shopItemId;
+  final int purchasedCount;
+  final int updatedAt;
+  const ShopWeeklyPurchasesTableData({
+    required this.profileId,
+    required this.weekKey,
+    required this.shopItemId,
+    required this.purchasedCount,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['profile_id'] = Variable<String>(profileId);
+    map['week_key'] = Variable<String>(weekKey);
+    map['shop_item_id'] = Variable<String>(shopItemId);
+    map['purchased_count'] = Variable<int>(purchasedCount);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  ShopWeeklyPurchasesTableCompanion toCompanion(bool nullToAbsent) {
+    return ShopWeeklyPurchasesTableCompanion(
+      profileId: Value(profileId),
+      weekKey: Value(weekKey),
+      shopItemId: Value(shopItemId),
+      purchasedCount: Value(purchasedCount),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ShopWeeklyPurchasesTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ShopWeeklyPurchasesTableData(
+      profileId: serializer.fromJson<String>(json['profileId']),
+      weekKey: serializer.fromJson<String>(json['weekKey']),
+      shopItemId: serializer.fromJson<String>(json['shopItemId']),
+      purchasedCount: serializer.fromJson<int>(json['purchasedCount']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'profileId': serializer.toJson<String>(profileId),
+      'weekKey': serializer.toJson<String>(weekKey),
+      'shopItemId': serializer.toJson<String>(shopItemId),
+      'purchasedCount': serializer.toJson<int>(purchasedCount),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  ShopWeeklyPurchasesTableData copyWith({
+    String? profileId,
+    String? weekKey,
+    String? shopItemId,
+    int? purchasedCount,
+    int? updatedAt,
+  }) => ShopWeeklyPurchasesTableData(
+    profileId: profileId ?? this.profileId,
+    weekKey: weekKey ?? this.weekKey,
+    shopItemId: shopItemId ?? this.shopItemId,
+    purchasedCount: purchasedCount ?? this.purchasedCount,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ShopWeeklyPurchasesTableData copyWithCompanion(
+    ShopWeeklyPurchasesTableCompanion data,
+  ) {
+    return ShopWeeklyPurchasesTableData(
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      weekKey: data.weekKey.present ? data.weekKey.value : this.weekKey,
+      shopItemId: data.shopItemId.present
+          ? data.shopItemId.value
+          : this.shopItemId,
+      purchasedCount: data.purchasedCount.present
+          ? data.purchasedCount.value
+          : this.purchasedCount,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShopWeeklyPurchasesTableData(')
+          ..write('profileId: $profileId, ')
+          ..write('weekKey: $weekKey, ')
+          ..write('shopItemId: $shopItemId, ')
+          ..write('purchasedCount: $purchasedCount, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(profileId, weekKey, shopItemId, purchasedCount, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShopWeeklyPurchasesTableData &&
+          other.profileId == this.profileId &&
+          other.weekKey == this.weekKey &&
+          other.shopItemId == this.shopItemId &&
+          other.purchasedCount == this.purchasedCount &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ShopWeeklyPurchasesTableCompanion
+    extends UpdateCompanion<ShopWeeklyPurchasesTableData> {
+  final Value<String> profileId;
+  final Value<String> weekKey;
+  final Value<String> shopItemId;
+  final Value<int> purchasedCount;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const ShopWeeklyPurchasesTableCompanion({
+    this.profileId = const Value.absent(),
+    this.weekKey = const Value.absent(),
+    this.shopItemId = const Value.absent(),
+    this.purchasedCount = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ShopWeeklyPurchasesTableCompanion.insert({
+    required String profileId,
+    required String weekKey,
+    required String shopItemId,
+    this.purchasedCount = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : profileId = Value(profileId),
+       weekKey = Value(weekKey),
+       shopItemId = Value(shopItemId),
+       updatedAt = Value(updatedAt);
+  static Insertable<ShopWeeklyPurchasesTableData> custom({
+    Expression<String>? profileId,
+    Expression<String>? weekKey,
+    Expression<String>? shopItemId,
+    Expression<int>? purchasedCount,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (profileId != null) 'profile_id': profileId,
+      if (weekKey != null) 'week_key': weekKey,
+      if (shopItemId != null) 'shop_item_id': shopItemId,
+      if (purchasedCount != null) 'purchased_count': purchasedCount,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ShopWeeklyPurchasesTableCompanion copyWith({
+    Value<String>? profileId,
+    Value<String>? weekKey,
+    Value<String>? shopItemId,
+    Value<int>? purchasedCount,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ShopWeeklyPurchasesTableCompanion(
+      profileId: profileId ?? this.profileId,
+      weekKey: weekKey ?? this.weekKey,
+      shopItemId: shopItemId ?? this.shopItemId,
+      purchasedCount: purchasedCount ?? this.purchasedCount,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (profileId.present) {
+      map['profile_id'] = Variable<String>(profileId.value);
+    }
+    if (weekKey.present) {
+      map['week_key'] = Variable<String>(weekKey.value);
+    }
+    if (shopItemId.present) {
+      map['shop_item_id'] = Variable<String>(shopItemId.value);
+    }
+    if (purchasedCount.present) {
+      map['purchased_count'] = Variable<int>(purchasedCount.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShopWeeklyPurchasesTableCompanion(')
+          ..write('profileId: $profileId, ')
+          ..write('weekKey: $weekKey, ')
+          ..write('shopItemId: $shopItemId, ')
+          ..write('purchasedCount: $purchasedCount, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DailyPacingStatesTableTable extends DailyPacingStatesTable
+    with TableInfo<$DailyPacingStatesTableTable, DailyPacingStatesTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyPacingStatesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<String> profileId = GeneratedColumn<String>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accumulatedSecMeta = const VerificationMeta(
+    'accumulatedSec',
+  );
+  @override
+  late final GeneratedColumn<int> accumulatedSec = GeneratedColumn<int>(
+    'accumulated_sec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _continuousSecMeta = const VerificationMeta(
+    'continuousSec',
+  );
+  @override
+  late final GeneratedColumn<int> continuousSec = GeneratedColumn<int>(
+    'continuous_sec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _extraGrantedMinutesMeta =
+      const VerificationMeta('extraGrantedMinutes');
+  @override
+  late final GeneratedColumn<int> extraGrantedMinutes = GeneratedColumn<int>(
+    'extra_granted_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _eyeRestBreaksTakenMeta =
+      const VerificationMeta('eyeRestBreaksTaken');
+  @override
+  late final GeneratedColumn<int> eyeRestBreaksTaken = GeneratedColumn<int>(
+    'eye_rest_breaks_taken',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    profileId,
+    dateKey,
+    accumulatedSec,
+    continuousSec,
+    extraGrantedMinutes,
+    eyeRestBreaksTaken,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_pacing_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyPacingStatesTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_profileIdMeta);
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('accumulated_sec')) {
+      context.handle(
+        _accumulatedSecMeta,
+        accumulatedSec.isAcceptableOrUnknown(
+          data['accumulated_sec']!,
+          _accumulatedSecMeta,
+        ),
+      );
+    }
+    if (data.containsKey('continuous_sec')) {
+      context.handle(
+        _continuousSecMeta,
+        continuousSec.isAcceptableOrUnknown(
+          data['continuous_sec']!,
+          _continuousSecMeta,
+        ),
+      );
+    }
+    if (data.containsKey('extra_granted_minutes')) {
+      context.handle(
+        _extraGrantedMinutesMeta,
+        extraGrantedMinutes.isAcceptableOrUnknown(
+          data['extra_granted_minutes']!,
+          _extraGrantedMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eye_rest_breaks_taken')) {
+      context.handle(
+        _eyeRestBreaksTakenMeta,
+        eyeRestBreaksTaken.isAcceptableOrUnknown(
+          data['eye_rest_breaks_taken']!,
+          _eyeRestBreaksTakenMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {profileId, dateKey};
+  @override
+  DailyPacingStatesTableData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyPacingStatesTableData(
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      accumulatedSec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}accumulated_sec'],
+      )!,
+      continuousSec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}continuous_sec'],
+      )!,
+      extraGrantedMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}extra_granted_minutes'],
+      )!,
+      eyeRestBreaksTaken: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}eye_rest_breaks_taken'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DailyPacingStatesTableTable createAlias(String alias) {
+    return $DailyPacingStatesTableTable(attachedDatabase, alias);
+  }
+}
+
+class DailyPacingStatesTableData extends DataClass
+    implements Insertable<DailyPacingStatesTableData> {
+  final String profileId;
+  final String dateKey;
+  final int accumulatedSec;
+  final int continuousSec;
+  final int extraGrantedMinutes;
+  final int eyeRestBreaksTaken;
+  final int updatedAt;
+  const DailyPacingStatesTableData({
+    required this.profileId,
+    required this.dateKey,
+    required this.accumulatedSec,
+    required this.continuousSec,
+    required this.extraGrantedMinutes,
+    required this.eyeRestBreaksTaken,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['profile_id'] = Variable<String>(profileId);
+    map['date_key'] = Variable<String>(dateKey);
+    map['accumulated_sec'] = Variable<int>(accumulatedSec);
+    map['continuous_sec'] = Variable<int>(continuousSec);
+    map['extra_granted_minutes'] = Variable<int>(extraGrantedMinutes);
+    map['eye_rest_breaks_taken'] = Variable<int>(eyeRestBreaksTaken);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  DailyPacingStatesTableCompanion toCompanion(bool nullToAbsent) {
+    return DailyPacingStatesTableCompanion(
+      profileId: Value(profileId),
+      dateKey: Value(dateKey),
+      accumulatedSec: Value(accumulatedSec),
+      continuousSec: Value(continuousSec),
+      extraGrantedMinutes: Value(extraGrantedMinutes),
+      eyeRestBreaksTaken: Value(eyeRestBreaksTaken),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DailyPacingStatesTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyPacingStatesTableData(
+      profileId: serializer.fromJson<String>(json['profileId']),
+      dateKey: serializer.fromJson<String>(json['dateKey']),
+      accumulatedSec: serializer.fromJson<int>(json['accumulatedSec']),
+      continuousSec: serializer.fromJson<int>(json['continuousSec']),
+      extraGrantedMinutes: serializer.fromJson<int>(
+        json['extraGrantedMinutes'],
+      ),
+      eyeRestBreaksTaken: serializer.fromJson<int>(json['eyeRestBreaksTaken']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'profileId': serializer.toJson<String>(profileId),
+      'dateKey': serializer.toJson<String>(dateKey),
+      'accumulatedSec': serializer.toJson<int>(accumulatedSec),
+      'continuousSec': serializer.toJson<int>(continuousSec),
+      'extraGrantedMinutes': serializer.toJson<int>(extraGrantedMinutes),
+      'eyeRestBreaksTaken': serializer.toJson<int>(eyeRestBreaksTaken),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  DailyPacingStatesTableData copyWith({
+    String? profileId,
+    String? dateKey,
+    int? accumulatedSec,
+    int? continuousSec,
+    int? extraGrantedMinutes,
+    int? eyeRestBreaksTaken,
+    int? updatedAt,
+  }) => DailyPacingStatesTableData(
+    profileId: profileId ?? this.profileId,
+    dateKey: dateKey ?? this.dateKey,
+    accumulatedSec: accumulatedSec ?? this.accumulatedSec,
+    continuousSec: continuousSec ?? this.continuousSec,
+    extraGrantedMinutes: extraGrantedMinutes ?? this.extraGrantedMinutes,
+    eyeRestBreaksTaken: eyeRestBreaksTaken ?? this.eyeRestBreaksTaken,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DailyPacingStatesTableData copyWithCompanion(
+    DailyPacingStatesTableCompanion data,
+  ) {
+    return DailyPacingStatesTableData(
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      accumulatedSec: data.accumulatedSec.present
+          ? data.accumulatedSec.value
+          : this.accumulatedSec,
+      continuousSec: data.continuousSec.present
+          ? data.continuousSec.value
+          : this.continuousSec,
+      extraGrantedMinutes: data.extraGrantedMinutes.present
+          ? data.extraGrantedMinutes.value
+          : this.extraGrantedMinutes,
+      eyeRestBreaksTaken: data.eyeRestBreaksTaken.present
+          ? data.eyeRestBreaksTaken.value
+          : this.eyeRestBreaksTaken,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyPacingStatesTableData(')
+          ..write('profileId: $profileId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('accumulatedSec: $accumulatedSec, ')
+          ..write('continuousSec: $continuousSec, ')
+          ..write('extraGrantedMinutes: $extraGrantedMinutes, ')
+          ..write('eyeRestBreaksTaken: $eyeRestBreaksTaken, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    profileId,
+    dateKey,
+    accumulatedSec,
+    continuousSec,
+    extraGrantedMinutes,
+    eyeRestBreaksTaken,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyPacingStatesTableData &&
+          other.profileId == this.profileId &&
+          other.dateKey == this.dateKey &&
+          other.accumulatedSec == this.accumulatedSec &&
+          other.continuousSec == this.continuousSec &&
+          other.extraGrantedMinutes == this.extraGrantedMinutes &&
+          other.eyeRestBreaksTaken == this.eyeRestBreaksTaken &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DailyPacingStatesTableCompanion
+    extends UpdateCompanion<DailyPacingStatesTableData> {
+  final Value<String> profileId;
+  final Value<String> dateKey;
+  final Value<int> accumulatedSec;
+  final Value<int> continuousSec;
+  final Value<int> extraGrantedMinutes;
+  final Value<int> eyeRestBreaksTaken;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const DailyPacingStatesTableCompanion({
+    this.profileId = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.accumulatedSec = const Value.absent(),
+    this.continuousSec = const Value.absent(),
+    this.extraGrantedMinutes = const Value.absent(),
+    this.eyeRestBreaksTaken = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyPacingStatesTableCompanion.insert({
+    required String profileId,
+    required String dateKey,
+    this.accumulatedSec = const Value.absent(),
+    this.continuousSec = const Value.absent(),
+    this.extraGrantedMinutes = const Value.absent(),
+    this.eyeRestBreaksTaken = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : profileId = Value(profileId),
+       dateKey = Value(dateKey),
+       updatedAt = Value(updatedAt);
+  static Insertable<DailyPacingStatesTableData> custom({
+    Expression<String>? profileId,
+    Expression<String>? dateKey,
+    Expression<int>? accumulatedSec,
+    Expression<int>? continuousSec,
+    Expression<int>? extraGrantedMinutes,
+    Expression<int>? eyeRestBreaksTaken,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (profileId != null) 'profile_id': profileId,
+      if (dateKey != null) 'date_key': dateKey,
+      if (accumulatedSec != null) 'accumulated_sec': accumulatedSec,
+      if (continuousSec != null) 'continuous_sec': continuousSec,
+      if (extraGrantedMinutes != null)
+        'extra_granted_minutes': extraGrantedMinutes,
+      if (eyeRestBreaksTaken != null)
+        'eye_rest_breaks_taken': eyeRestBreaksTaken,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyPacingStatesTableCompanion copyWith({
+    Value<String>? profileId,
+    Value<String>? dateKey,
+    Value<int>? accumulatedSec,
+    Value<int>? continuousSec,
+    Value<int>? extraGrantedMinutes,
+    Value<int>? eyeRestBreaksTaken,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DailyPacingStatesTableCompanion(
+      profileId: profileId ?? this.profileId,
+      dateKey: dateKey ?? this.dateKey,
+      accumulatedSec: accumulatedSec ?? this.accumulatedSec,
+      continuousSec: continuousSec ?? this.continuousSec,
+      extraGrantedMinutes: extraGrantedMinutes ?? this.extraGrantedMinutes,
+      eyeRestBreaksTaken: eyeRestBreaksTaken ?? this.eyeRestBreaksTaken,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (profileId.present) {
+      map['profile_id'] = Variable<String>(profileId.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<String>(dateKey.value);
+    }
+    if (accumulatedSec.present) {
+      map['accumulated_sec'] = Variable<int>(accumulatedSec.value);
+    }
+    if (continuousSec.present) {
+      map['continuous_sec'] = Variable<int>(continuousSec.value);
+    }
+    if (extraGrantedMinutes.present) {
+      map['extra_granted_minutes'] = Variable<int>(extraGrantedMinutes.value);
+    }
+    if (eyeRestBreaksTaken.present) {
+      map['eye_rest_breaks_taken'] = Variable<int>(eyeRestBreaksTaken.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyPacingStatesTableCompanion(')
+          ..write('profileId: $profileId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('accumulatedSec: $accumulatedSec, ')
+          ..write('continuousSec: $continuousSec, ')
+          ..write('extraGrantedMinutes: $extraGrantedMinutes, ')
+          ..write('eyeRestBreaksTaken: $eyeRestBreaksTaken, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6212,6 +7753,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ParentSettingsTableTable parentSettingsTable =
       $ParentSettingsTableTable(this);
+  late final $StreakStatesTableTable streakStatesTable =
+      $StreakStatesTableTable(this);
+  late final $ShopWeeklyPurchasesTableTable shopWeeklyPurchasesTable =
+      $ShopWeeklyPurchasesTableTable(this);
+  late final $DailyPacingStatesTableTable dailyPacingStatesTable =
+      $DailyPacingStatesTableTable(this);
   late final Index idxSessionLogsProfileTime = Index(
     'idx_session_logs_profile_time',
     'CREATE INDEX idx_session_logs_profile_time ON session_logs (profile_id, created_at)',
@@ -6240,6 +7787,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     mistakeRecordsTable,
     dailyQuestsTable,
     parentSettingsTable,
+    streakStatesTable,
+    shopWeeklyPurchasesTable,
+    dailyPacingStatesTable,
     idxSessionLogsProfileTime,
     idxMistakeRecordsProfileReview,
     idxDailyQuestsProfileDate,
@@ -9428,6 +10978,818 @@ typedef $$ParentSettingsTableTableProcessedTableManager =
       ParentSettingsTableData,
       PrefetchHooks Function()
     >;
+typedef $$StreakStatesTableTableCreateCompanionBuilder =
+    StreakStatesTableCompanion Function({
+      required String profileId,
+      Value<int> currentStreak,
+      Value<int> longestStreak,
+      Value<String?> lastCheckinDateKey,
+      required String restCardMonthKey,
+      Value<int> restCardsRemaining,
+      Value<String> checkedInDatesJson,
+      Value<String> restCardUsedDatesJson,
+      Value<String> claimedMilestonesJson,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$StreakStatesTableTableUpdateCompanionBuilder =
+    StreakStatesTableCompanion Function({
+      Value<String> profileId,
+      Value<int> currentStreak,
+      Value<int> longestStreak,
+      Value<String?> lastCheckinDateKey,
+      Value<String> restCardMonthKey,
+      Value<int> restCardsRemaining,
+      Value<String> checkedInDatesJson,
+      Value<String> restCardUsedDatesJson,
+      Value<String> claimedMilestonesJson,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$StreakStatesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $StreakStatesTableTable> {
+  $$StreakStatesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get currentStreak => $composableBuilder(
+    column: $table.currentStreak,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get longestStreak => $composableBuilder(
+    column: $table.longestStreak,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastCheckinDateKey => $composableBuilder(
+    column: $table.lastCheckinDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get restCardMonthKey => $composableBuilder(
+    column: $table.restCardMonthKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get restCardsRemaining => $composableBuilder(
+    column: $table.restCardsRemaining,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checkedInDatesJson => $composableBuilder(
+    column: $table.checkedInDatesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get restCardUsedDatesJson => $composableBuilder(
+    column: $table.restCardUsedDatesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get claimedMilestonesJson => $composableBuilder(
+    column: $table.claimedMilestonesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StreakStatesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $StreakStatesTableTable> {
+  $$StreakStatesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get currentStreak => $composableBuilder(
+    column: $table.currentStreak,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get longestStreak => $composableBuilder(
+    column: $table.longestStreak,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastCheckinDateKey => $composableBuilder(
+    column: $table.lastCheckinDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get restCardMonthKey => $composableBuilder(
+    column: $table.restCardMonthKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get restCardsRemaining => $composableBuilder(
+    column: $table.restCardsRemaining,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checkedInDatesJson => $composableBuilder(
+    column: $table.checkedInDatesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get restCardUsedDatesJson => $composableBuilder(
+    column: $table.restCardUsedDatesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get claimedMilestonesJson => $composableBuilder(
+    column: $table.claimedMilestonesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StreakStatesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StreakStatesTableTable> {
+  $$StreakStatesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get profileId =>
+      $composableBuilder(column: $table.profileId, builder: (column) => column);
+
+  GeneratedColumn<int> get currentStreak => $composableBuilder(
+    column: $table.currentStreak,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get longestStreak => $composableBuilder(
+    column: $table.longestStreak,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastCheckinDateKey => $composableBuilder(
+    column: $table.lastCheckinDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get restCardMonthKey => $composableBuilder(
+    column: $table.restCardMonthKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get restCardsRemaining => $composableBuilder(
+    column: $table.restCardsRemaining,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checkedInDatesJson => $composableBuilder(
+    column: $table.checkedInDatesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get restCardUsedDatesJson => $composableBuilder(
+    column: $table.restCardUsedDatesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get claimedMilestonesJson => $composableBuilder(
+    column: $table.claimedMilestonesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$StreakStatesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StreakStatesTableTable,
+          StreakStatesTableData,
+          $$StreakStatesTableTableFilterComposer,
+          $$StreakStatesTableTableOrderingComposer,
+          $$StreakStatesTableTableAnnotationComposer,
+          $$StreakStatesTableTableCreateCompanionBuilder,
+          $$StreakStatesTableTableUpdateCompanionBuilder,
+          (
+            StreakStatesTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $StreakStatesTableTable,
+              StreakStatesTableData
+            >,
+          ),
+          StreakStatesTableData,
+          PrefetchHooks Function()
+        > {
+  $$StreakStatesTableTableTableManager(
+    _$AppDatabase db,
+    $StreakStatesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StreakStatesTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StreakStatesTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StreakStatesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> profileId = const Value.absent(),
+                Value<int> currentStreak = const Value.absent(),
+                Value<int> longestStreak = const Value.absent(),
+                Value<String?> lastCheckinDateKey = const Value.absent(),
+                Value<String> restCardMonthKey = const Value.absent(),
+                Value<int> restCardsRemaining = const Value.absent(),
+                Value<String> checkedInDatesJson = const Value.absent(),
+                Value<String> restCardUsedDatesJson = const Value.absent(),
+                Value<String> claimedMilestonesJson = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StreakStatesTableCompanion(
+                profileId: profileId,
+                currentStreak: currentStreak,
+                longestStreak: longestStreak,
+                lastCheckinDateKey: lastCheckinDateKey,
+                restCardMonthKey: restCardMonthKey,
+                restCardsRemaining: restCardsRemaining,
+                checkedInDatesJson: checkedInDatesJson,
+                restCardUsedDatesJson: restCardUsedDatesJson,
+                claimedMilestonesJson: claimedMilestonesJson,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String profileId,
+                Value<int> currentStreak = const Value.absent(),
+                Value<int> longestStreak = const Value.absent(),
+                Value<String?> lastCheckinDateKey = const Value.absent(),
+                required String restCardMonthKey,
+                Value<int> restCardsRemaining = const Value.absent(),
+                Value<String> checkedInDatesJson = const Value.absent(),
+                Value<String> restCardUsedDatesJson = const Value.absent(),
+                Value<String> claimedMilestonesJson = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => StreakStatesTableCompanion.insert(
+                profileId: profileId,
+                currentStreak: currentStreak,
+                longestStreak: longestStreak,
+                lastCheckinDateKey: lastCheckinDateKey,
+                restCardMonthKey: restCardMonthKey,
+                restCardsRemaining: restCardsRemaining,
+                checkedInDatesJson: checkedInDatesJson,
+                restCardUsedDatesJson: restCardUsedDatesJson,
+                claimedMilestonesJson: claimedMilestonesJson,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StreakStatesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StreakStatesTableTable,
+      StreakStatesTableData,
+      $$StreakStatesTableTableFilterComposer,
+      $$StreakStatesTableTableOrderingComposer,
+      $$StreakStatesTableTableAnnotationComposer,
+      $$StreakStatesTableTableCreateCompanionBuilder,
+      $$StreakStatesTableTableUpdateCompanionBuilder,
+      (
+        StreakStatesTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $StreakStatesTableTable,
+          StreakStatesTableData
+        >,
+      ),
+      StreakStatesTableData,
+      PrefetchHooks Function()
+    >;
+typedef $$ShopWeeklyPurchasesTableTableCreateCompanionBuilder =
+    ShopWeeklyPurchasesTableCompanion Function({
+      required String profileId,
+      required String weekKey,
+      required String shopItemId,
+      Value<int> purchasedCount,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ShopWeeklyPurchasesTableTableUpdateCompanionBuilder =
+    ShopWeeklyPurchasesTableCompanion Function({
+      Value<String> profileId,
+      Value<String> weekKey,
+      Value<String> shopItemId,
+      Value<int> purchasedCount,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$ShopWeeklyPurchasesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $ShopWeeklyPurchasesTableTable> {
+  $$ShopWeeklyPurchasesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get weekKey => $composableBuilder(
+    column: $table.weekKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shopItemId => $composableBuilder(
+    column: $table.shopItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get purchasedCount => $composableBuilder(
+    column: $table.purchasedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ShopWeeklyPurchasesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $ShopWeeklyPurchasesTableTable> {
+  $$ShopWeeklyPurchasesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get weekKey => $composableBuilder(
+    column: $table.weekKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shopItemId => $composableBuilder(
+    column: $table.shopItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get purchasedCount => $composableBuilder(
+    column: $table.purchasedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ShopWeeklyPurchasesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ShopWeeklyPurchasesTableTable> {
+  $$ShopWeeklyPurchasesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get profileId =>
+      $composableBuilder(column: $table.profileId, builder: (column) => column);
+
+  GeneratedColumn<String> get weekKey =>
+      $composableBuilder(column: $table.weekKey, builder: (column) => column);
+
+  GeneratedColumn<String> get shopItemId => $composableBuilder(
+    column: $table.shopItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get purchasedCount => $composableBuilder(
+    column: $table.purchasedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ShopWeeklyPurchasesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ShopWeeklyPurchasesTableTable,
+          ShopWeeklyPurchasesTableData,
+          $$ShopWeeklyPurchasesTableTableFilterComposer,
+          $$ShopWeeklyPurchasesTableTableOrderingComposer,
+          $$ShopWeeklyPurchasesTableTableAnnotationComposer,
+          $$ShopWeeklyPurchasesTableTableCreateCompanionBuilder,
+          $$ShopWeeklyPurchasesTableTableUpdateCompanionBuilder,
+          (
+            ShopWeeklyPurchasesTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $ShopWeeklyPurchasesTableTable,
+              ShopWeeklyPurchasesTableData
+            >,
+          ),
+          ShopWeeklyPurchasesTableData,
+          PrefetchHooks Function()
+        > {
+  $$ShopWeeklyPurchasesTableTableTableManager(
+    _$AppDatabase db,
+    $ShopWeeklyPurchasesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ShopWeeklyPurchasesTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ShopWeeklyPurchasesTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ShopWeeklyPurchasesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> profileId = const Value.absent(),
+                Value<String> weekKey = const Value.absent(),
+                Value<String> shopItemId = const Value.absent(),
+                Value<int> purchasedCount = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ShopWeeklyPurchasesTableCompanion(
+                profileId: profileId,
+                weekKey: weekKey,
+                shopItemId: shopItemId,
+                purchasedCount: purchasedCount,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String profileId,
+                required String weekKey,
+                required String shopItemId,
+                Value<int> purchasedCount = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ShopWeeklyPurchasesTableCompanion.insert(
+                profileId: profileId,
+                weekKey: weekKey,
+                shopItemId: shopItemId,
+                purchasedCount: purchasedCount,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ShopWeeklyPurchasesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ShopWeeklyPurchasesTableTable,
+      ShopWeeklyPurchasesTableData,
+      $$ShopWeeklyPurchasesTableTableFilterComposer,
+      $$ShopWeeklyPurchasesTableTableOrderingComposer,
+      $$ShopWeeklyPurchasesTableTableAnnotationComposer,
+      $$ShopWeeklyPurchasesTableTableCreateCompanionBuilder,
+      $$ShopWeeklyPurchasesTableTableUpdateCompanionBuilder,
+      (
+        ShopWeeklyPurchasesTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $ShopWeeklyPurchasesTableTable,
+          ShopWeeklyPurchasesTableData
+        >,
+      ),
+      ShopWeeklyPurchasesTableData,
+      PrefetchHooks Function()
+    >;
+typedef $$DailyPacingStatesTableTableCreateCompanionBuilder =
+    DailyPacingStatesTableCompanion Function({
+      required String profileId,
+      required String dateKey,
+      Value<int> accumulatedSec,
+      Value<int> continuousSec,
+      Value<int> extraGrantedMinutes,
+      Value<int> eyeRestBreaksTaken,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$DailyPacingStatesTableTableUpdateCompanionBuilder =
+    DailyPacingStatesTableCompanion Function({
+      Value<String> profileId,
+      Value<String> dateKey,
+      Value<int> accumulatedSec,
+      Value<int> continuousSec,
+      Value<int> extraGrantedMinutes,
+      Value<int> eyeRestBreaksTaken,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$DailyPacingStatesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyPacingStatesTableTable> {
+  $$DailyPacingStatesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get accumulatedSec => $composableBuilder(
+    column: $table.accumulatedSec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get continuousSec => $composableBuilder(
+    column: $table.continuousSec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get extraGrantedMinutes => $composableBuilder(
+    column: $table.extraGrantedMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get eyeRestBreaksTaken => $composableBuilder(
+    column: $table.eyeRestBreaksTaken,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyPacingStatesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyPacingStatesTableTable> {
+  $$DailyPacingStatesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get accumulatedSec => $composableBuilder(
+    column: $table.accumulatedSec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get continuousSec => $composableBuilder(
+    column: $table.continuousSec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get extraGrantedMinutes => $composableBuilder(
+    column: $table.extraGrantedMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get eyeRestBreaksTaken => $composableBuilder(
+    column: $table.eyeRestBreaksTaken,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyPacingStatesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyPacingStatesTableTable> {
+  $$DailyPacingStatesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get profileId =>
+      $composableBuilder(column: $table.profileId, builder: (column) => column);
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<int> get accumulatedSec => $composableBuilder(
+    column: $table.accumulatedSec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get continuousSec => $composableBuilder(
+    column: $table.continuousSec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get extraGrantedMinutes => $composableBuilder(
+    column: $table.extraGrantedMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get eyeRestBreaksTaken => $composableBuilder(
+    column: $table.eyeRestBreaksTaken,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DailyPacingStatesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyPacingStatesTableTable,
+          DailyPacingStatesTableData,
+          $$DailyPacingStatesTableTableFilterComposer,
+          $$DailyPacingStatesTableTableOrderingComposer,
+          $$DailyPacingStatesTableTableAnnotationComposer,
+          $$DailyPacingStatesTableTableCreateCompanionBuilder,
+          $$DailyPacingStatesTableTableUpdateCompanionBuilder,
+          (
+            DailyPacingStatesTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $DailyPacingStatesTableTable,
+              DailyPacingStatesTableData
+            >,
+          ),
+          DailyPacingStatesTableData,
+          PrefetchHooks Function()
+        > {
+  $$DailyPacingStatesTableTableTableManager(
+    _$AppDatabase db,
+    $DailyPacingStatesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyPacingStatesTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DailyPacingStatesTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DailyPacingStatesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> profileId = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<int> accumulatedSec = const Value.absent(),
+                Value<int> continuousSec = const Value.absent(),
+                Value<int> extraGrantedMinutes = const Value.absent(),
+                Value<int> eyeRestBreaksTaken = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyPacingStatesTableCompanion(
+                profileId: profileId,
+                dateKey: dateKey,
+                accumulatedSec: accumulatedSec,
+                continuousSec: continuousSec,
+                extraGrantedMinutes: extraGrantedMinutes,
+                eyeRestBreaksTaken: eyeRestBreaksTaken,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String profileId,
+                required String dateKey,
+                Value<int> accumulatedSec = const Value.absent(),
+                Value<int> continuousSec = const Value.absent(),
+                Value<int> extraGrantedMinutes = const Value.absent(),
+                Value<int> eyeRestBreaksTaken = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DailyPacingStatesTableCompanion.insert(
+                profileId: profileId,
+                dateKey: dateKey,
+                accumulatedSec: accumulatedSec,
+                continuousSec: continuousSec,
+                extraGrantedMinutes: extraGrantedMinutes,
+                eyeRestBreaksTaken: eyeRestBreaksTaken,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyPacingStatesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyPacingStatesTableTable,
+      DailyPacingStatesTableData,
+      $$DailyPacingStatesTableTableFilterComposer,
+      $$DailyPacingStatesTableTableOrderingComposer,
+      $$DailyPacingStatesTableTableAnnotationComposer,
+      $$DailyPacingStatesTableTableCreateCompanionBuilder,
+      $$DailyPacingStatesTableTableUpdateCompanionBuilder,
+      (
+        DailyPacingStatesTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $DailyPacingStatesTableTable,
+          DailyPacingStatesTableData
+        >,
+      ),
+      DailyPacingStatesTableData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9454,4 +11816,16 @@ class $AppDatabaseManager {
       $$DailyQuestsTableTableTableManager(_db, _db.dailyQuestsTable);
   $$ParentSettingsTableTableTableManager get parentSettingsTable =>
       $$ParentSettingsTableTableTableManager(_db, _db.parentSettingsTable);
+  $$StreakStatesTableTableTableManager get streakStatesTable =>
+      $$StreakStatesTableTableTableManager(_db, _db.streakStatesTable);
+  $$ShopWeeklyPurchasesTableTableTableManager get shopWeeklyPurchasesTable =>
+      $$ShopWeeklyPurchasesTableTableTableManager(
+        _db,
+        _db.shopWeeklyPurchasesTable,
+      );
+  $$DailyPacingStatesTableTableTableManager get dailyPacingStatesTable =>
+      $$DailyPacingStatesTableTableTableManager(
+        _db,
+        _db.dailyPacingStatesTable,
+      );
 }

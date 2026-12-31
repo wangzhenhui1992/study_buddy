@@ -14,7 +14,9 @@ class DriftGameStorageBundle implements GameStorageBundle {
         _companionInventory = DriftCompanionInventoryRepository(database),
         _stories = DriftStoryProgressRepository(database),
         _dungeons = DriftDungeonProgressRepository(database),
-        _sessions = DriftSessionLogRepository(database);
+        _sessions = DriftSessionLogRepository(database),
+        _shopPurchases = DriftShopPurchaseRepository(database),
+        _streakPacing = DriftStreakPacingRepository(database);
 
   final AppDatabase database;
   final DriftProfileRepository _profiles;
@@ -22,6 +24,18 @@ class DriftGameStorageBundle implements GameStorageBundle {
   final DriftStoryProgressRepository _stories;
   final DriftDungeonProgressRepository _dungeons;
   final DriftSessionLogRepository _sessions;
+  final DriftShopPurchaseRepository _shopPurchases;
+  final DriftStreakPacingRepository _streakPacing;
+
+  /// On-disk SQLite path if file-backed, or `null` for in-memory databases.
+  String? get databaseFilePath => database.databaseFilePath;
+
+  /// Exports a consistent single-file SQLite snapshot via `VACUUM INTO`.
+  Future<void> exportSqliteSnapshotToPath(String destinationPath) =>
+      database.exportSnapshotToPath(destinationPath);
+
+  /// Runs `PRAGMA integrity_check` against the underlying SQLite database.
+  Future<bool> verifyDatabaseIntegrity() => database.checkIntegrity();
 
   @override
   ProfileRepository get profiles => _profiles;
@@ -37,6 +51,12 @@ class DriftGameStorageBundle implements GameStorageBundle {
 
   @override
   SessionLogRepository get sessions => _sessions;
+
+  @override
+  ShopPurchaseRepository get shopPurchases => _shopPurchases;
+
+  @override
+  StreakPacingRepository get streakPacing => _streakPacing;
 
   @override
   Future<void> createProfileTransaction(CreateProfileRequest request) {
@@ -109,7 +129,7 @@ class DriftGameStorageBundle implements GameStorageBundle {
       await _sessions.insertSessionLog(request.sessionLog);
 
       for (final mistake in request.mistakeUpdates) {
-        if (mistake.id != null) {
+        if (_shouldUpdateMistakeInPlace(mistake)) {
           await _dungeons.updateMistake(mistake);
         } else {
           await _dungeons.upsertMistakeOnWrong(mistake);
@@ -189,7 +209,7 @@ class DriftGameStorageBundle implements GameStorageBundle {
       final handledQuestionIds = <String>{};
       for (final update in request.mistakeUpdates) {
         handledQuestionIds.add(update.questionId);
-        if (update.id != null) {
+        if (_shouldUpdateMistakeInPlace(update)) {
           await _dungeons.updateMistake(update);
         } else {
           await _dungeons.upsertMistakeOnWrong(update);
@@ -203,6 +223,514 @@ class DriftGameStorageBundle implements GameStorageBundle {
         await _dungeons.upsertMistakeOnWrong(mistake);
       }
 
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> feedCompanionTransaction(
+    FeedCompanionRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      if (request.snackQuantity <= 0) {
+        throw ArgumentError.value(
+          request.snackQuantity,
+          'snackQuantity',
+          'Must be > 0',
+        );
+      }
+      final snack = await _companionInventory.getInventoryItem(
+        request.profileId,
+        request.snackRewardId,
+      );
+      if (snack == null || snack.quantity < request.snackQuantity) {
+        throw StateError(
+          'Insufficient pet snack ${request.snackRewardId} '
+          '(have ${snack?.quantity ?? 0}, need ${request.snackQuantity})',
+        );
+      }
+
+      await _companionInventory.upsertInventoryItem(
+        snack.copyWith(
+          quantity: snack.quantity - request.snackQuantity,
+          updatedAt: request.nowMs,
+        ),
+      );
+
+      final existingComp = await _companionInventory.getCompanion(
+        request.profileId,
+        request.updatedCompanion.companionId,
+      );
+      final incoming = request.updatedCompanion;
+      final safeCompanion = existingComp == null
+          ? incoming
+          : incoming.copyWith(
+              bondPoints: incoming.bondPoints < existingComp.bondPoints
+                  ? existingComp.bondPoints
+                  : incoming.bondPoints,
+              evolutionStage:
+                  incoming.evolutionStage < existingComp.evolutionStage
+                      ? existingComp.evolutionStage
+                      : incoming.evolutionStage,
+              unlockedAt: existingComp.unlockedAt,
+              updatedAt: request.nowMs,
+            );
+      await _companionInventory.upsertCompanion(safeCompanion);
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> switchCompanionTransaction(
+    SwitchCompanionRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      final profile = await _profiles.getProfileById(request.profileId);
+      if (profile == null) {
+        throw StateError('Profile not found: ${request.profileId}');
+      }
+      final existingComp = await _companionInventory.getCompanion(
+        request.profileId,
+        request.companionId,
+      );
+      if (existingComp == null) {
+        await _companionInventory.upsertCompanion(
+          request.initialCompanionState ??
+              CompanionStateRecord(
+                profileId: request.profileId,
+                companionId: request.companionId,
+                bondPoints: 0,
+                evolutionStage: 1,
+                unlockedAt: request.nowMs,
+                updatedAt: request.nowMs,
+              ),
+        );
+      }
+      await _profiles.saveProfile(
+        profile.copyWith(
+          activeCompanionId: request.companionId,
+          updatedAt: request.nowMs,
+        ),
+      );
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> equipInventorySlotTransaction(
+    EquipInventorySlotRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      final slot = request.slot.trim();
+      if (slot.isEmpty || slot == 'pet_gear') {
+        throw ArgumentError.value(
+          request.slot,
+          'slot',
+          'pet_gear must use equipPetGearTransaction; slot cannot be empty',
+        );
+      }
+
+      InventoryItemRecord? targetItem;
+      if (request.rewardId != null) {
+        targetItem = await _companionInventory.getInventoryItem(
+          request.profileId,
+          request.rewardId!,
+        );
+        if (targetItem == null || targetItem.quantity <= 0) {
+          throw StateError(
+            'Cannot equip unowned item ${request.rewardId} in slot $slot',
+          );
+        }
+      }
+
+      // Clear any item currently occupying this slot for the profile.
+      await (database.update(database.inventoryItemsTable)
+            ..where(
+              (t) =>
+                  t.profileId.equals(request.profileId) &
+                  t.equippedSlot.equals(slot),
+            ))
+          .write(
+        InventoryItemsTableCompanion(
+          equippedSlot: const Value<String?>(null),
+          updatedAt: Value<int>(request.nowMs),
+        ),
+      );
+
+      if (targetItem != null) {
+        await _companionInventory.upsertInventoryItem(
+          targetItem.copyWith(
+            equippedSlot: slot,
+            updatedAt: request.nowMs,
+          ),
+        );
+      }
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> equipPetGearTransaction(
+    EquipPetGearRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      final companion = await _companionInventory.getCompanion(
+        request.profileId,
+        request.companionId,
+      );
+      if (companion == null) {
+        throw StateError(
+          'Companion ${request.companionId} is not unlocked for ${request.profileId}',
+        );
+      }
+      if (request.petGearRewardId != null) {
+        final gearItem = await _companionInventory.getInventoryItem(
+          request.profileId,
+          request.petGearRewardId!,
+        );
+        if (gearItem == null || gearItem.quantity <= 0) {
+          throw StateError(
+            'Cannot equip unowned pet gear ${request.petGearRewardId}',
+          );
+        }
+      }
+
+      await _companionInventory.upsertCompanion(
+        companion.copyWith(
+          equippedPetGearId: request.petGearRewardId,
+          clearEquippedPetGear: request.petGearRewardId == null,
+          updatedAt: request.nowMs,
+        ),
+      );
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> executeForgeTransaction(
+    ForgeTransactionRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      if (request.recipeType != 'craft' &&
+          request.recipeType != 'upgrade' &&
+          request.recipeType != 'synthesize') {
+        throw ArgumentError.value(
+          request.recipeType,
+          'recipeType',
+          'Must be craft, upgrade, or synthesize',
+        );
+      }
+      if (request.stardustCost < 0) {
+        throw ArgumentError.value(
+          request.stardustCost,
+          'stardustCost',
+          'Must be >= 0',
+        );
+      }
+      if (request.outputQuantity <= 0) {
+        throw ArgumentError.value(
+          request.outputQuantity,
+          'outputQuantity',
+          'Must be > 0',
+        );
+      }
+
+      final profile = await _profiles.getProfileById(request.profileId);
+      if (profile == null) {
+        throw StateError('Profile not found: ${request.profileId}');
+      }
+      if (profile.stardust < request.stardustCost) {
+        throw StateError(
+          'Insufficient stardust (have ${profile.stardust}, need ${request.stardustCost})',
+        );
+      }
+
+      final ingredientRecords = <String, InventoryItemRecord>{};
+      for (final entry in request.consumedIngredients.entries) {
+        if (entry.value <= 0) {
+          throw ArgumentError.value(
+            entry.value,
+            'consumedIngredients[${entry.key}]',
+            'Must be > 0',
+          );
+        }
+        final item = await _companionInventory.getInventoryItem(
+          request.profileId,
+          entry.key,
+        );
+        if (item == null || item.quantity < entry.value) {
+          throw StateError(
+            'Insufficient ingredient ${entry.key} '
+            '(have ${item?.quantity ?? 0}, need ${entry.value})',
+          );
+        }
+        ingredientRecords[entry.key] = item;
+      }
+
+      if (request.recipeType == 'upgrade') {
+        final targetLevel = request.targetUpgradeLevel;
+        if (targetLevel == null || targetLevel < 2) {
+          throw ArgumentError.value(
+            targetLevel,
+            'targetUpgradeLevel',
+            'Upgrade recipe requires targetUpgradeLevel >= 2',
+          );
+        }
+        final existingOutput = await _companionInventory.getInventoryItem(
+          request.profileId,
+          request.outputRewardId,
+        );
+        if (existingOutput == null || existingOutput.quantity <= 0) {
+          throw StateError(
+            'Cannot upgrade unowned item ${request.outputRewardId}',
+          );
+        }
+        if (existingOutput.upgradeLevel >= targetLevel) {
+          throw StateError(
+            'Item ${request.outputRewardId} is already at level '
+            '${existingOutput.upgradeLevel} (target: $targetLevel)',
+          );
+        }
+      }
+
+      // Deduct stardust and consumed ingredients.
+      await _profiles.saveProfile(
+        profile.copyWith(
+          stardust: profile.stardust - request.stardustCost,
+          updatedAt: request.nowMs,
+        ),
+      );
+
+      for (final entry in request.consumedIngredients.entries) {
+        final item = ingredientRecords[entry.key]!;
+        await _companionInventory.upsertInventoryItem(
+          item.copyWith(
+            quantity: item.quantity - entry.value,
+            updatedAt: request.nowMs,
+          ),
+        );
+      }
+
+      // Grant forged output or apply star upgrade.
+      if (request.recipeType == 'upgrade') {
+        final current = await _companionInventory.getInventoryItem(
+          request.profileId,
+          request.outputRewardId,
+        );
+        await _companionInventory.upsertInventoryItem(
+          current!.copyWith(
+            upgradeLevel: request.targetUpgradeLevel!,
+            updatedAt: request.nowMs,
+          ),
+        );
+      } else {
+        await _companionInventory.addInventoryQuantity(
+          profileId: request.profileId,
+          rewardId: request.outputRewardId,
+          category: request.outputCategory,
+          delta: request.outputQuantity,
+          nowMs: request.nowMs,
+        );
+      }
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> executeShopPurchaseTransaction(
+    ShopPurchaseTransactionRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      if (request.stardustPrice < 0) {
+        throw ArgumentError.value(
+          request.stardustPrice,
+          'stardustPrice',
+          'Must be >= 0',
+        );
+      }
+      if (request.quantity <= 0) {
+        throw ArgumentError.value(
+          request.quantity,
+          'quantity',
+          'Must be > 0',
+        );
+      }
+      if (request.weekKey.trim().isEmpty) {
+        throw ArgumentError.value(
+          request.weekKey,
+          'weekKey',
+          'Must not be empty',
+        );
+      }
+
+      final profile = await _profiles.getProfileById(request.profileId);
+      if (profile == null) {
+        throw StateError('Profile not found: ${request.profileId}');
+      }
+      if (profile.stardust < request.stardustPrice) {
+        throw StateError(
+          'Insufficient stardust (have ${profile.stardust}, need ${request.stardustPrice})',
+        );
+      }
+
+      final existingPurchase = await _shopPurchases.getWeeklyPurchase(
+        request.profileId,
+        request.weekKey,
+        request.shopItemId,
+      );
+      final currentCount = existingPurchase?.purchasedCount ?? 0;
+      if (request.stockLimitPerWeek != null &&
+          currentCount >= request.stockLimitPerWeek!) {
+        throw StateError(
+          'Weekly stock limit (${request.stockLimitPerWeek}) reached for '
+          '${request.shopItemId} in ${request.weekKey}',
+        );
+      }
+
+      await _profiles.saveProfile(
+        profile.copyWith(
+          stardust: profile.stardust - request.stardustPrice,
+          updatedAt: request.nowMs,
+        ),
+      );
+
+      await _companionInventory.addInventoryQuantity(
+        profileId: request.profileId,
+        rewardId: request.rewardId,
+        category: request.rewardCategory,
+        delta: request.quantity,
+        nowMs: request.nowMs,
+      );
+
+      await _shopPurchases.upsertWeeklyPurchase(
+        ShopWeeklyPurchaseRecord(
+          profileId: request.profileId,
+          weekKey: request.weekKey,
+          shopItemId: request.shopItemId,
+          purchasedCount: currentCount + 1,
+          updatedAt: request.nowMs,
+        ),
+      );
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> claimQuestRewardTransaction(
+    QuestClaimWriteRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      final existingQuest = await _sessions.getDailyQuest(
+        request.profileId,
+        request.questId,
+      );
+      if (existingQuest == null) {
+        throw StateError('Quest not found: ${request.questId}');
+      }
+      if (existingQuest.claimed) {
+        throw StateError('Quest already claimed: ${request.questId}');
+      }
+      if (!existingQuest.isCompleted) {
+        throw StateError(
+          'Quest ${request.questId} is not completed '
+          '(${existingQuest.progressCount}/${existingQuest.targetCount})',
+        );
+      }
+
+      await _sessions.upsertDailyQuest(
+        existingQuest.copyWith(
+          claimed: true,
+          updatedAt: request.nowMs,
+        ),
+      );
+
+      await _profiles.saveProfile(request.updatedProfile);
+
+      if (request.bonusRewardId != null && request.bonusRewardQuantity > 0) {
+        await _companionInventory.addInventoryQuantity(
+          profileId: request.profileId,
+          rewardId: request.bonusRewardId!,
+          category: request.bonusRewardCategory ?? 'badge',
+          delta: request.bonusRewardQuantity,
+          nowMs: request.nowMs,
+        );
+      }
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> recordStreakCheckinTransaction(
+    StreakCheckinWriteRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      await _streakPacing.saveStreakState(request.streakState);
+
+      if (request.updatedProfile != null) {
+        await _profiles.saveProfile(request.updatedProfile!);
+      }
+
+      for (final rewardId in request.milestoneRewardIds) {
+        await _companionInventory.addInventoryQuantity(
+          profileId: request.profileId,
+          rewardId: rewardId,
+          category: request.rewardCategoryById[rewardId] ?? 'badge',
+          delta: 1,
+          nowMs: request.nowMs,
+        );
+      }
+
+      for (final quest in request.questUpdates) {
+        await _sessions.upsertDailyQuest(quest);
+      }
+
+      if (beforeCommitHook != null) {
+        await beforeCommitHook();
+      }
+    });
+  }
+
+  @override
+  Future<void> saveParentConfigTransaction(
+    SaveParentConfigRequest request, {
+    Future<void> Function()? beforeCommitHook,
+  }) {
+    return database.transaction(() async {
+      await _profiles.saveParentSettings(request.settings);
+      if (request.updatedProfile != null) {
+        await _profiles.saveProfile(request.updatedProfile!);
+      }
       if (beforeCommitHook != null) {
         await beforeCommitHook();
       }
@@ -744,9 +1272,20 @@ class DriftDungeonProgressRepository implements DungeonProgressRepository {
   Future<void> updateMistake(MistakeRecord record) async {
     final dedupedTags = _mergeUniqueTags(const <String>[], record.errorTags);
     if (record.id != null) {
+      final existingRow = await (_db.select(_db.mistakeRecordsTable)
+            ..where((t) => t.id.equals(record.id!)))
+          .getSingleOrNull();
+      final mergedTags = existingRow == null
+          ? dedupedTags
+          : (dedupedTags.isEmpty
+              ? _decodeStringList(existingRow.errorTagsJson)
+              : _mergeUniqueTags(
+                  _decodeStringList(existingRow.errorTagsJson),
+                  dedupedTags,
+                ));
       await _writeMistakeById(
         record.id!,
-        record.copyWith(errorTags: dedupedTags),
+        record.copyWith(errorTags: mergedTags),
       );
       return;
     }
@@ -765,9 +1304,22 @@ class DriftDungeonProgressRepository implements DungeonProgressRepository {
       await insertMistake(record.copyWith(errorTags: dedupedTags));
       return;
     }
+
+    MistakeRecordsTableData? targetRow;
+    for (final row in existingRows) {
+      if (row.resolvedAt == null) {
+        targetRow = row;
+        break;
+      }
+    }
+    targetRow ??= existingRows.first;
+    final existingTags = _decodeStringList(targetRow.errorTagsJson);
+    final mergedTags = dedupedTags.isEmpty
+        ? existingTags
+        : _mergeUniqueTags(existingTags, dedupedTags);
     await _writeMistakeById(
-      existingRows.first.id,
-      record.copyWith(errorTags: dedupedTags),
+      targetRow.id,
+      record.copyWith(errorTags: mergedTags),
     );
   }
 
@@ -890,29 +1442,34 @@ class DriftSessionLogRepository implements SessionLogRepository {
   Future<List<DailyQuestRecord>> listDailyQuests(
     String profileId, {
     String? dateKey,
+    String? cadence,
   }) async {
     final query = _db.select(_db.dailyQuestsTable)
-      ..where(
-        (t) => dateKey == null
-            ? t.profileId.equals(profileId)
-            : t.profileId.equals(profileId) & t.dateKey.equals(dateKey),
-      );
+      ..where((t) {
+        Expression<bool> predicate = t.profileId.equals(profileId);
+        if (dateKey != null) {
+          predicate = predicate & t.dateKey.equals(dateKey);
+        }
+        if (cadence != null) {
+          predicate = predicate & t.cadence.equals(cadence);
+        }
+        return predicate;
+      });
     final rows = await query.get();
-    return List<DailyQuestRecord>.unmodifiable(
-      rows.map(
-        (r) => DailyQuestRecord(
-          id: r.id,
-          profileId: r.profileId,
-          dateKey: r.dateKey,
-          templateId: r.templateId,
-          cadence: r.cadence,
-          targetCount: r.targetCount,
-          progressCount: r.progressCount,
-          claimed: r.claimed,
-          updatedAt: r.updatedAt,
-        ),
-      ),
-    );
+    return List<DailyQuestRecord>.unmodifiable(rows.map(_mapDailyQuest));
+  }
+
+  @override
+  Future<DailyQuestRecord?> getDailyQuest(
+    String profileId,
+    String questId,
+  ) async {
+    final row = await (_db.select(_db.dailyQuestsTable)
+          ..where(
+            (t) => t.profileId.equals(profileId) & t.id.equals(questId),
+          ))
+        .getSingleOrNull();
+    return row == null ? null : _mapDailyQuest(row);
   }
 
   @override
@@ -931,7 +1488,197 @@ class DriftSessionLogRepository implements SessionLogRepository {
           ),
         );
   }
+
+  @override
+  Future<void> upsertDailyQuests(List<DailyQuestRecord> quests) {
+    return _db.transaction(() async {
+      for (final quest in quests) {
+        await upsertDailyQuest(quest);
+      }
+    });
+  }
+
+  DailyQuestRecord _mapDailyQuest(DailyQuestsTableData r) {
+    return DailyQuestRecord(
+      id: r.id,
+      profileId: r.profileId,
+      dateKey: r.dateKey,
+      templateId: r.templateId,
+      cadence: r.cadence,
+      targetCount: r.targetCount,
+      progressCount: r.progressCount,
+      claimed: r.claimed,
+      updatedAt: r.updatedAt,
+    );
+  }
 }
+
+class DriftShopPurchaseRepository implements ShopPurchaseRepository {
+  DriftShopPurchaseRepository(this._db);
+
+  final AppDatabase _db;
+
+  @override
+  Future<List<ShopWeeklyPurchaseRecord>> listWeeklyPurchases(
+    String profileId, {
+    String? weekKey,
+  }) async {
+    final query = _db.select(_db.shopWeeklyPurchasesTable)
+      ..where(
+        (t) => weekKey == null
+            ? t.profileId.equals(profileId)
+            : t.profileId.equals(profileId) & t.weekKey.equals(weekKey),
+      );
+    final rows = await query.get();
+    return List<ShopWeeklyPurchaseRecord>.unmodifiable(
+      rows.map(_mapPurchase),
+    );
+  }
+
+  @override
+  Future<ShopWeeklyPurchaseRecord?> getWeeklyPurchase(
+    String profileId,
+    String weekKey,
+    String shopItemId,
+  ) async {
+    final row = await (_db.select(_db.shopWeeklyPurchasesTable)
+          ..where(
+            (t) =>
+                t.profileId.equals(profileId) &
+                t.weekKey.equals(weekKey) &
+                t.shopItemId.equals(shopItemId),
+          ))
+        .getSingleOrNull();
+    return row == null ? null : _mapPurchase(row);
+  }
+
+  @override
+  Future<void> upsertWeeklyPurchase(ShopWeeklyPurchaseRecord record) async {
+    await _db.into(_db.shopWeeklyPurchasesTable).insertOnConflictUpdate(
+          ShopWeeklyPurchasesTableCompanion(
+            profileId: Value<String>(record.profileId),
+            weekKey: Value<String>(record.weekKey),
+            shopItemId: Value<String>(record.shopItemId),
+            purchasedCount: Value<int>(record.purchasedCount),
+            updatedAt: Value<int>(record.updatedAt),
+          ),
+        );
+  }
+
+  ShopWeeklyPurchaseRecord _mapPurchase(ShopWeeklyPurchasesTableData row) {
+    return ShopWeeklyPurchaseRecord(
+      profileId: row.profileId,
+      weekKey: row.weekKey,
+      shopItemId: row.shopItemId,
+      purchasedCount: row.purchasedCount,
+      updatedAt: row.updatedAt,
+    );
+  }
+}
+
+class DriftStreakPacingRepository implements StreakPacingRepository {
+  DriftStreakPacingRepository(this._db);
+
+  final AppDatabase _db;
+
+  @override
+  Future<StreakStateRecord?> getStreakState(String profileId) async {
+    final row = await (_db.select(_db.streakStatesTable)
+          ..where((t) => t.profileId.equals(profileId)))
+        .getSingleOrNull();
+    if (row == null) {
+      return null;
+    }
+    return StreakStateRecord(
+      profileId: row.profileId,
+      currentStreak: row.currentStreak,
+      longestStreak: row.longestStreak,
+      lastCheckinDateKey: row.lastCheckinDateKey,
+      restCardMonthKey: row.restCardMonthKey,
+      restCardsRemaining: row.restCardsRemaining,
+      checkedInDates: _decodeStringList(row.checkedInDatesJson),
+      restCardUsedDates: _decodeStringList(row.restCardUsedDatesJson),
+      claimedMilestones: _decodeIntList(row.claimedMilestonesJson),
+      updatedAt: row.updatedAt,
+    );
+  }
+
+  @override
+  Future<void> saveStreakState(StreakStateRecord state) async {
+    await _db.into(_db.streakStatesTable).insertOnConflictUpdate(
+          StreakStatesTableCompanion(
+            profileId: Value<String>(state.profileId),
+            currentStreak: Value<int>(state.currentStreak),
+            longestStreak: Value<int>(state.longestStreak),
+            lastCheckinDateKey: Value<String?>(state.lastCheckinDateKey),
+            restCardMonthKey: Value<String>(state.restCardMonthKey),
+            restCardsRemaining: Value<int>(state.restCardsRemaining),
+            checkedInDatesJson: Value<String>(jsonEncode(state.checkedInDates)),
+            restCardUsedDatesJson:
+                Value<String>(jsonEncode(state.restCardUsedDates)),
+            claimedMilestonesJson:
+                Value<String>(jsonEncode(state.claimedMilestones)),
+            updatedAt: Value<int>(state.updatedAt),
+          ),
+        );
+  }
+
+  @override
+  Future<DailyPacingStateRecord?> getDailyPacingState(
+    String profileId,
+    String dateKey,
+  ) async {
+    final row = await (_db.select(_db.dailyPacingStatesTable)
+          ..where(
+            (t) => t.profileId.equals(profileId) & t.dateKey.equals(dateKey),
+          ))
+        .getSingleOrNull();
+    return row == null ? null : _mapPacing(row);
+  }
+
+  @override
+  Future<List<DailyPacingStateRecord>> listDailyPacingStates(
+    String profileId,
+  ) async {
+    final rows = await (_db.select(_db.dailyPacingStatesTable)
+          ..where((t) => t.profileId.equals(profileId))
+          ..orderBy(<OrderingTerm Function($DailyPacingStatesTableTable)>[
+            (t) => OrderingTerm.asc(t.dateKey),
+          ]))
+        .get();
+    return List<DailyPacingStateRecord>.unmodifiable(rows.map(_mapPacing));
+  }
+
+  @override
+  Future<void> saveDailyPacingState(DailyPacingStateRecord state) async {
+    await _db.into(_db.dailyPacingStatesTable).insertOnConflictUpdate(
+          DailyPacingStatesTableCompanion(
+            profileId: Value<String>(state.profileId),
+            dateKey: Value<String>(state.dateKey),
+            accumulatedSec: Value<int>(state.accumulatedSec),
+            continuousSec: Value<int>(state.continuousSec),
+            extraGrantedMinutes: Value<int>(state.extraGrantedMinutes),
+            eyeRestBreaksTaken: Value<int>(state.eyeRestBreaksTaken),
+            updatedAt: Value<int>(state.updatedAt),
+          ),
+        );
+  }
+
+  DailyPacingStateRecord _mapPacing(DailyPacingStatesTableData row) {
+    return DailyPacingStateRecord(
+      profileId: row.profileId,
+      dateKey: row.dateKey,
+      accumulatedSec: row.accumulatedSec,
+      continuousSec: row.continuousSec,
+      extraGrantedMinutes: row.extraGrantedMinutes,
+      eyeRestBreaksTaken: row.eyeRestBreaksTaken,
+      updatedAt: row.updatedAt,
+    );
+  }
+}
+
+bool _shouldUpdateMistakeInPlace(MistakeRecord record) =>
+    record.id != null || record.srsStage > 0 || record.resolvedAt != null;
 
 List<String> _decodeStringList(String rawJson) {
   try {

@@ -31,6 +31,9 @@ Future<GameStorageBundle> createGameStorageBundle({
   if (!dbFile.parent.existsSync()) {
     dbFile.parent.createSync(recursive: true);
   }
-  final db = AppDatabase(NativeDatabase(dbFile));
+  final db = AppDatabase(
+    NativeDatabase(dbFile),
+    databaseFilePath: resolvedPath,
+  );
   return DriftGameStorageBundle(db);
 }

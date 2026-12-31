@@ -89,6 +89,37 @@ abstract class SessionLogRepository {
   Future<List<DailyQuestRecord>> listDailyQuests(
     String profileId, {
     String? dateKey,
+    String? cadence,
   });
+  Future<DailyQuestRecord?> getDailyQuest(
+    String profileId,
+    String questId,
+  );
   Future<void> upsertDailyQuest(DailyQuestRecord quest);
+  Future<void> upsertDailyQuests(List<DailyQuestRecord> quests);
+}
+
+abstract class ShopPurchaseRepository {
+  Future<List<ShopWeeklyPurchaseRecord>> listWeeklyPurchases(
+    String profileId, {
+    String? weekKey,
+  });
+  Future<ShopWeeklyPurchaseRecord?> getWeeklyPurchase(
+    String profileId,
+    String weekKey,
+    String shopItemId,
+  );
+  Future<void> upsertWeeklyPurchase(ShopWeeklyPurchaseRecord record);
+}
+
+abstract class StreakPacingRepository {
+  Future<StreakStateRecord?> getStreakState(String profileId);
+  Future<void> saveStreakState(StreakStateRecord state);
+
+  Future<DailyPacingStateRecord?> getDailyPacingState(
+    String profileId,
+    String dateKey,
+  );
+  Future<List<DailyPacingStateRecord>> listDailyPacingStates(String profileId);
+  Future<void> saveDailyPacingState(DailyPacingStateRecord state);
 }

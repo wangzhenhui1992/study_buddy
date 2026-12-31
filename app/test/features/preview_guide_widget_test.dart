@@ -12,41 +12,10 @@ import 'package:study_buddy/features/story_theater/story_theater_screen.dart';
 
 import 'test_harness.dart';
 
-class _FailOncePreviewStorageBundle implements GameStorageBundle {
-  _FailOncePreviewStorageBundle(this._inner);
+class _FailOncePreviewStorageBundle extends DelegatingGameStorageBundle {
+  _FailOncePreviewStorageBundle(super.inner);
 
-  final GameStorageBundle _inner;
   int attempts = 0;
-
-  @override
-  ProfileRepository get profiles => _inner.profiles;
-
-  @override
-  CompanionInventoryRepository get companionInventory =>
-      _inner.companionInventory;
-
-  @override
-  StoryProgressRepository get stories => _inner.stories;
-
-  @override
-  DungeonProgressRepository get dungeons => _inner.dungeons;
-
-  @override
-  SessionLogRepository get sessions => _inner.sessions;
-
-  @override
-  Future<void> createProfileTransaction(CreateProfileRequest request) =>
-      _inner.createProfileTransaction(request);
-
-  @override
-  Future<void> completeStoryTransaction(
-    StoryCompletionWriteRequest request, {
-    Future<void> Function()? beforeCommitHook,
-  }) =>
-      _inner.completeStoryTransaction(
-        request,
-        beforeCommitHook: beforeCommitHook,
-      );
 
   @override
   Future<void> completePreviewTransaction(
@@ -57,24 +26,11 @@ class _FailOncePreviewStorageBundle implements GameStorageBundle {
     if (attempts == 1) {
       throw StateError('Simulated local storage hiccup during preview save');
     }
-    await _inner.completePreviewTransaction(
+    await inner.completePreviewTransaction(
       request,
       beforeCommitHook: beforeCommitHook,
     );
   }
-
-  @override
-  Future<void> runSettlementTransaction(
-    DungeonSettlementWriteRequest request, {
-    Future<void> Function()? beforeCommitHook,
-  }) =>
-      _inner.runSettlementTransaction(
-        request,
-        beforeCommitHook: beforeCommitHook,
-      );
-
-  @override
-  Future<void> close() => _inner.close();
 }
 
 void main() {

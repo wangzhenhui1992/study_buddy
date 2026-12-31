@@ -31,6 +31,24 @@ class StorybookScenePainter extends CustomPainter {
       _paintBossTreasureScene(canvas, size);
     } else if (key.contains('treehouse') || key.contains('tea')) {
       _paintTreehouseTeaScene(canvas, size);
+    } else if (key.contains('globe')) {
+      _paintGlobeIcon(canvas, size);
+    } else if (key.contains('rug')) {
+      _paintRugIcon(canvas, size);
+    } else if (key.contains('wand')) {
+      _paintWandIcon(canvas, size);
+    } else if (key.contains('cloak')) {
+      _paintCloakIcon(canvas, size);
+    } else if (key.contains('pack')) {
+      _paintBackpackIcon(canvas, size);
+    } else if (key.contains('scarf')) {
+      _paintScarfIcon(canvas, size);
+    } else if (key.contains('headband')) {
+      _paintHeadbandIcon(canvas, size);
+    } else if (key.contains('cookie')) {
+      _paintBerryCookieIcon(canvas, size);
+    } else if (key.contains('jelly')) {
+      _paintStarJellyIcon(canvas, size);
     } else if (key.contains('acorn_wood') || key.contains('oak')) {
       _paintWoodMaterialIcon(canvas, size);
     } else if (key.contains('star_ore')) {
@@ -616,6 +634,173 @@ class StorybookScenePainter extends CustomPainter {
       ),
       Paint()..color = StudyBuddyColors.barkBrown,
     );
+  }
+
+  void _paintGlobeIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.skySoft);
+    final c = Offset(w * 0.5, h * 0.44);
+    final r = math.min(w, h) * 0.26;
+    canvas.drawCircle(c, r, Paint()..color = StudyBuddyColors.skyBlue);
+    canvas.drawOval(
+      Rect.fromCenter(center: c + Offset(-r * 0.25, -r * 0.1), width: r * 0.9, height: r * 0.6),
+      Paint()..color = StudyBuddyColors.forestLeaf,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r + 4),
+      -math.pi * 0.4,
+      math.pi * 1.1,
+      false,
+      Paint()
+        ..color = StudyBuddyColors.starlightGold
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(w * 0.5, h * 0.80), width: w * 0.36, height: h * 0.10),
+        const Radius.circular(5),
+      ),
+      Paint()..color = StudyBuddyColors.barkBrown,
+    );
+  }
+
+  void _paintRugIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.softParchment);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(w * 0.5, h * 0.54), width: w * 0.78, height: h * 0.44),
+      Paint()..color = StudyBuddyColors.forestLeaf,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(w * 0.5, h * 0.54), width: w * 0.62, height: h * 0.30),
+      Paint()
+        ..color = StudyBuddyColors.starlightSoft
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+
+  void _paintWandIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.lavenderTint);
+    canvas.drawLine(
+      Offset(w * 0.24, h * 0.80),
+      Offset(w * 0.64, h * 0.36),
+      Paint()
+        ..color = StudyBuddyColors.barkBrown
+        ..strokeWidth = math.min(w, h) * 0.09
+        ..strokeCap = StrokeCap.round,
+    );
+    _drawMiniStar(canvas, Offset(w * 0.68, h * 0.32), math.min(w, h) * 0.22, StudyBuddyColors.starlightGold);
+  }
+
+  void _paintCloakIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.forestSoft);
+    final cape = Path()
+      ..moveTo(w * 0.34, h * 0.24)
+      ..lineTo(w * 0.66, h * 0.24)
+      ..lineTo(w * 0.80, h * 0.80)
+      ..quadraticBezierTo(w * 0.50, h * 0.88, w * 0.20, h * 0.80)
+      ..close();
+    canvas.drawPath(cape, Paint()..color = StudyBuddyColors.forestEmerald);
+    _drawMiniStar(canvas, Offset(w * 0.50, h * 0.32), math.min(w, h) * 0.11, StudyBuddyColors.starlightGold);
+  }
+
+  void _paintBackpackIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.softParchment);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(w * 0.5, h * 0.56), width: w * 0.56, height: h * 0.58),
+        const Radius.circular(14),
+      ),
+      Paint()..color = const Color(0xFFA06438),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(w * 0.5, h * 0.66), width: w * 0.38, height: h * 0.22),
+        const Radius.circular(8),
+      ),
+      Paint()..color = StudyBuddyColors.barkSoft,
+    );
+    _drawMiniStar(canvas, Offset(w * 0.5, h * 0.42), math.min(w, h) * 0.11, StudyBuddyColors.starlightGold);
+  }
+
+  void _paintScarfIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.forestSoft);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(w * 0.5, h * 0.42), width: w * 0.64, height: h * 0.24),
+        const Radius.circular(10),
+      ),
+      Paint()..color = StudyBuddyColors.forestLeaf,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(w * 0.62, h * 0.66), width: w * 0.20, height: h * 0.32),
+        const Radius.circular(8),
+      ),
+      Paint()..color = StudyBuddyColors.forestEmerald,
+    );
+    _drawMiniStar(canvas, Offset(w * 0.5, h * 0.42), math.min(w, h) * 0.10, StudyBuddyColors.starlightGold);
+  }
+
+  void _paintHeadbandIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.starlightSoft);
+    canvas.drawArc(
+      Rect.fromCenter(center: Offset(w * 0.5, h * 0.66), width: w * 0.58, height: h * 0.48),
+      math.pi,
+      math.pi,
+      false,
+      Paint()
+        ..color = StudyBuddyColors.starlightDeep
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.min(w, h) * 0.08
+        ..strokeCap = StrokeCap.round,
+    );
+    _drawMiniStar(canvas, Offset(w * 0.32, h * 0.30), math.min(w, h) * 0.15, StudyBuddyColors.starlightGold);
+    _drawMiniStar(canvas, Offset(w * 0.68, h * 0.30), math.min(w, h) * 0.15, StudyBuddyColors.starlightGold);
+  }
+
+  void _paintBerryCookieIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.lavenderTint);
+    canvas.drawCircle(
+      Offset(w * 0.5, h * 0.52),
+      math.min(w, h) * 0.32,
+      Paint()..color = const Color(0xFFE6B57E),
+    );
+    for (final pt in <Offset>[
+      Offset(w * 0.40, h * 0.44),
+      Offset(w * 0.60, h * 0.46),
+      Offset(w * 0.48, h * 0.62),
+    ]) {
+      canvas.drawCircle(pt, math.min(w, h) * 0.075, Paint()..color = const Color(0xFF565FA8));
+    }
+  }
+
+  void _paintStarJellyIcon(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = StudyBuddyColors.skySoft);
+    canvas.drawCircle(
+      Offset(w * 0.5, h * 0.52),
+      math.min(w, h) * 0.32,
+      Paint()..color = StudyBuddyColors.skyBlue.withAlpha(185),
+    );
+    _drawMiniStar(canvas, Offset(w * 0.5, h * 0.52), math.min(w, h) * 0.19, StudyBuddyColors.starlightGold);
   }
 
   void _drawMiniStar(Canvas canvas, Offset center, double radius, Color color) {

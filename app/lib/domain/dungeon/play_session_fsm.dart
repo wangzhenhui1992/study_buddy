@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import '../equipment/equipment_bonus_calculator.dart';
 import '../models/domain_entities.dart';
 import '../pack_models/pack_models.dart';
 import '../srs/srs_scheduler.dart';
@@ -28,6 +29,7 @@ class QuestionAttemptRecord {
     this.matchedErrorTags = const <String>[],
     this.hintsUsedCount = 0,
     this.maxHintLevelUsed = 0,
+    this.freeL1HintProtected = false,
   });
 
   final String questionId;
@@ -41,6 +43,10 @@ class QuestionAttemptRecord {
   final int hintsUsedCount;
   final int maxHintLevelUsed;
 
+  /// True when the first L1 hint on this question was protected by an equipped
+  /// `free_l1_hint` item or companion skill (preserving 1.0 mastery retention).
+  final bool freeL1HintProtected;
+
   QuestionAttemptRecord copyWith({
     int? attemptCount,
     bool? firstAttemptCorrect,
@@ -49,6 +55,7 @@ class QuestionAttemptRecord {
     List<String>? matchedErrorTags,
     int? hintsUsedCount,
     int? maxHintLevelUsed,
+    bool? freeL1HintProtected,
   }) {
     return QuestionAttemptRecord(
       questionId: questionId,
@@ -65,6 +72,7 @@ class QuestionAttemptRecord {
           : List<String>.unmodifiable(matchedErrorTags),
       hintsUsedCount: hintsUsedCount ?? this.hintsUsedCount,
       maxHintLevelUsed: maxHintLevelUsed ?? this.maxHintLevelUsed,
+      freeL1HintProtected: freeL1HintProtected ?? this.freeL1HintProtected,
     );
   }
 }
@@ -103,6 +111,7 @@ class DungeonSettlementResult {
     this.mistakeSrsUpdates = const <MistakeRecord>[],
     required this.durationSec,
     required this.victoryStoryId,
+    this.appliedBonuses = EquipmentBonusSummary.zero,
   });
 
   final String dungeonId;
@@ -130,6 +139,9 @@ class DungeonSettlementResult {
   final List<MistakeRecord> mistakeSrsUpdates;
   final int durationSec;
   final String? victoryStoryId;
+
+  /// Globally capped equipment & pet skill bonuses applied to this settlement.
+  final EquipmentBonusSummary appliedBonuses;
 }
 
 /// Immutable snapshot of an active or completed dungeon play session.
@@ -144,6 +156,8 @@ class PlaySessionState {
     required this.phase,
     required this.attemptsByQuestionId,
     this.activeMistakesByQuestionId = const <String, MistakeRecord>{},
+    this.equipmentBonuses = EquipmentBonusSummary.zero,
+    this.freeL1HintsRemaining = 0,
     this.lastEvaluation,
     this.lastGuidedStepEvaluation,
     this.currentGuidedStepAnswers = const <String>[],
@@ -163,6 +177,8 @@ class PlaySessionState {
   final PlaySessionPhase phase;
   final Map<String, QuestionAttemptRecord> attemptsByQuestionId;
   final Map<String, MistakeRecord> activeMistakesByQuestionId;
+  final EquipmentBonusSummary equipmentBonuses;
+  final int freeL1HintsRemaining;
   final AnswerEvaluation? lastEvaluation;
   final GuidedStepEvaluation? lastGuidedStepEvaluation;
   final List<String> currentGuidedStepAnswers;
@@ -176,6 +192,11 @@ class PlaySessionState {
   QuestionItem get currentQuestion => questions[currentIndex];
   bool get isCompleted => phase == PlaySessionPhase.completed;
   bool get isBossBattle => bossState != null;
+  int get comboSparkleVisualLevel => equipmentBonuses.comboSparkleVisual;
+  bool get hasFreeL1HintGuardAvailable => freeL1HintsRemaining > 0;
+  bool get isCurrentQuestionFreeL1Protected =>
+      attemptsByQuestionId[currentQuestion.questionId]?.freeL1HintProtected ??
+      false;
 
   bool get isMistakeReviewSession =>
       dungeon.dungeonType == 'mistake_dungeon_template' ||
@@ -258,14 +279,18 @@ class PlaySessionFsm {
 
   /// Hint-ladder mastery retention coefficients:
   /// - Independent (`0`): `1.0`
-  /// - L1 free hint (`1`): `0.95` (almost zero deduction, ZERO 3-star penalty)
+  /// - L1 free hint (`1`): `1.0` when protected by `free_l1_hint` equipment/pet
+  ///   bonus, otherwise `0.95` (almost zero deduction, ZERO 3-star penalty)
   /// - L2/L3 hints (`>=2`): `0.70`
-  static double hintMasteryCoefficient(int maxHintLevelUsed) {
+  static double hintMasteryCoefficient(
+    int maxHintLevelUsed, {
+    bool freeL1Protected = false,
+  }) {
     if (maxHintLevelUsed <= 0) {
       return 1.0;
     }
     if (maxHintLevelUsed == 1) {
-      return 0.95;
+      return freeL1Protected ? 1.0 : 0.95;
     }
     return 0.70;
   }
@@ -281,6 +306,7 @@ class PlaySessionFsm {
     required int previousClearCount,
     bool activeCompanionHasMaterialBoost = false,
     bool hasLeafShieldSkill = false,
+    EquipmentBonusSummary equipmentBonuses = EquipmentBonusSummary.zero,
     int bossMaxHearts = BossBattleFsm.kDefaultMaxHearts,
     Map<String, MistakeRecord> activeMistakesByQuestionId =
         const <String, MistakeRecord>{},
@@ -308,6 +334,7 @@ class PlaySessionFsm {
       initialBoss = bossBattleFsm.start(
         bossConfig: dungeon.bossConfig!,
         hasLeafShieldSkill: hasLeafShieldSkill,
+        equipmentBonuses: equipmentBonuses,
         maxHearts: bossMaxHearts,
       );
     } else if (dungeon.gameMode?.kind == 'boss_beam_battle') {
@@ -323,15 +350,21 @@ class PlaySessionFsm {
           helperSkillAllowed: true,
         ),
         hasLeafShieldSkill: hasLeafShieldSkill,
+        equipmentBonuses: equipmentBonuses,
         maxHearts: bossMaxHearts,
       );
     }
+
+    final effectiveMaterialBoost =
+        activeCompanionHasMaterialBoost || equipmentBonuses.materialDropBoost;
+    final initialFreeL1Hints = equipmentBonuses.freeL1Hint
+        .clamp(0, EquipmentBonusCalculator.kMaxFreeL1Hint);
 
     return PlaySessionState(
       dungeon: dungeon,
       questions: List<QuestionItem>.unmodifiable(questions),
       previousClearCount: previousClearCount < 0 ? 0 : previousClearCount,
-      activeCompanionHasMaterialBoost: activeCompanionHasMaterialBoost,
+      activeCompanionHasMaterialBoost: effectiveMaterialBoost,
       startedAtMs: startedAtMs,
       currentIndex: 0,
       phase: PlaySessionPhase.presenting,
@@ -339,6 +372,8 @@ class PlaySessionFsm {
           Map<String, QuestionAttemptRecord>.unmodifiable(attempts),
       activeMistakesByQuestionId:
           Map<String, MistakeRecord>.unmodifiable(activeMistakesByQuestionId),
+      equipmentBonuses: equipmentBonuses,
+      freeL1HintsRemaining: initialFreeL1Hints,
       bossState: initialBoss,
     );
   }
@@ -414,6 +449,8 @@ class PlaySessionFsm {
       attemptsByQuestionId:
           Map<String, QuestionAttemptRecord>.unmodifiable(updatedMap),
       activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+      equipmentBonuses: state.equipmentBonuses,
+      freeL1HintsRemaining: state.freeL1HintsRemaining,
       lastEvaluation: evaluation,
       lastGuidedStepEvaluation: null,
       currentGuidedStepAnswers: state.currentGuidedStepAnswers,
@@ -488,6 +525,8 @@ class PlaySessionFsm {
         attemptsByQuestionId:
             Map<String, QuestionAttemptRecord>.unmodifiable(updatedMap),
         activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+        equipmentBonuses: state.equipmentBonuses,
+        freeL1HintsRemaining: state.freeL1HintsRemaining,
         lastEvaluation: AnswerEvaluation(
           questionId: question.questionId,
           isCorrect: false,
@@ -525,6 +564,8 @@ class PlaySessionFsm {
         phase: PlaySessionPhase.presenting,
         attemptsByQuestionId: state.attemptsByQuestionId,
         activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+        equipmentBonuses: state.equipmentBonuses,
+        freeL1HintsRemaining: state.freeL1HintsRemaining,
         lastEvaluation: null,
         lastGuidedStepEvaluation: stepEval,
         currentGuidedStepAnswers: frozenStepAnswers,
@@ -546,6 +587,8 @@ class PlaySessionFsm {
       phase: PlaySessionPhase.presenting,
       attemptsByQuestionId: state.attemptsByQuestionId,
       activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+      equipmentBonuses: state.equipmentBonuses,
+      freeL1HintsRemaining: state.freeL1HintsRemaining,
       lastEvaluation: state.lastEvaluation,
       lastGuidedStepEvaluation: stepEval,
       currentGuidedStepAnswers: frozenStepAnswers,
@@ -583,11 +626,20 @@ class PlaySessionFsm {
     }
 
     final prevRecord = state.attemptsByQuestionId[question.questionId]!;
+    final shouldApplyFreeL1Guard = nextHint.level == 1 &&
+        state.freeL1HintsRemaining > 0 &&
+        !prevRecord.freeL1HintProtected;
+    final nextFreeL1Remaining = shouldApplyFreeL1Guard
+        ? state.freeL1HintsRemaining - 1
+        : state.freeL1HintsRemaining;
+
     final updatedRecord = prevRecord.copyWith(
       hintsUsedCount: prevRecord.hintsUsedCount + 1,
       maxHintLevelUsed: nextHint.level > prevRecord.maxHintLevelUsed
           ? nextHint.level
           : prevRecord.maxHintLevelUsed,
+      freeL1HintProtected:
+          prevRecord.freeL1HintProtected || shouldApplyFreeL1Guard,
     );
     final updatedMap = Map<String, QuestionAttemptRecord>.from(
       state.attemptsByQuestionId,
@@ -604,6 +656,8 @@ class PlaySessionFsm {
       attemptsByQuestionId:
           Map<String, QuestionAttemptRecord>.unmodifiable(updatedMap),
       activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+      equipmentBonuses: state.equipmentBonuses,
+      freeL1HintsRemaining: nextFreeL1Remaining,
       lastEvaluation: state.lastEvaluation,
       lastGuidedStepEvaluation: state.lastGuidedStepEvaluation,
       currentGuidedStepAnswers: state.currentGuidedStepAnswers,
@@ -630,6 +684,8 @@ class PlaySessionFsm {
       phase: state.phase,
       attemptsByQuestionId: state.attemptsByQuestionId,
       activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+      equipmentBonuses: state.equipmentBonuses,
+      freeL1HintsRemaining: state.freeL1HintsRemaining,
       lastEvaluation: state.lastEvaluation,
       lastGuidedStepEvaluation: state.lastGuidedStepEvaluation,
       currentGuidedStepAnswers: state.currentGuidedStepAnswers,
@@ -667,6 +723,8 @@ class PlaySessionFsm {
         phase: PlaySessionPhase.presenting,
         attemptsByQuestionId: state.attemptsByQuestionId,
         activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+        equipmentBonuses: state.equipmentBonuses,
+        freeL1HintsRemaining: state.freeL1HintsRemaining,
         bossState: state.bossState,
       );
     }
@@ -691,6 +749,8 @@ class PlaySessionFsm {
       phase: PlaySessionPhase.completed,
       attemptsByQuestionId: state.attemptsByQuestionId,
       activeMistakesByQuestionId: state.activeMistakesByQuestionId,
+      equipmentBonuses: state.equipmentBonuses,
+      freeL1HintsRemaining: state.freeL1HintsRemaining,
       lastEvaluation: state.lastEvaluation,
       lastGuidedStepEvaluation: state.lastGuidedStepEvaluation,
       currentGuidedStepAnswers: state.currentGuidedStepAnswers,
@@ -734,7 +794,10 @@ class PlaySessionFsm {
       }
       hintsUsedTotal += attempt.hintsUsedCount;
 
-      final hintCoeff = hintMasteryCoefficient(attempt.maxHintLevelUsed);
+      final hintCoeff = hintMasteryCoefficient(
+        attempt.maxHintLevelUsed,
+        freeL1Protected: attempt.freeL1HintProtected,
+      );
       final double masteryDelta;
       if (attempt.firstAttemptCorrect) {
         final base = isMistakeReview
@@ -827,10 +890,16 @@ class PlaySessionFsm {
     );
 
     final isFirstClear = state.previousClearCount == 0;
+    final bonuses = state.equipmentBonuses;
     final rewards = state.dungeon.rewards;
+    final baseXp = isFirstClear ? rewards.firstClearXp : rewards.repeatClearXp;
     final xpEarned =
-        isFirstClear ? rewards.firstClearXp : rewards.repeatClearXp;
-    final stardustEarned = rewards.stardust;
+        isMistakeReview ? bonuses.applyMistakeXpBonus(baseXp) : baseXp;
+    final stardustEarned = bonuses.applyStardustBonus(rewards.stardust);
+    final companionBondEarned =
+        bonuses.applyCompanionBondBonus(kDungeonClearBondBonus);
+    final hasMaterialBoost =
+        state.activeCompanionHasMaterialBoost || bonuses.materialDropBoost;
 
     final drops = <String, int>{};
     void addDrop(String rewardId, int qty) {
@@ -852,7 +921,7 @@ class PlaySessionFsm {
       final rule = rewards.materialDrops[i];
       final span = rule.maxQty - rule.minQty;
       var qty = rule.minQty + (span > 0 ? rng.nextInt(span + 1) : 0);
-      if (i == 0 && state.activeCompanionHasMaterialBoost) {
+      if (i == 0 && hasMaterialBoost) {
         qty += 1;
       }
       addDrop(rule.rewardId, qty);
@@ -878,7 +947,7 @@ class PlaySessionFsm {
       hintsUsedTotal: hintsUsedTotal,
       xpEarned: xpEarned,
       stardustEarned: stardustEarned,
-      companionBondEarned: kDungeonClearBondBonus,
+      companionBondEarned: companionBondEarned,
       itemDrops: Map<String, int>.unmodifiable(drops),
       updatedKpMastery: Map<String, KpMasteryRecord>.unmodifiable(
         updatedKpMastery,
@@ -887,6 +956,7 @@ class PlaySessionFsm {
       mistakeSrsUpdates: List<MistakeRecord>.unmodifiable(mistakeSrsUpdates),
       durationSec: durationSec,
       victoryStoryId: state.dungeon.storyTriggers?.victoryStoryId,
+      appliedBonuses: bonuses,
     );
   }
 

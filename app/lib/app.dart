@@ -4,13 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_router.dart';
+import 'features/pacing/pacing.dart';
 import 'features/providers/providers.dart';
 import 'features/shared/theme/theme.dart';
 
 /// Root widget applying Study Buddy's warm picture-book theme, GoRouter
-/// navigation tree, and audio pause-on-background lifecycle management.
+/// navigation tree, global eye-care/daily-limit [PacingGuardOverlay], and
+/// audio pause-on-background lifecycle management.
 class StudyBuddyApp extends ConsumerStatefulWidget {
-  const StudyBuddyApp({super.key});
+  const StudyBuddyApp({
+    super.key,
+    this.enablePacingTimer,
+  });
+
+  /// Optional explicit override for [PacingGuardOverlay.enablePeriodicTimer].
+  /// When null, reads [pacingPeriodicTimerEnabledProvider] (`true` in
+  /// production; `false` in `test_harness.dart`).
+  final bool? enablePacingTimer;
 
   @override
   ConsumerState<StudyBuddyApp> createState() => _StudyBuddyAppState();
@@ -42,11 +52,17 @@ class _StudyBuddyAppState extends ConsumerState<StudyBuddyApp>
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    final bool enablePacingTimer = widget.enablePacingTimer ??
+        ref.watch(pacingPeriodicTimerEnabledProvider);
     return MaterialApp.router(
       title: '学伴冒险 · Study Buddy',
       debugShowCheckedModeBanner: false,
       theme: buildStudyBuddyTheme(),
       routerConfig: router,
+      builder: (context, child) => PacingGuardOverlay(
+        enablePeriodicTimer: enablePacingTimer,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

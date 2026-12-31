@@ -58,9 +58,13 @@ DriftGameStorageBundle createMemoryDriftBundle() {
   return DriftGameStorageBundle(db);
 }
 
-/// Creates a disk-backed Drift SQLite [DriftGameStorageBundle] for cold-restart tests.
+/// Creates a disk-backed Drift SQLite [DriftGameStorageBundle] for cold-restart
+/// and real `.sbk` backup/restore tests.
 DriftGameStorageBundle createDiskDriftBundle(File sqliteFile) {
-  final db = AppDatabase(NativeDatabase(sqliteFile));
+  final db = AppDatabase(
+    NativeDatabase(sqliteFile),
+    databaseFilePath: sqliteFile.path,
+  );
   return DriftGameStorageBundle(db);
 }
 
@@ -70,12 +74,14 @@ List<Override> buildTestOverrides({
   required GameStorageBundle storage,
   required RecordingAudioVoiceService voiceService,
   int Function()? clock,
+  bool enablePacingTimer = false,
 }) {
   return <Override>[
     packAssetSourceProvider.overrideWithValue(createSyncedStarterPackSource()),
     storageBundleProvider.overrideWith((ref) async => storage),
     audioVoiceServiceProvider.overrideWithValue(voiceService),
     clockProvider.overrideWithValue(clock ?? () => 1700000000000),
+    pacingPeriodicTimerEnabledProvider.overrideWithValue(enablePacingTimer),
   ];
 }
 

@@ -71,6 +71,7 @@ class PlaySessionScreen extends ConsumerStatefulWidget {
 class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
   final ScrollController _questionScrollController = ScrollController();
 
+  PacingNotifier? _pacingNotifier;
   PlaySessionState? _session;
   String? _initializedSessionKey;
   Dungeon? _mistClearedDungeon;
@@ -84,7 +85,26 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
   DungeonSettlementPersistenceResult? _settlementResult;
 
   @override
+  void initState() {
+    super.initState();
+    _pacingNotifier = ref.read(pacingNotifierProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _pacingNotifier?.setInActivePlaySession(true, sessionToken: this);
+    });
+  }
+
+  @override
   void dispose() {
+    final pacingNotifier = _pacingNotifier;
+    _pacingNotifier = null;
+    if (pacingNotifier != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        pacingNotifier.setInActivePlaySession(false, sessionToken: this);
+      });
+    }
     _questionScrollController.dispose();
     super.dispose();
   }
@@ -114,6 +134,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
             grade: profile.grade,
             semester: profile.semester,
             kpIds: activeMistakesList.map((m) => m.kpId).toSet().toList(),
+            availableRewards: gameState.pack.rewardsById.values.toList(),
           );
     } else {
       dungeon = widget.overrideDungeon ??
@@ -221,6 +242,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
           activeCompanionHasMaterialBoost:
               gameState.activeCompanionHasMaterialBoost,
           hasLeafShieldSkill: gameState.hasBossLeafShield,
+          equipmentBonuses: gameState.effectiveBonuses,
           activeMistakesByQuestionId: activeMistakesMap,
           startedAtMs: nowMs,
         );
@@ -258,6 +280,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
           activeCompanionHasMaterialBoost:
               gameState.activeCompanionHasMaterialBoost,
           hasLeafShieldSkill: gameState.hasBossLeafShield,
+          equipmentBonuses: gameState.effectiveBonuses,
           startedAtMs: nowMs,
         );
 
@@ -825,8 +848,9 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     if (_settlementResult != null) {
       final result = _settlementResult!;
       final victoryStoryId = result.settlement.victoryStoryId;
-      final hasVictoryStory = victoryStoryId != null &&
-          gameState.pack.storiesById.containsKey(victoryStoryId);
+      final hasPendingVictoryStory = victoryStoryId != null &&
+          gameState.pack.storiesById.containsKey(victoryStoryId) &&
+          !gameState.isStoryCompleted(victoryStoryId);
 
       return DungeonSettlementView(
         dungeon: session.dungeon,
@@ -835,6 +859,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
         companionId: companionId,
         evolutionStage: evoStage,
         result: result,
+        showVictoryStory: hasPendingVictoryStory,
         onReplayVictoryVoice: () {
           _speakScript(
             session.dungeon.companionDialogue.victory,
@@ -842,7 +867,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
           );
         },
         onContinue: () {
-          if (hasVictoryStory) {
+          if (hasPendingVictoryStory) {
             _navigateToRoute('/story/$victoryStoryId?next=/island');
           } else {
             _navigateToRoute('/island');
@@ -895,6 +920,8 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                         companionId: companionId,
                         evolutionStage: evoStage,
                         sparkleNonce: _sparkleNonce,
+                        packRootPath: gameState.pack.packRoot,
+                        equippedPetGearId: gameState.activePetGearId,
                       ),
                     ),
                   ),

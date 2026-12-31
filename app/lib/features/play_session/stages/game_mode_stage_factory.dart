@@ -19,6 +19,8 @@ class GameModeStageFactory {
     required String companionId,
     required int evolutionStage,
     required int sparkleNonce,
+    String? packRootPath,
+    String? equippedPetGearId,
   }) {
     final modeKind = session.dungeon.gameMode?.kind;
     switch (modeKind) {
@@ -67,11 +69,20 @@ class GameModeStageFactory {
                     helperSkillAllowed: true,
                   ),
             );
+        final bossVisual = session.dungeon.bossConfig?.bossVisual ??
+            const MediaRef(
+              path: 'assets/images/boss_default.webp',
+              altText: '趣味守关大王',
+              status: 'planned',
+            );
         return BossBeamBattleStageCanvas(
           bossState: bossState,
           companionId: companionId,
           companionExpression: session.companionExpression,
           evolutionStage: evolutionStage,
+          equippedPetGearId: equippedPetGearId,
+          bossVisual: bossVisual,
+          packRootPath: packRootPath,
           sparkleNonce: sparkleNonce,
         );
       case 'treasure_hunt':

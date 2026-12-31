@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app_router.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/models/models.dart';
 import '../../domain/pack_models/pack_models.dart';
+import '../parent_hub/parent_hub.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
@@ -53,6 +55,7 @@ class IslandMapScreen extends ConsumerWidget {
                     context: context,
                     gameState: gameState,
                     profile: profile,
+                    maxWidth: constraints.maxWidth,
                     compact: compact,
                   ),
                   SizedBox(height: compact ? 8 : 12),
@@ -85,6 +88,7 @@ class IslandMapScreen extends ConsumerWidget {
     required BuildContext context,
     required AppGameState gameState,
     required ChildProfile profile,
+    required double maxWidth,
     required bool compact,
   }) {
     final stageTitle = gameState.currentGrowthStage?.title ?? '见习小芽';
@@ -92,11 +96,276 @@ class IslandMapScreen extends ConsumerWidget {
     final xpFraction =
         xpTarget <= 0 ? 0.0 : (profile.xp / xpTarget).clamp(0.0, 1.0);
     final companionId = profile.activeCompanionId;
+    final claimableQuests = gameState.claimableQuestCount;
+    final questBadgeText = claimableQuests > 99 ? '99+' : '$claimableQuests';
+    final isNarrow = maxWidth < 940;
+
+    Widget buildCampButton({
+      required Key buttonKey,
+      required String label,
+      required IconData icon,
+      required Color bgColor,
+      required Color shadowColor,
+      required Color fgColor,
+      required VoidCallback onPressed,
+      String? badge,
+      Key? badgeKey,
+      String? semanticLabel,
+      bool expand = false,
+    }) {
+      final btn = TactileGameButton(
+        key: buttonKey,
+        onPressed: onPressed,
+        minHeight: StudyBuddyColors.minButtonHeight,
+        backgroundColor: bgColor,
+        shadowColor: shadowColor,
+        foregroundColor: fgColor,
+        borderRadius: 18,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 12,
+          vertical: 8,
+        ),
+        semanticLabel: semanticLabel ?? label,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: compact ? 19 : 21, color: fgColor),
+            const SizedBox(width: 5),
+            if (expand)
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: compact ? 13.5 : 14.5,
+                    fontWeight: FontWeight.w900,
+                    color: fgColor,
+                  ),
+                ),
+              )
+            else
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: compact ? 13.5 : 14.5,
+                  fontWeight: FontWeight.w900,
+                  color: fgColor,
+                ),
+              ),
+            if (badge != null) ...<Widget>[
+              const SizedBox(width: 5),
+              Container(
+                key: badgeKey,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: StudyBuddyColors.warmCoral,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: Colors.white, width: 1.6),
+                ),
+                child: Text(
+                  badge,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+      return expand ? Expanded(child: btn) : btn;
+    }
+
+    final profileRowChildren = <Widget>[
+      ExplorerAvatarIllustration(
+        key: const ValueKey<String>('island_hud_hero_avatar'),
+        avatarId: profile.avatarId,
+        equippedSlots: gameState.equippedHeroBySlot,
+        size: compact ? 42 : 50,
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    profile.nickname,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: compact ? 16 : 18.5,
+                      fontWeight: FontWeight.w900,
+                      color: StudyBuddyColors.inkPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: StudyBuddyColors.forestSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$stageTitle · Lv.${profile.level}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: StudyBuddyColors.forestDeep,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: xpFraction,
+                      minHeight: 9,
+                      backgroundColor: StudyBuddyColors.softParchment,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        StudyBuddyColors.forestLeaf,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'XP ${profile.xp}/$xpTarget',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: StudyBuddyColors.inkSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 8),
+      Container(
+        key: const ValueKey<String>('hud_stardust_badge'),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 9 : 12,
+          vertical: compact ? 6 : 8,
+        ),
+        decoration: BoxDecoration(
+          color: StudyBuddyColors.starlightSoft,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: StudyBuddyColors.starlightGold,
+            width: 2,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(
+              Icons.auto_awesome_rounded,
+              color: StudyBuddyColors.starlightDeep,
+              size: 18,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              '星尘 ${profile.stardust}',
+              style: TextStyle(
+                fontSize: compact ? 13.5 : 15,
+                fontWeight: FontWeight.w900,
+                color: StudyBuddyColors.inkPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 8),
+      CompanionIllustration(
+        key: const ValueKey<String>('island_hud_companion'),
+        companionId: companionId,
+        expression: CompanionExpression.happy,
+        evolutionStage: gameState.activeCompanionState?.evolutionStage ?? 1,
+        equippedPetGearId: gameState.activePetGearId,
+        size: compact ? 40 : 46,
+      ),
+    ];
+
+    final campButtons = <Widget>[
+      buildCampButton(
+        buttonKey: const ValueKey<String>('island_treehouse_btn'),
+        label: '秘密树屋',
+        icon: Icons.cabin_rounded,
+        bgColor: StudyBuddyColors.warmCoral,
+        shadowColor: StudyBuddyColors.coralDeep,
+        fgColor: Colors.white,
+        onPressed: () => context.go(AppRoutes.treehouse),
+        expand: isNarrow,
+      ),
+      const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+      buildCampButton(
+        buttonKey: const ValueKey<String>('island_forge_btn'),
+        label: '铁匠铺',
+        icon: Icons.hardware_rounded,
+        bgColor: StudyBuddyColors.barkBrown,
+        shadowColor: StudyBuddyColors.barkDeep,
+        fgColor: Colors.white,
+        onPressed: () => context.go(AppRoutes.forge),
+        expand: isNarrow,
+      ),
+      const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+      buildCampButton(
+        buttonKey: const ValueKey<String>('island_shop_btn'),
+        label: '星光商城',
+        icon: Icons.storefront_rounded,
+        bgColor: StudyBuddyColors.starlightGold,
+        shadowColor: StudyBuddyColors.starlightDeep,
+        fgColor: StudyBuddyColors.inkPrimary,
+        onPressed: () => context.go(AppRoutes.shop),
+        expand: isNarrow,
+      ),
+      const SizedBox(width: StudyBuddyColors.minTouchSpacing),
+      buildCampButton(
+        buttonKey: const ValueKey<String>('island_quests_btn'),
+        label: '冒险任务',
+        icon: Icons.checklist_rounded,
+        bgColor: StudyBuddyColors.forestEmerald,
+        shadowColor: StudyBuddyColors.forestDeep,
+        fgColor: Colors.white,
+        badge: claimableQuests > 0 ? questBadgeText : null,
+        badgeKey: const ValueKey<String>('island_quests_claimable_badge'),
+        semanticLabel: claimableQuests > 0
+            ? '冒险任务，有 $questBadgeText 项可领奖'
+            : '冒险任务',
+        onPressed: () => context.go(AppRoutes.quests),
+        expand: isNarrow,
+      ),
+    ];
 
     return Container(
+      key: const ValueKey<String>('island_top_hud_bar'),
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 12 : 16,
-        vertical: compact ? 8 : 10,
+        horizontal: compact ? 10 : 14,
+        vertical: compact ? 6 : 8,
       ),
       decoration: BoxDecoration(
         color: StudyBuddyColors.warmPaper,
@@ -110,142 +379,22 @@ class IslandMapScreen extends ConsumerWidget {
           ),
         ],
       ),
-      child: Row(
-        children: <Widget>[
-          ExplorerAvatarIllustration(
-            avatarId: profile.avatarId,
-            size: compact ? 44 : 52,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: isNarrow
+          ? Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        profile.nickname,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: compact ? 17 : 19,
-                          fontWeight: FontWeight.w900,
-                          color: StudyBuddyColors.inkPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: StudyBuddyColors.forestSoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '$stageTitle · Lv.${profile.level}',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: StudyBuddyColors.forestDeep,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: xpFraction,
-                          minHeight: 10,
-                          backgroundColor: StudyBuddyColors.softParchment,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            StudyBuddyColors.forestLeaf,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'XP ${profile.xp}/$xpTarget',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: StudyBuddyColors.inkSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+                Row(children: profileRowChildren),
+                const SizedBox(height: 8),
+                Row(children: campButtons),
               ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            key: const ValueKey<String>('hud_stardust_badge'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: StudyBuddyColors.starlightSoft,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: StudyBuddyColors.starlightGold,
-                width: 2,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            )
+          : Row(
               children: <Widget>[
-                const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: StudyBuddyColors.starlightDeep,
-                  size: 20,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  '星尘 ${profile.stardust}',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                    color: StudyBuddyColors.inkPrimary,
-                  ),
-                ),
+                ...profileRowChildren,
+                const SizedBox(width: 10),
+                ...campButtons,
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          CompanionIllustration(
-            companionId: companionId,
-            expression: CompanionExpression.happy,
-            evolutionStage: gameState.activeCompanionState?.evolutionStage ?? 1,
-            size: compact ? 42 : 48,
-          ),
-          const SizedBox(width: 10),
-          TactileGameButton(
-            key: const ValueKey<String>('island_treehouse_btn'),
-            onPressed: () => context.go('/treehouse'),
-            minHeight: StudyBuddyColors.minButtonHeight,
-            backgroundColor: StudyBuddyColors.warmCoral,
-            shadowColor: StudyBuddyColors.coralDeep,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(Icons.cabin_rounded, size: 22),
-                SizedBox(width: 6),
-                Text('秘密树屋'),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -554,6 +703,16 @@ class IslandMapScreen extends ConsumerWidget {
                       canvasHeight: h,
                       compact: compact,
                     ),
+                // Subtle top-right corner 2-second long-press Parent Gate entry
+                Positioned(
+                  top: 12,
+                  right: 14,
+                  child: ParentGateLongPressButton(
+                    key: const ValueKey<String>('island_parent_gate_btn'),
+                    onLongPressCompleted: () =>
+                        unawaited(_openParentGate(context)),
+                  ),
+                ),
               ],
             );
           },
@@ -739,6 +898,17 @@ class IslandMapScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openParentGate(BuildContext context) async {
+    final verified = await ParentGateDialog.show(
+      context,
+      issueSessionToken: true,
+    );
+    if (!verified || !context.mounted) {
+      return;
+    }
+    context.go(AppRoutes.parent);
   }
 
   Future<void> _handleNodeTap({

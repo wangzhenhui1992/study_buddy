@@ -19,12 +19,17 @@ class CompanionIllustration extends StatelessWidget {
     required this.companionId,
     this.expression = CompanionExpression.idle,
     this.evolutionStage = 1,
+    this.equippedPetGearId,
     this.size = 140,
   });
 
   final String companionId;
   final CompanionExpression expression;
   final int evolutionStage;
+
+  /// Active equipped `pet_gear` reward ID (e.g. `rew.equip.mili_leaf_scarf`),
+  /// rendered around the companion's neck in real time.
+  final String? equippedPetGearId;
   final double size;
 
   @override
@@ -37,6 +42,7 @@ class CompanionIllustration extends StatelessWidget {
           companionId: companionId,
           expression: expression,
           evolutionStage: evolutionStage.clamp(1, 3),
+          equippedPetGearId: equippedPetGearId,
         ),
       ),
     );
@@ -48,11 +54,13 @@ class _CompanionPainter extends CustomPainter {
     required this.companionId,
     required this.expression,
     required this.evolutionStage,
+    this.equippedPetGearId,
   });
 
   final String companionId;
   final CompanionExpression expression;
   final int evolutionStage;
+  final String? equippedPetGearId;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -71,12 +79,46 @@ class _CompanionPainter extends CustomPainter {
       Paint()..color = StudyBuddyColors.barkBrown.withAlpha(32),
     );
 
-    // Evolution stage 3 gentle starlight halo
-    if (evolutionStage >= 3) {
+    // Stage 2 subtle warm inner glow; Stage 3 radiant dual-ring starlight aura + pastel cape
+    if (evolutionStage == 2) {
       canvas.drawCircle(
         Offset(cx, cy),
-        w * 0.44,
-        Paint()..color = StudyBuddyColors.starlightSoft.withAlpha(110),
+        w * 0.39,
+        Paint()..color = StudyBuddyColors.forestSoft.withAlpha(110),
+      );
+    } else if (evolutionStage >= 3) {
+      canvas.drawCircle(
+        Offset(cx, cy),
+        w * 0.47,
+        Paint()..color = StudyBuddyColors.starlightSoft.withAlpha(125),
+      );
+      canvas.drawCircle(
+        Offset(cx, cy),
+        w * 0.45,
+        Paint()
+          ..color = StudyBuddyColors.starlightGold.withAlpha(140)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.02,
+      );
+      // Starlight awakened pastel cape behind shoulders
+      final cape = Path()
+        ..moveTo(cx - w * 0.20, h * 0.55)
+        ..quadraticBezierTo(cx - w * 0.39, h * 0.72, cx - w * 0.32, h * 0.87)
+        ..quadraticBezierTo(cx, h * 0.92, cx + w * 0.32, h * 0.87)
+        ..quadraticBezierTo(cx + w * 0.39, h * 0.72, cx + w * 0.20, h * 0.55)
+        ..close();
+      canvas.drawPath(cape, Paint()..color = StudyBuddyColors.lavenderSoft.withAlpha(170));
+      _drawStar(
+        canvas,
+        Offset(cx - w * 0.37, h * 0.34),
+        w * 0.042,
+        StudyBuddyColors.starlightGold,
+      );
+      _drawStar(
+        canvas,
+        Offset(cx + w * 0.37, h * 0.34),
+        w * 0.042,
+        StudyBuddyColors.starlightGold,
       );
     }
 
@@ -91,7 +133,100 @@ class _CompanionPainter extends CustomPainter {
       _paintMiliFox(canvas, size);
     }
 
+    // Stage 3 awakened star crown floating gently above companion head
+    if (evolutionStage >= 3 && !companionId.contains('pinecone')) {
+      _paintStage3StarCrown(canvas, size);
+    }
+
     _paintExpressionAccents(canvas, size);
+  }
+
+  void _paintStage3StarCrown(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w * 0.5;
+    final crown = Path()
+      ..moveTo(cx - w * 0.13, h * 0.18)
+      ..lineTo(cx - w * 0.09, h * 0.08)
+      ..lineTo(cx - w * 0.03, h * 0.13)
+      ..lineTo(cx, h * 0.05)
+      ..lineTo(cx + w * 0.03, h * 0.13)
+      ..lineTo(cx + w * 0.09, h * 0.08)
+      ..lineTo(cx + w * 0.13, h * 0.18)
+      ..close();
+    canvas.drawPath(crown, Paint()..color = StudyBuddyColors.starlightGold);
+    canvas.drawPath(
+      crown,
+      Paint()
+        ..color = StudyBuddyColors.starlightDeep
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.014,
+    );
+    _drawStar(canvas, Offset(cx, h * 0.13), w * 0.028, Colors.white);
+  }
+
+  void _paintEquippedPetGearScarf(
+    Canvas canvas,
+    Size size, {
+    required double neckY,
+    required double widthFactor,
+  }) {
+    final gearId = equippedPetGearId;
+    if (gearId == null || gearId.isEmpty) {
+      return;
+    }
+    final w = size.width;
+    final h = size.height;
+    final cx = w * 0.5;
+    final lower = gearId.toLowerCase();
+    final primaryColor = lower.contains('star') && !lower.contains('leaf')
+        ? StudyBuddyColors.starlightGold
+        : StudyBuddyColors.forestLeaf;
+    final accentColor = lower.contains('star') && !lower.contains('leaf')
+        ? StudyBuddyColors.starlightDeep
+        : StudyBuddyColors.forestEmerald;
+
+    // Cozy neck scarf collar
+    final scarfRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(cx, neckY),
+        width: w * widthFactor,
+        height: h * 0.098,
+      ),
+      Radius.circular(w * 0.05),
+    );
+    canvas.drawRRect(scarfRect, Paint()..color = primaryColor);
+    canvas.drawRRect(
+      scarfRect,
+      Paint()
+        ..color = accentColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.016,
+    );
+    // Fluttering leaf-shaped scarf tail ribbon
+    final ribbon = Path()
+      ..moveTo(cx + w * 0.07, neckY + h * 0.02)
+      ..quadraticBezierTo(
+        cx + w * 0.18,
+        neckY + h * 0.12,
+        cx + w * 0.12,
+        neckY + h * 0.19,
+      )
+      ..quadraticBezierTo(
+        cx + w * 0.02,
+        neckY + h * 0.12,
+        cx + w * 0.02,
+        neckY + h * 0.02,
+      )
+      ..close();
+    canvas.drawPath(ribbon, Paint()..color = accentColor);
+    // Golden star charm stitched at scarf center
+    _drawStar(
+      canvas,
+      Offset(cx, neckY),
+      w * 0.044,
+      StudyBuddyColors.starlightGold,
+    );
   }
 
   void _paintMiliFox(Canvas canvas, Size size) {
@@ -155,26 +290,27 @@ class _CompanionPainter extends CustomPainter {
       creamPaint,
     );
 
-    // Green leaf scarf
-    final scarfRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(cx, h * 0.58),
-        width: w * 0.36,
-        height: h * 0.095,
-      ),
-      Radius.circular(w * 0.05),
-    );
-    canvas.drawRRect(
-      scarfRect,
-      Paint()..color = StudyBuddyColors.forestLeaf,
-    );
-    // Scarf tail ribbon
-    final ribbon = Path()
-      ..moveTo(cx + w * 0.07, h * 0.60)
-      ..quadraticBezierTo(cx + w * 0.16, h * 0.70, cx + w * 0.11, h * 0.76)
-      ..quadraticBezierTo(cx + w * 0.02, h * 0.70, cx + w * 0.02, h * 0.60)
-      ..close();
-    canvas.drawPath(ribbon, Paint()..color = StudyBuddyColors.forestEmerald);
+    // Pet gear scarf when equipped, or soft mini ribbon when unadorned
+    if (equippedPetGearId != null && equippedPetGearId!.isNotEmpty) {
+      _paintEquippedPetGearScarf(
+        canvas,
+        size,
+        neckY: h * 0.58,
+        widthFactor: 0.39,
+      );
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(cx, h * 0.58),
+            width: w * 0.28,
+            height: h * 0.055,
+          ),
+          Radius.circular(w * 0.03),
+        ),
+        Paint()..color = StudyBuddyColors.starlightSoft,
+      );
+    }
 
     // Little paws (raised when celebrating or encouraging)
     final pawY = (expression == CompanionExpression.celebrate ||
@@ -271,11 +407,51 @@ class _CompanionPainter extends CustomPainter {
       Paint()..color = StudyBuddyColors.forestLeaf,
     );
     if (evolutionStage >= 2) {
+      // Stage 2+: Double leaf sprout + Forest Detective mini magnifying glass
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(cx - w * 0.055, h * 0.15),
+          width: w * 0.10,
+          height: h * 0.055,
+        ),
+        Paint()..color = StudyBuddyColors.forestEmerald,
+      );
+      final glassCenter = Offset(cx - w * 0.24, h * 0.67);
+      canvas.drawLine(
+        glassCenter + Offset(w * 0.04, h * 0.04),
+        glassCenter + Offset(w * 0.09, h * 0.10),
+        Paint()
+          ..color = StudyBuddyColors.barkBrown
+          ..strokeWidth = w * 0.028
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawCircle(
+        glassCenter,
+        w * 0.065,
+        Paint()..color = StudyBuddyColors.skySoft.withAlpha(220),
+      );
+      canvas.drawCircle(
+        glassCenter,
+        w * 0.065,
+        Paint()
+          ..color = StudyBuddyColors.starlightGold
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.022,
+      );
+    }
+    if (evolutionStage >= 3) {
+      // Stage 3: Glowing starlight tail sparkles!
       _drawStar(
         canvas,
-        Offset(cx, h * 0.58),
-        w * 0.045,
+        Offset(cx + w * 0.36, h * 0.45),
+        w * 0.042,
         StudyBuddyColors.starlightGold,
+      );
+      _drawStar(
+        canvas,
+        Offset(cx + w * 0.42, h * 0.56),
+        w * 0.032,
+        Colors.white,
       );
     }
 
@@ -414,20 +590,36 @@ class _CompanionPainter extends CustomPainter {
       glassesPaint,
     );
 
-    // Stage 2+ mini scholar hat
+    // Stage 2+ mini scholar hat with golden tassel
     if (evolutionStage >= 2) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromCenter(
-            center: Offset(cx, h * 0.22),
-            width: w * 0.30,
+            center: Offset(cx, h * 0.24),
+            width: w * 0.32,
             height: h * 0.055,
           ),
           const Radius.circular(6),
         ),
         Paint()..color = StudyBuddyColors.barkBrown,
       );
+      canvas.drawLine(
+        Offset(cx + w * 0.14, h * 0.24),
+        Offset(cx + w * 0.16, h * 0.32),
+        Paint()
+          ..color = StudyBuddyColors.starlightGold
+          ..strokeWidth = w * 0.02
+          ..strokeCap = StrokeCap.round,
+      );
     }
+
+    // Equipped pet_gear scarf on Momo Owl's neck
+    _paintEquippedPetGearScarf(
+      canvas,
+      size,
+      neckY: h * 0.56,
+      widthFactor: 0.40,
+    );
 
     // Cute diamond beak
     final beak = Path()
@@ -552,6 +744,42 @@ class _CompanionPainter extends CustomPainter {
       Offset(cx - w * 0.26, h * 0.28),
       w * 0.045,
       Paint()..color = StudyBuddyColors.skySoft,
+    );
+
+    // Stage 2+: Seashell sonic headphones on Paopao Dolphin
+    if (evolutionStage >= 2) {
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: Offset(cx, h * 0.42),
+          width: w * 0.48,
+          height: h * 0.36,
+        ),
+        math.pi + 0.1,
+        math.pi - 0.2,
+        false,
+        Paint()
+          ..color = StudyBuddyColors.starlightGold
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.026,
+      );
+      canvas.drawCircle(
+        Offset(cx - w * 0.25, h * 0.46),
+        w * 0.06,
+        Paint()..color = StudyBuddyColors.warmCoral,
+      );
+      canvas.drawCircle(
+        Offset(cx + w * 0.25, h * 0.46),
+        w * 0.06,
+        Paint()..color = StudyBuddyColors.warmCoral,
+      );
+    }
+
+    // Equipped pet_gear scarf on Paopao Dolphin
+    _paintEquippedPetGearScarf(
+      canvas,
+      size,
+      neckY: h * 0.62,
+      widthFactor: 0.42,
     );
 
     _paintFaceEyesAndMouth(
@@ -884,6 +1112,7 @@ class _CompanionPainter extends CustomPainter {
   bool shouldRepaint(covariant _CompanionPainter oldDelegate) {
     return oldDelegate.companionId != companionId ||
         oldDelegate.expression != expression ||
-        oldDelegate.evolutionStage != evolutionStage;
+        oldDelegate.evolutionStage != evolutionStage ||
+        oldDelegate.equippedPetGearId != equippedPetGearId;
   }
 }

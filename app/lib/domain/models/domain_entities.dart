@@ -1,5 +1,5 @@
-/// Pure-Dart immutable persistence & domain entities matching all 11 SQLite
-/// tables defined in `design.md` (schemaVersion = 1).
+/// Pure-Dart immutable persistence & domain entities matching all 14 SQLite
+/// tables defined in `design.md` (schemaVersion = 2).
 class ChildProfile {
   const ChildProfile({
     required this.id,
@@ -676,6 +676,43 @@ class SessionLogRecord {
       createdAt: (json['created_at'] as num).toInt(),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionLogRecord &&
+          id == other.id &&
+          profileId == other.profileId &&
+          dungeonId == other.dungeonId &&
+          scenarioType == other.scenarioType &&
+          subject == other.subject &&
+          durationSec == other.durationSec &&
+          correctCount == other.correctCount &&
+          totalCount == other.totalCount &&
+          correctRate == other.correctRate &&
+          hintsUsed == other.hintsUsed &&
+          starsEarned == other.starsEarned &&
+          xpEarned == other.xpEarned &&
+          stardustEarned == other.stardustEarned &&
+          createdAt == other.createdAt;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        profileId,
+        dungeonId,
+        scenarioType,
+        subject,
+        durationSec,
+        correctCount,
+        totalCount,
+        correctRate,
+        hintsUsed,
+        starsEarned,
+        xpEarned,
+        stardustEarned,
+        createdAt,
+      );
 }
 
 class MistakeRecord {
@@ -814,6 +851,27 @@ class DailyQuestRecord {
   final bool claimed;
   final int updatedAt;
 
+  bool get isCompleted => progressCount >= targetCount;
+
+  DailyQuestRecord copyWith({
+    int? targetCount,
+    int? progressCount,
+    bool? claimed,
+    int? updatedAt,
+  }) {
+    return DailyQuestRecord(
+      id: id,
+      profileId: profileId,
+      dateKey: dateKey,
+      templateId: templateId,
+      cadence: cadence,
+      targetCount: targetCount ?? this.targetCount,
+      progressCount: progressCount ?? this.progressCount,
+      claimed: claimed ?? this.claimed,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
         'profile_id': profileId,
@@ -839,6 +897,33 @@ class DailyQuestRecord {
       updatedAt: (json['updated_at'] as num).toInt(),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DailyQuestRecord &&
+          id == other.id &&
+          profileId == other.profileId &&
+          dateKey == other.dateKey &&
+          templateId == other.templateId &&
+          cadence == other.cadence &&
+          targetCount == other.targetCount &&
+          progressCount == other.progressCount &&
+          claimed == other.claimed &&
+          updatedAt == other.updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        profileId,
+        dateKey,
+        templateId,
+        cadence,
+        targetCount,
+        progressCount,
+        claimed,
+        updatedAt,
+      );
 }
 
 class ParentSettingsRecord {
@@ -875,6 +960,7 @@ class ParentSettingsRecord {
 
   ParentSettingsRecord copyWith({
     String? pinHash,
+    bool clearPinHash = false,
     List<int>? enabledGrades,
     List<String>? enabledSubjects,
     int? dailyLimitMinutes,
@@ -887,7 +973,7 @@ class ParentSettingsRecord {
   }) {
     return ParentSettingsRecord(
       profileId: profileId,
-      pinHash: pinHash ?? this.pinHash,
+      pinHash: clearPinHash ? null : (pinHash ?? this.pinHash),
       enabledGrades: enabledGrades == null
           ? this.enabledGrades
           : List<int>.unmodifiable(enabledGrades),
@@ -942,6 +1028,313 @@ class ParentSettingsRecord {
       updatedAt: (json['updated_at'] as num).toInt(),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ParentSettingsRecord &&
+          profileId == other.profileId &&
+          pinHash == other.pinHash &&
+          _listEquals(enabledGrades, other.enabledGrades) &&
+          _listEquals(enabledSubjects, other.enabledSubjects) &&
+          dailyLimitMinutes == other.dailyLimitMinutes &&
+          eyeRestIntervalMinutes == other.eyeRestIntervalMinutes &&
+          dailyQuestTarget == other.dailyQuestTarget &&
+          bgmEnabled == other.bgmEnabled &&
+          sfxEnabled == other.sfxEnabled &&
+          voiceAutoPlay == other.voiceAutoPlay &&
+          updatedAt == other.updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+        profileId,
+        pinHash,
+        Object.hashAll(enabledGrades),
+        Object.hashAll(enabledSubjects),
+        dailyLimitMinutes,
+        eyeRestIntervalMinutes,
+        dailyQuestTarget,
+        bgmEnabled,
+        sfxEnabled,
+        voiceAutoPlay,
+        updatedAt,
+      );
+}
+
+class StreakStateRecord {
+  const StreakStateRecord({
+    required this.profileId,
+    this.currentStreak = 0,
+    this.longestStreak = 0,
+    this.lastCheckinDateKey,
+    required this.restCardMonthKey,
+    this.restCardsRemaining = 2,
+    this.checkedInDates = const <String>[],
+    this.restCardUsedDates = const <String>[],
+    this.claimedMilestones = const <int>[],
+    required this.updatedAt,
+  });
+
+  final String profileId;
+  final int currentStreak;
+  final int longestStreak;
+  final String? lastCheckinDateKey;
+  final String restCardMonthKey;
+  final int restCardsRemaining;
+  final List<String> checkedInDates;
+  final List<String> restCardUsedDates;
+  final List<int> claimedMilestones;
+  final int updatedAt;
+
+  StreakStateRecord copyWith({
+    int? currentStreak,
+    int? longestStreak,
+    String? lastCheckinDateKey,
+    bool clearLastCheckinDateKey = false,
+    String? restCardMonthKey,
+    int? restCardsRemaining,
+    List<String>? checkedInDates,
+    List<String>? restCardUsedDates,
+    List<int>? claimedMilestones,
+    int? updatedAt,
+  }) {
+    return StreakStateRecord(
+      profileId: profileId,
+      currentStreak: currentStreak ?? this.currentStreak,
+      longestStreak: longestStreak ?? this.longestStreak,
+      lastCheckinDateKey: clearLastCheckinDateKey
+          ? null
+          : (lastCheckinDateKey ?? this.lastCheckinDateKey),
+      restCardMonthKey: restCardMonthKey ?? this.restCardMonthKey,
+      restCardsRemaining: restCardsRemaining ?? this.restCardsRemaining,
+      checkedInDates: checkedInDates == null
+          ? this.checkedInDates
+          : List<String>.unmodifiable(checkedInDates),
+      restCardUsedDates: restCardUsedDates == null
+          ? this.restCardUsedDates
+          : List<String>.unmodifiable(restCardUsedDates),
+      claimedMilestones: claimedMilestones == null
+          ? this.claimedMilestones
+          : List<int>.unmodifiable(claimedMilestones),
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'profile_id': profileId,
+        'current_streak': currentStreak,
+        'longest_streak': longestStreak,
+        'last_checkin_date_key': lastCheckinDateKey,
+        'rest_card_month_key': restCardMonthKey,
+        'rest_cards_remaining': restCardsRemaining,
+        'checked_in_dates': checkedInDates,
+        'rest_card_used_dates': restCardUsedDates,
+        'claimed_milestones': claimedMilestones,
+        'updated_at': updatedAt,
+      };
+
+  factory StreakStateRecord.fromJson(Map<String, dynamic> json) {
+    final checkedInRaw = json['checked_in_dates'] as List<dynamic>? ?? const [];
+    final restUsedRaw =
+        json['rest_card_used_dates'] as List<dynamic>? ?? const [];
+    final claimedRaw = json['claimed_milestones'] as List<dynamic>? ?? const [];
+    return StreakStateRecord(
+      profileId: json['profile_id'] as String,
+      currentStreak: (json['current_streak'] as num?)?.toInt() ?? 0,
+      longestStreak: (json['longest_streak'] as num?)?.toInt() ?? 0,
+      lastCheckinDateKey: json['last_checkin_date_key'] as String?,
+      restCardMonthKey: json['rest_card_month_key'] as String,
+      restCardsRemaining: (json['rest_cards_remaining'] as num?)?.toInt() ?? 2,
+      checkedInDates: List<String>.unmodifiable(
+        checkedInRaw.map((e) => e.toString()),
+      ),
+      restCardUsedDates: List<String>.unmodifiable(
+        restUsedRaw.map((e) => e.toString()),
+      ),
+      claimedMilestones: List<int>.unmodifiable(
+        claimedRaw.map((e) => (e as num).toInt()),
+      ),
+      updatedAt: (json['updated_at'] as num).toInt(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StreakStateRecord &&
+          profileId == other.profileId &&
+          currentStreak == other.currentStreak &&
+          longestStreak == other.longestStreak &&
+          lastCheckinDateKey == other.lastCheckinDateKey &&
+          restCardMonthKey == other.restCardMonthKey &&
+          restCardsRemaining == other.restCardsRemaining &&
+          _listEquals(checkedInDates, other.checkedInDates) &&
+          _listEquals(restCardUsedDates, other.restCardUsedDates) &&
+          _listEquals(claimedMilestones, other.claimedMilestones) &&
+          updatedAt == other.updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+        profileId,
+        currentStreak,
+        longestStreak,
+        lastCheckinDateKey,
+        restCardMonthKey,
+        restCardsRemaining,
+        Object.hashAll(checkedInDates),
+        Object.hashAll(restCardUsedDates),
+        Object.hashAll(claimedMilestones),
+        updatedAt,
+      );
+}
+
+class ShopWeeklyPurchaseRecord {
+  const ShopWeeklyPurchaseRecord({
+    required this.profileId,
+    required this.weekKey,
+    required this.shopItemId,
+    this.purchasedCount = 0,
+    required this.updatedAt,
+  });
+
+  final String profileId;
+  final String weekKey;
+  final String shopItemId;
+  final int purchasedCount;
+  final int updatedAt;
+
+  ShopWeeklyPurchaseRecord copyWith({
+    int? purchasedCount,
+    int? updatedAt,
+  }) {
+    return ShopWeeklyPurchaseRecord(
+      profileId: profileId,
+      weekKey: weekKey,
+      shopItemId: shopItemId,
+      purchasedCount: purchasedCount ?? this.purchasedCount,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'profile_id': profileId,
+        'week_key': weekKey,
+        'shop_item_id': shopItemId,
+        'purchased_count': purchasedCount,
+        'updated_at': updatedAt,
+      };
+
+  factory ShopWeeklyPurchaseRecord.fromJson(Map<String, dynamic> json) {
+    return ShopWeeklyPurchaseRecord(
+      profileId: json['profile_id'] as String,
+      weekKey: json['week_key'] as String,
+      shopItemId: json['shop_item_id'] as String,
+      purchasedCount: (json['purchased_count'] as num?)?.toInt() ?? 0,
+      updatedAt: (json['updated_at'] as num).toInt(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShopWeeklyPurchaseRecord &&
+          profileId == other.profileId &&
+          weekKey == other.weekKey &&
+          shopItemId == other.shopItemId &&
+          purchasedCount == other.purchasedCount &&
+          updatedAt == other.updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+        profileId,
+        weekKey,
+        shopItemId,
+        purchasedCount,
+        updatedAt,
+      );
+}
+
+class DailyPacingStateRecord {
+  const DailyPacingStateRecord({
+    required this.profileId,
+    required this.dateKey,
+    this.accumulatedSec = 0,
+    this.continuousSec = 0,
+    this.extraGrantedMinutes = 0,
+    this.eyeRestBreaksTaken = 0,
+    required this.updatedAt,
+  });
+
+  final String profileId;
+  final String dateKey;
+  final int accumulatedSec;
+  final int continuousSec;
+  final int extraGrantedMinutes;
+  final int eyeRestBreaksTaken;
+  final int updatedAt;
+
+  DailyPacingStateRecord copyWith({
+    int? accumulatedSec,
+    int? continuousSec,
+    int? extraGrantedMinutes,
+    int? eyeRestBreaksTaken,
+    int? updatedAt,
+  }) {
+    return DailyPacingStateRecord(
+      profileId: profileId,
+      dateKey: dateKey,
+      accumulatedSec: accumulatedSec ?? this.accumulatedSec,
+      continuousSec: continuousSec ?? this.continuousSec,
+      extraGrantedMinutes: extraGrantedMinutes ?? this.extraGrantedMinutes,
+      eyeRestBreaksTaken: eyeRestBreaksTaken ?? this.eyeRestBreaksTaken,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'profile_id': profileId,
+        'date_key': dateKey,
+        'accumulated_sec': accumulatedSec,
+        'continuous_sec': continuousSec,
+        'extra_granted_minutes': extraGrantedMinutes,
+        'eye_rest_breaks_taken': eyeRestBreaksTaken,
+        'updated_at': updatedAt,
+      };
+
+  factory DailyPacingStateRecord.fromJson(Map<String, dynamic> json) {
+    return DailyPacingStateRecord(
+      profileId: json['profile_id'] as String,
+      dateKey: json['date_key'] as String,
+      accumulatedSec: (json['accumulated_sec'] as num?)?.toInt() ?? 0,
+      continuousSec: (json['continuous_sec'] as num?)?.toInt() ?? 0,
+      extraGrantedMinutes: (json['extra_granted_minutes'] as num?)?.toInt() ?? 0,
+      eyeRestBreaksTaken: (json['eye_rest_breaks_taken'] as num?)?.toInt() ?? 0,
+      updatedAt: (json['updated_at'] as num).toInt(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DailyPacingStateRecord &&
+          profileId == other.profileId &&
+          dateKey == other.dateKey &&
+          accumulatedSec == other.accumulatedSec &&
+          continuousSec == other.continuousSec &&
+          extraGrantedMinutes == other.extraGrantedMinutes &&
+          eyeRestBreaksTaken == other.eyeRestBreaksTaken &&
+          updatedAt == other.updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+        profileId,
+        dateKey,
+        accumulatedSec,
+        continuousSec,
+        extraGrantedMinutes,
+        eyeRestBreaksTaken,
+        updatedAt,
+      );
 }
 
 bool _listEquals<T>(List<T> a, List<T> b) {

@@ -288,10 +288,20 @@ class MistakeDungeonAssembler {
 
   /// Builds a lightweight synthetic [Dungeon] template for ad-hoc Mistake
   /// Station (`/mistake-session`) runs that accept all 11 gameplay types.
+  ///
+  /// Strictly content-agnostic: never hardcodes starter-pack-specific KP IDs
+  /// or reward IDs. Callers pass dynamic [kpIds], [guaranteedDrops], and
+  /// [materialDrops] (defaulting to empty lists), or optionally pass
+  /// [availableRewards] from the active content pack to resolve a default
+  /// pet snack and craft material dynamically.
   static Dungeon buildAllSubjectStationDungeon({
     int grade = 1,
     String semester = 's1',
-    List<String> kpIds = const <String>['sh54.g1.s1.math.u01.kp01'],
+    String subject = 'math',
+    List<String> kpIds = const <String>[],
+    List<String> guaranteedDrops = const <String>[],
+    List<MaterialDropRule> materialDrops = const <MaterialDropRule>[],
+    List<RewardItem> availableRewards = const <RewardItem>[],
   }) {
     const intro = VoiceScript(
       text: '欢迎来到错题清雾站！把不同学科的调皮错题一起变成闪亮星星吧！',
@@ -317,6 +327,14 @@ class MistakeDungeonAssembler {
       speed: 'slow',
       audioStatus: 'tts_only',
     );
+
+    final resolvedGuaranteedDrops = guaranteedDrops.isNotEmpty
+        ? List<String>.unmodifiable(guaranteedDrops)
+        : _resolveDefaultGuaranteedDrops(availableRewards);
+    final resolvedMaterialDrops = materialDrops.isNotEmpty
+        ? List<MaterialDropRule>.unmodifiable(materialDrops)
+        : _resolveDefaultMaterialDrops(availableRewards);
+
     return Dungeon(
       dungeonId: 'dng.mistake_station.all_subjects',
       dungeonType: 'mistake_dungeon_template',
@@ -324,10 +342,8 @@ class MistakeDungeonAssembler {
       storyTheme: '跨学科清除所有未解决的错题迷雾，让每颗知识星都重新闪亮！',
       grade: grade,
       semester: semester,
-      subject: 'math',
-      kpIds: kpIds.isEmpty
-          ? const <String>['sh54.g1.s1.math.u01.kp01']
-          : List<String>.unmodifiable(kpIds),
+      subject: subject,
+      kpIds: List<String>.unmodifiable(kpIds),
       unlockRule: const UnlockRule(mode: 'always_open'),
       recommendedMinutes: 5,
       challengeSource: const ChallengeSource(
@@ -341,18 +357,12 @@ class MistakeDungeonAssembler {
         threeStarMinAccuracy: 0.9,
         hintL1Penalty: false,
       ),
-      rewards: const DungeonRewards(
+      rewards: DungeonRewards(
         firstClearXp: 65,
         repeatClearXp: 45,
         stardust: 25,
-        guaranteedDrops: <String>['rew.pet_snack.honey_pinecone'],
-        materialDrops: <MaterialDropRule>[
-          MaterialDropRule(
-            rewardId: 'rew.mat.star_ore',
-            minQty: 1,
-            maxQty: 2,
-          ),
-        ],
+        guaranteedDrops: resolvedGuaranteedDrops,
+        materialDrops: resolvedMaterialDrops,
       ),
       // Standard fallback stage supports all 11 gameplay types cleanly.
       gameMode: null,
@@ -363,6 +373,34 @@ class MistakeDungeonAssembler {
         gentleRetry: gentleRetry,
       ),
     );
+  }
+
+  static List<String> _resolveDefaultGuaranteedDrops(
+    List<RewardItem> availableRewards,
+  ) {
+    for (final reward in availableRewards) {
+      if (reward.category == 'pet_snack') {
+        return List<String>.unmodifiable(<String>[reward.rewardId]);
+      }
+    }
+    return const <String>[];
+  }
+
+  static List<MaterialDropRule> _resolveDefaultMaterialDrops(
+    List<RewardItem> availableRewards,
+  ) {
+    for (final reward in availableRewards) {
+      if (reward.category == 'craft_material') {
+        return List<MaterialDropRule>.unmodifiable(<MaterialDropRule>[
+          MaterialDropRule(
+            rewardId: reward.rewardId,
+            minQty: 1,
+            maxQty: 2,
+          ),
+        ]);
+      }
+    }
+    return const <MaterialDropRule>[];
   }
 
   List<QuestionItem> _buildWarmupQuestions({

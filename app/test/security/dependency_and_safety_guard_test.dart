@@ -74,6 +74,8 @@ void main() {
         'just_audio',
         'flutter_tts',
         'collection',
+        'archive',
+        'crypto',
         'web',
       };
 

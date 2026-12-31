@@ -218,6 +218,73 @@ class ParentSettingsTable extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{profileId};
 }
 
+class StreakStatesTable extends Table {
+  @override
+  String get tableName => 'streak_states';
+
+  TextColumn get profileId => text().named('profile_id')();
+  IntColumn get currentStreak =>
+      integer().named('current_streak').withDefault(const Constant(0))();
+  IntColumn get longestStreak =>
+      integer().named('longest_streak').withDefault(const Constant(0))();
+  TextColumn get lastCheckinDateKey =>
+      text().named('last_checkin_date_key').nullable()();
+  TextColumn get restCardMonthKey => text().named('rest_card_month_key')();
+  IntColumn get restCardsRemaining =>
+      integer().named('rest_cards_remaining').withDefault(const Constant(2))();
+  TextColumn get checkedInDatesJson => text()
+      .named('checked_in_dates_json')
+      .withDefault(const Constant('[]'))();
+  TextColumn get restCardUsedDatesJson => text()
+      .named('rest_card_used_dates_json')
+      .withDefault(const Constant('[]'))();
+  TextColumn get claimedMilestonesJson => text()
+      .named('claimed_milestones_json')
+      .withDefault(const Constant('[]'))();
+  IntColumn get updatedAt => integer().named('updated_at')();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{profileId};
+}
+
+class ShopWeeklyPurchasesTable extends Table {
+  @override
+  String get tableName => 'shop_weekly_purchases';
+
+  TextColumn get profileId => text().named('profile_id')();
+  TextColumn get weekKey => text().named('week_key')();
+  TextColumn get shopItemId => text().named('shop_item_id')();
+  IntColumn get purchasedCount =>
+      integer().named('purchased_count').withDefault(const Constant(0))();
+  IntColumn get updatedAt => integer().named('updated_at')();
+
+  @override
+  Set<Column<Object>> get primaryKey =>
+      <Column<Object>>{profileId, weekKey, shopItemId};
+}
+
+class DailyPacingStatesTable extends Table {
+  @override
+  String get tableName => 'daily_pacing_states';
+
+  TextColumn get profileId => text().named('profile_id')();
+  TextColumn get dateKey => text().named('date_key')();
+  IntColumn get accumulatedSec =>
+      integer().named('accumulated_sec').withDefault(const Constant(0))();
+  IntColumn get continuousSec =>
+      integer().named('continuous_sec').withDefault(const Constant(0))();
+  IntColumn get extraGrantedMinutes => integer()
+      .named('extra_granted_minutes')
+      .withDefault(const Constant(0))();
+  IntColumn get eyeRestBreaksTaken => integer()
+      .named('eye_rest_breaks_taken')
+      .withDefault(const Constant(0))();
+  IntColumn get updatedAt => integer().named('updated_at')();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{profileId, dateKey};
+}
+
 @DriftDatabase(
   tables: <Type>[
     ChildProfilesTable,
@@ -231,12 +298,19 @@ class ParentSettingsTable extends Table {
     MistakeRecordsTable,
     DailyQuestsTable,
     ParentSettingsTable,
+    StreakStatesTable,
+    ShopWeeklyPurchasesTable,
+    DailyPacingStatesTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.e);
+  AppDatabase(super.e, {this.databaseFilePath});
 
-  static const int currentSchemaVersion = 1;
+  /// On-disk SQLite path when opened with a file-backed executor; `null` for
+  /// in-memory test databases. Used by the offline `.sbk` backup service.
+  final String? databaseFilePath;
+
+  static const int currentSchemaVersion = 2;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -247,10 +321,54 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
         },
         onUpgrade: (Migrator m, int from, int to) async {
-          // Schema v1 baseline; future M2-M4 upgrades will be added here idempotently.
+          if (from < 2) {
+            if (!await _tableExists('streak_states')) {
+              await m.createTable(streakStatesTable);
+            }
+            if (!await _tableExists('shop_weekly_purchases')) {
+              await m.createTable(shopWeeklyPurchasesTable);
+            }
+            if (!await _tableExists('daily_pacing_states')) {
+              await m.createTable(dailyPacingStatesTable);
+            }
+          }
         },
         beforeOpen: (OpeningDetails details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  Future<bool> _tableExists(String tableName) async {
+    final rows = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: <Variable<Object>>[Variable.withString(tableName)],
+    ).get();
+    return rows.isNotEmpty;
+  }
+
+  /// Writes a single-file, transaction-consistent SQLite snapshot (with no WAL
+  /// sidecars) to [destinationPath] using SQLite `VACUUM INTO`.
+  Future<void> exportSnapshotToPath(String destinationPath) async {
+    await customStatement(
+      'VACUUM INTO ?',
+      <Object>[destinationPath],
+    );
+  }
+
+  /// Runs `PRAGMA integrity_check` and returns `true` iff SQLite reports `ok`.
+  Future<bool> checkIntegrity() async {
+    final rows = await customSelect('PRAGMA integrity_check').get();
+    if (rows.length != 1) {
+      return false;
+    }
+    final firstValue = rows.first.data.values.first;
+    return firstValue?.toString().toLowerCase() == 'ok';
+  }
+
+  /// Returns SQLite's `PRAGMA user_version` for backup/migration verification.
+  Future<int> readUserVersion() async {
+    final row = await customSelect('PRAGMA user_version').getSingle();
+    final value = row.data.values.first;
+    return (value as num).toInt();
+  }
 }

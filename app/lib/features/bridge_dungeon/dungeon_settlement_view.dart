@@ -25,6 +25,7 @@ class DungeonSettlementView extends StatelessWidget {
     required this.result,
     required this.onReplayVictoryVoice,
     required this.onContinue,
+    this.showVictoryStory = true,
   });
 
   final Dungeon dungeon;
@@ -35,6 +36,7 @@ class DungeonSettlementView extends StatelessWidget {
   final DungeonSettlementPersistenceResult result;
   final VoidCallback onReplayVictoryVoice;
   final VoidCallback onContinue;
+  final bool showVictoryStory;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +46,8 @@ class DungeonSettlementView extends StatelessWidget {
     final xpFraction =
         xpTarget <= 0 ? 1.0 : (xpUpdate.profile.xp / xpTarget).clamp(0.0, 1.0);
     final victoryStoryId = settlement.victoryStoryId;
-    final hasVictoryStory = victoryStoryId != null &&
+    final hasVictoryStory = showVictoryStory &&
+        victoryStoryId != null &&
         pack.storiesById.containsKey(victoryStoryId);
     final islandTitle = pack.islandForGrade(profile.grade)?.title ?? '星光群岛';
 

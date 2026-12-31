@@ -13,8 +13,9 @@ import '../../shared/theme/study_buddy_theme.dart';
 ///   optional `leaf_shield` badge.
 /// - Center: finite 520ms rainbow starlight beam animation fired whenever
 ///   `bossState.starlightBeamCount` increments.
-/// - Right: mischievous Pinecone King (`npc.pinecone_king`) wrapped in
-///   `remainingShieldPoints` glowing concentric bubble shields!
+/// - Right: dynamic unit Boss rendered via [PackArtworkView] from
+///   `dungeon.bossConfig.bossVisual` wrapped in `remainingShieldPoints` glowing
+///   concentric bubble shields!
 class BossBeamBattleStageCanvas extends StatefulWidget {
   const BossBeamBattleStageCanvas({
     super.key,
@@ -22,6 +23,9 @@ class BossBeamBattleStageCanvas extends StatefulWidget {
     required this.companionId,
     required this.companionExpression,
     this.evolutionStage = 1,
+    this.equippedPetGearId,
+    this.bossVisual,
+    this.packRootPath,
     this.sparkleNonce = 0,
   });
 
@@ -29,6 +33,9 @@ class BossBeamBattleStageCanvas extends StatefulWidget {
   final String companionId;
   final CompanionExpression companionExpression;
   final int evolutionStage;
+  final String? equippedPetGearId;
+  final MediaRef? bossVisual;
+  final String? packRootPath;
   final int sparkleNonce;
 
   @override
@@ -77,6 +84,17 @@ class _BossBeamBattleStageCanvasState extends State<BossBeamBattleStageCanvas>
     }
   }
 
+  String _resolveBossFallbackKey(BossBattleState boss) {
+    final visualPath = widget.bossVisual?.path.trim() ?? '';
+    if (visualPath.isNotEmpty) {
+      return visualPath;
+    }
+    if (boss.bossName.contains('松果')) {
+      return 'boss_pinecone_king';
+    }
+    return 'boss_generic_guardian';
+  }
+
   @override
   Widget build(BuildContext context) {
     final boss = widget.bossState;
@@ -118,20 +136,26 @@ class _BossBeamBattleStageCanvasState extends State<BossBeamBattleStageCanvas>
                   companionId: widget.companionId,
                   expression: widget.companionExpression,
                   evolutionStage: widget.evolutionStage,
+                  equippedPetGearId: widget.equippedPetGearId,
                   size: actorSize,
                 ),
               ),
-              // Right side: Funny Pinecone King Boss
+              // Right side: Dynamic Boss rendered via PackArtworkView from bossVisual
               Positioned(
                 right: (w * 0.16 - actorSize * 0.5)
                     .clamp(10.0, math.max(10.0, w - actorSize - 10.0))
                     .toDouble(),
                 bottom: 8,
-                child: CompanionIllustration(
-                  key: const ValueKey<String>('boss_stage_pinecone_king'),
-                  companionId: 'npc.pinecone_king',
-                  expression: _mapBossExpression(boss.bossExpression),
-                  size: actorSize * 1.04,
+                child: PackArtworkView(
+                  key: const ValueKey<String>('boss_stage_artwork'),
+                  mediaRef: widget.bossVisual,
+                  fallbackKey: _resolveBossFallbackKey(boss),
+                  packRootPath: widget.packRootPath,
+                  companionExpression: _mapBossExpression(boss.bossExpression),
+                  width: actorSize * 1.04,
+                  height: actorSize * 1.04,
+                  borderRadius: 20,
+                  fit: BoxFit.contain,
                 ),
               ),
               // Top-left: Warm player hearts + leaf shield badge

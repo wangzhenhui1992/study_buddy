@@ -4,6 +4,7 @@ import '../../../domain/pack_models/common_models.dart';
 import 'companion_illustration.dart';
 import 'explorer_avatar_illustration.dart';
 import 'island_map_backdrop_painter.dart';
+import 'npc_illustrations.dart';
 import 'storybook_scene_painter.dart';
 import 'treehouse_backdrop_painter.dart';
 
@@ -19,6 +20,9 @@ class PackArtworkView extends StatelessWidget {
     this.packRootPath,
     this.companionExpression = CompanionExpression.idle,
     this.evolutionStage = 1,
+    this.equippedPetGearId,
+    this.equippedHeroSlots = const <String, String>{},
+    this.equippedDecorBySlot = const <String, String>{},
     this.width,
     this.height,
     this.borderRadius = 18,
@@ -30,6 +34,9 @@ class PackArtworkView extends StatelessWidget {
   final String? packRootPath;
   final CompanionExpression companionExpression;
   final int evolutionStage;
+  final String? equippedPetGearId;
+  final Map<String, String> equippedHeroSlots;
+  final Map<String, String> equippedDecorBySlot;
   final double? width;
   final double? height;
   final double borderRadius;
@@ -72,6 +79,24 @@ class PackArtworkView extends StatelessWidget {
         fallbackKey.isNotEmpty ? fallbackKey : (mediaRef?.path ?? '');
     final lower = effectiveKey.toLowerCase();
 
+    if (lower.contains('dingdang')) {
+      return Center(
+        child: DingdangBearIllustration(
+          expression: companionExpression,
+          size: width ?? height ?? 120,
+        ),
+      );
+    }
+
+    if (lower.contains('ali_squirrel') || lower.contains('squirrel_ali')) {
+      return Center(
+        child: SquirrelAliIllustration(
+          expression: companionExpression,
+          size: width ?? height ?? 120,
+        ),
+      );
+    }
+
     if (lower.startsWith('cmp.') ||
         lower.contains('mili_fox') ||
         lower.contains('momo_owl') ||
@@ -82,7 +107,18 @@ class PackArtworkView extends StatelessWidget {
           companionId: effectiveKey,
           expression: companionExpression,
           evolutionStage: evolutionStage,
+          equippedPetGearId: equippedPetGearId,
           size: width ?? height ?? 120,
+        ),
+      );
+    }
+
+    if (lower.contains('boss_')) {
+      return Center(
+        child: GenericBossIllustration(
+          visualKey: effectiveKey,
+          expression: companionExpression,
+          size: width ?? height ?? 110,
         ),
       );
     }
@@ -91,6 +127,7 @@ class PackArtworkView extends StatelessWidget {
       return Center(
         child: ExplorerAvatarIllustration(
           avatarId: effectiveKey,
+          equippedSlots: equippedHeroSlots,
           size: width ?? height ?? 72,
         ),
       );
@@ -104,8 +141,10 @@ class PackArtworkView extends StatelessWidget {
     }
 
     if (lower == 'treehouse_interior') {
-      return const CustomPaint(
-        painter: TreehouseBackdropPainter(),
+      return CustomPaint(
+        painter: TreehouseBackdropPainter(
+          equippedDecorBySlot: equippedDecorBySlot,
+        ),
         size: Size.infinite,
       );
     }

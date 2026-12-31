@@ -7,8 +7,8 @@
 
 ## 当前状态
 
-- **已完成**：总体框架与技术选型基线、三端统一 Harness、**M0 `tools/content-kit` 校验/打包工具链**、**M0.5 `story-and-game-spec`**、**M1 `m1-app-core-rpg-mvp`**、**M2 `m2-gameplay-scenarios-mistakes`（全 11 种互动题型、5 大轻游戏外壳、预习侦察、学伴实验室 3 级不剧透提示梯、5 阶 SRS 错题清雾副本、综合素养探索岛、音频闪避与本地自适应导演、125 项全绿测试与 APK/Web 双端构建）**（均已合入 `openspec/specs/` 并归档）。
-- **当前推进**：进入 **M3 `m3-rpg-camp-forge-shop-parent`**（互动树屋宠物 3 阶段进化与装扮、叮当熊 100% 成功铁匠铺、松鼠阿栗纯星尘星光商城、日/周任务与温和打卡、20 分钟护眼与时长上限、家长门禁/配置/学情报告/`.sbk` 备份与 30 天虚拟玩家跑测机器人）。
+- **已完成**：总体框架与技术选型基线、三端统一 Harness、**M0 `tools/content-kit`**、**M0.5 `story-and-game-spec`**、**M1 `m1-app-core-rpg-mvp`**、**M2 `m2-gameplay-scenarios-mistakes`**、**M3 `m3-rpg-camp-forge-shop-parent`（互动树屋宠物 3 阶段进化与 5 槽位装备、叮当熊 100% 成功铁匠铺、松鼠阿栗纯星尘星光商城、日/周任务与 20 分钟护眼、家长门禁/学情报告/`.sbk` 原子备份与 30 天 3 画像跑测机器人，213 项全绿测试与 APK/Web 双端构建）**（均已合入 `openspec/specs/` 并归档）。
+- **当前推进**：进入 **M4 `m4-video-and-sbp-import`**（离线 MP4 微课视频播放器 + 分镜图文语音降级播放 + 中段暂停互动小问、家长端离线 `.sbp` 内容包校验/安装/升级/卸载与多包合并索引）。
 
 ---
 
