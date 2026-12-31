@@ -10,6 +10,7 @@ touch input, the real file chooser and browser downloads interact with the app.
 """
 
 from argparse import ArgumentParser
+from contextlib import contextmanager
 from functools import partial
 from hashlib import sha256
 from http.server import ThreadingHTTPServer
@@ -25,7 +26,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
-from web_offline_smoke import BUILD, Family, Handler, ROOT
+from web_offline_smoke import BUILD, Family, Handler, ROOT, packaged_web
 
 CINEMA = "sh-2026-g1s1-cinema"
 MOVIE = "vid.g1s1.math.u89_lantern_bridge"
@@ -208,6 +209,31 @@ class TouchFamily(Family):
         self.tap("英语")
         self.expect("毕业旅行便条")
         self.check("12-grade5-english")
+        self.tap("按单元找课")
+        self.expect("人教英语主题")
+        self.expect("天文台值班簿")
+        assert "沪教主题参考" not in self.snapshot()
+        self.check("12-supplementary")
+        self.tap("返回地图")
+        self.tap("切换岛屿")
+        self.tap("珊瑚灯塔岛")
+        self.expect("当前3 年级上册")
+        self.tap("按单元找课")
+        self.tap("英语")
+        self.expect("沪教主题参考")
+        self.expect("Unit 2 Proud of you, proud of myself")
+        self.expect("海星才艺章")
+        self.check("12-english-unit")
+        self.tap("返回地图")
+        self.tap("想看哪一册")
+        self.tap("3 年级下册")
+        self.tap("按单元找课")
+        self.tap("数学")
+        self.tap("二、乘与除")
+        self.expect("过渡目录")
+        self.expect("灯塔票根簿")
+        self.check("12-provisional-math")
+        self.tap("返回地图")
         self.tap("切换岛屿")
         self.tap("橡果森林岛")
         self.expect("当前1 年级上册")
@@ -217,7 +243,14 @@ class TouchFamily(Family):
         self.expect("全部")
         assert ("英语" in self.snapshot()) == (not replay)
         self.tap("数学")
-        self.reveal("米粒的星灯桥", footer=165)
+        # The first illustrated title must be visible even after reinstalling
+        # all five books. No scroll or click on an off-screen semantics node.
+        self.expect("米粒的星灯桥")
+        box = self.find("米粒的星灯桥")
+        assert box and box["x"] < 50 and box["y"] >= 140, box
+        assert box["y"] + box["height"] <= self.height, box
+        self.expect("第3单元 10以内的数")
+        self.check("12-theater")
         if replay:
             self.expect("看过啦")
             self.check("16-video-history")
@@ -268,7 +301,10 @@ class TouchFamily(Family):
             for label in answers.pop(prompt):
                 if label in ("排好出发", "连好确认"):
                     self.reveal(label, footer=96)
+                    self.check("16-order" if label == "排好出发" else "16-match")
                 self.tap(label)
+            if prompt == "从6向左跳1格":
+                self.check("16-solved")
             self.tap("下一块木板" if i < 5 else "打开对岸宝箱")
         self.expect("返回橡果森林岛")
         self.expect("首答 6/6")
@@ -339,13 +375,25 @@ class TouchFamily(Family):
         self.parent()
 
 
+@contextmanager
+def local_build():
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(BUILD))) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
+
+
 def main():
     parser = ArgumentParser()
+    parser.add_argument("--bundle", type=Path, help="Extracted folder containing start_web.py")
     parser.add_argument("--cinema", type=Path, required=True, help="Web sample .sbp")
     parser.add_argument("--out", type=Path, default=ROOT / "app/build/qa-web-family")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    index = BUILD / "assets/assets/grade_library/catalog.json"
+    web = args.bundle / "web" if args.bundle else BUILD
+    index = web / "assets/assets/grade_library/catalog.json"
     assert index.is_file(), "Build the M5 Web JS release first"
     catalog = json.loads(index.read_text(encoding="utf-8"))["packs"]
     assert [p["grade"] for p in catalog] == list(range(1, 6))
@@ -353,15 +401,14 @@ def main():
     start = monotonic()
     report = {
         "checks": [], "errors": [], "local_requests": 0, "external_requests": [],
-        "viewports": {}, "version": json.loads((BUILD / "version.json").read_bytes()),
-        "web_js_sha256": sha256((BUILD / "main.dart.js").read_bytes()).hexdigest(),
+        "source": "extracted Web package" if args.bundle else "Flutter build",
+        "viewports": {}, "version": json.loads((web / "version.json").read_bytes()),
+        "web_js_sha256": sha256((web / "main.dart.js").read_bytes()).hexdigest(),
         "cinema_sha256": sha256(args.cinema.read_bytes()).hexdigest(),
         "grade_catalog_sha256": sha256(index.read_bytes()).hexdigest(),
     }
-    with TemporaryDirectory() as work, ThreadingHTTPServer(
-            ("127.0.0.1", 0), partial(Handler, directory=str(BUILD))) as server:
-        Thread(target=server.serve_forever, daemon=True).start()
-        origin = f"http://127.0.0.1:{server.server_port}/"
+    site = packaged_web(args.bundle) if args.bundle else local_build()
+    with TemporaryDirectory() as work, site as origin:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(
                 executable_path=shutil.which("chromium"),
@@ -392,6 +439,13 @@ def main():
                 family.ready("共 5 座岛")
                 family.expect(f"XP {report['progress']['xp']}/")
                 family.check("12-reloaded")
+                family.tap("按单元找课")
+                family.expect("沪教目录参考")
+                assert "英语" not in family.snapshot()
+                family.tap("2 认识图形")
+                family.expect("松果瞭望塔")
+                family.check("12-compact-directory")
+                family.tap("返回地图")
                 family.lesson(replay=True)
                 family.bridge(history=True)
                 restored = family.export(Path(work) / "restored.sbk", catalog)
@@ -414,7 +468,6 @@ def main():
                 (args.out / "results.json").write_text(
                     json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
                 browser.close()
-                server.shutdown()
 
 
 if __name__ == "__main__":

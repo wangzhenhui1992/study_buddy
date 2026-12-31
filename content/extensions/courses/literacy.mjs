@@ -1,8 +1,11 @@
 // 星光群岛原创综合素养活动。生活情境仅供阅读和讨论，观察题均可用题内记录完成。
+import science from './literacy/science.mjs';
+import morality from './literacy/morality.mjs';
+
 export default [
   // 一年级上　橡果森林岛
   {
-    grade: 1, term: 1, number: 10, title: '树屋上学路', topic: '认清行人信号和安全等候',
+    grade: 1, term: 1, number: 10, title: '树屋上学路', topic: '认清行人信号和安全等候', ref: 'cnd_p004',
     domain: 'safety_health', mode: 'treasure_hunt',
     cards: [
       ['路口等一等', '米粒和家长一起上学，走到了有斑马线和信号灯的路口。'],
@@ -387,7 +390,7 @@ export default [
     ],
   },
   {
-    grade: 3, term: 1, number: 12, title: '小水滴变身记', topic: '识别融化、蒸发和凝结',
+    grade: 3, term: 1, number: 12, title: '小水滴变身记', topic: '识别融化、蒸发和凝结', ref: 'cns_p068',
     domain: 'science', mode: 'boss_beam_battle',
     cards: [
       ['杯壁的小珠子', '码头的桌上有一个盖紧的冷水杯。杯外原本干干的，过了一会儿多了小水珠。'],
@@ -850,4 +853,6 @@ export default [
         '尊重同学意愿，只展示获准的纸船作品，并请老师核查作品和说明。对方可以选择不展示人物照片。', '把愿意展示作品当成了愿意展示作者照片。'],
     ],
   },
+  ...science,
+  ...morality,
 ];

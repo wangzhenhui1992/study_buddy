@@ -1,7 +1,18 @@
+import g1s1 from './chinese/g1s1.mjs';
+import g1s2 from './chinese/g1s2.mjs';
+import g2s1 from './chinese/g2s1.mjs';
+import g2s2 from './chinese/g2s2.mjs';
+import g3s1 from './chinese/g3s1.mjs';
+import g3s2 from './chinese/g3s2.mjs';
+import g4s1 from './chinese/g4s1.mjs';
+import g4s2 from './chinese/g4s2.mjs';
+import g5s1 from './chinese/g5s1.mjs';
+import g5s2 from './chinese/g5s2.mjs';
+
 // 原创分级拓展。学期内单元号为持久进度标识，不随展示顺序改变。
 export default [
   {
-    grade: 1, term: 1, number: 10, title: '树屋里的字画', topic: '看字形认字义',
+    grade: 1, term: 1, number: 10, ref: 'cnc_p004', title: '树屋里的字画', topic: '看字形认字义',
     mode: 'treasure_hunt',
     cards: [
       ['会画画的字', '米粒画了一棵树。墨墨在树旁写了一个“木”字。'],
@@ -25,7 +36,7 @@ export default [
     ],
   },
   {
-    grade: 1, term: 1, number: 20, title: '米粒的早晨', topic: '读句子找谁做什么',
+    grade: 1, term: 1, number: 20, ref: 'cnc_p028', title: '米粒的早晨', topic: '读句子找谁做什么',
     mode: 'bridge_builder',
     cards: [
       ['树屋醒了', '天亮了。米粒推开窗。谁在忙呀？'],
@@ -49,7 +60,7 @@ export default [
     ],
   },
   {
-    grade: 1, term: 1, number: 30, title: '松果风铃', topic: '认读四个声调的符号',
+    grade: 1, term: 1, number: 30, ref: 'cnc_p008', title: '松果风铃', topic: '认读四个声调的符号',
     mode: 'treasure_hunt',
     cards: [
       ['风铃开口啦', '米粒摇摇风铃，和它唱起四个声调。看小帽子，跟着读。'],
@@ -97,7 +108,7 @@ export default [
     ],
   },
   {
-    grade: 1, term: 2, number: 20, title: '松果野餐会', topic: '给事物配合适的量词',
+    grade: 1, term: 2, number: 20, ref: 'cnc_p070', title: '松果野餐会', topic: '给事物配合适的量词',
     mode: 'boss_beam_battle',
     cards: [
       ['树下见', '米粒铺开一块花布，拿出一个饭盒。'],
@@ -193,7 +204,7 @@ export default [
     ],
   },
   {
-    grade: 2, term: 1, number: 30, title: '风车对对碰', topic: '在情境中找反义词',
+    grade: 2, term: 1, number: 30, ref: 'cnc_p089', title: '风车对对碰', topic: '在情境中找反义词',
     mode: 'bubble_sorting',
     cards: [
       ['和风车做游戏', '风车说“上”，阿栗就说“下”。你猜它们在玩什么游戏？'],
@@ -374,7 +385,7 @@ export default [
     ],
   },
   {
-    grade: 3, term: 2, number: 10, title: '海风的画笔', topic: '读出比喻和拟人的妙处',
+    grade: 3, term: 2, number: 10, ref: 'cnc_p206', title: '海风的画笔', topic: '读出比喻和拟人的妙处',
     mode: 'treasure_hunt',
     cards: [
       ['海上日出', '泡泡看见红日从海面升起，想给朋友写一张明信片。'],
@@ -484,7 +495,7 @@ export default [
     ],
   },
   {
-    grade: 4, term: 1, number: 20, title: '两句话搭桥', topic: '根据前后意思选关联词',
+    grade: 4, term: 1, number: 20, ref: 'cnc_p273', title: '两句话搭桥', topic: '根据前后意思选关联词',
     mode: 'magic_kitchen',
     cards: [
       ['两份航行日志', '“风大，纸船靠岸了。”“风大，纸船还在前进。”同样的开头，后半句却不同。'],
@@ -792,4 +803,14 @@ export default [
         '两次日期和窗口都不同，只能说乙这次比甲那次多看到三颗。可连续多晚同时观察两个窗口，再比较记录。', '用两次条件不同的观察推断每一次都会如此，结论就超出了材料。'],
     ],
   },
+  ...g1s1,
+  ...g1s2,
+  ...g2s1,
+  ...g2s2,
+  ...g3s1,
+  ...g3s2,
+  ...g4s1,
+  ...g4s2,
+  ...g5s1,
+  ...g5s2,
 ];

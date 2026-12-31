@@ -1,0 +1,15 @@
+{
+  "repository": "xiaoyang111222/cn-math-taxonomy",
+  "commit": "64a16147a8e5def12e77d294da428a672781e772",
+  "author": "肖杨",
+  "license": "CC BY-NC 4.0",
+  "blobs": {
+    "CITATION.cff": "efdd4f67e77889acd6208cbfa33ff108efa7c6e2",
+    "LICENSE": "fe463e0f7888bbf8b82e42d55f5743508ddafb7e",
+    "data/mappings/hujiao-math.json": "a469938a5c4b7b35b667312c9b8e4a03c0217ab5",
+    "data/mappings/hujiao-english.json": "7cd799d27c949d7e6b507087f7af2c22c50834c1",
+    "data/topics.json": "4edfb2db34246f6c1691a09a6414be5aed1756a9",
+    "data/dependencies.json": "3310d643ab4aaad73c72d9f3a8dea1eb9b41b907"
+  },
+  "referencesSha256": "557e0047b3248f18ee174332e5393ea171f1006661ac5e051ef13499a3311f98"
+}

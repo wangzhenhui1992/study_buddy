@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/pack_models/pack_models.dart';
+import '../../domain/curriculum/textbook_directory.dart';
 import '../../domain/video/video.dart';
 import '../island_map/course_picker.dart';
 import '../providers/providers.dart';
@@ -37,9 +37,10 @@ class _VideoTheaterHubScreenState extends ConsumerState<VideoTheaterHubScreen> {
     final videos = shelf.items;
     final subjects = videos.map((video) => video.subject).toSet();
     final selected = subjects.contains(_subject) ? _subject : null;
-    final filtered = selected == null
-        ? videos
-        : videos.where((lesson) => lesson.subject == selected).toList();
+    final filtered = theaterProgram(
+      videos.where((lesson) => selected == null || lesson.subject == selected),
+      game.pack.units,
+    );
     final watched = videos
         .where((v) => game.isVideoCompleted(v.videoId))
         .length;
@@ -153,13 +154,13 @@ class _VideoTheaterHubScreenState extends ConsumerState<VideoTheaterHubScreen> {
                                   mainAxisSpacing: 16,
                                 ),
                             itemBuilder: (context, i) {
-                              final video = filtered[i];
+                              final entry = filtered[i];
                               return _LessonTicket(
-                                lesson: video,
+                                entry: entry,
                                 game: game,
                                 featured: featured,
                                 open: () => context.go(
-                                  '/video/${Uri.encodeComponent(video.videoId)}${widget.fromPreview ? '?from=preview' : ''}',
+                                  '/video/${Uri.encodeComponent(entry.lesson.videoId)}${widget.fromPreview ? '?from=preview' : ''}',
                                 ),
                               );
                             },
@@ -213,18 +214,19 @@ class _SubjectButton extends StatelessWidget {
 
 class _LessonTicket extends StatelessWidget {
   const _LessonTicket({
-    required this.lesson,
+    required this.entry,
     required this.game,
     required this.featured,
     required this.open,
   });
-  final VideoLesson lesson;
+  final TheaterEntry entry;
   final AppGameState game;
   final bool featured;
   final VoidCallback open;
 
   @override
   Widget build(BuildContext context) {
+    final lesson = entry.lesson;
     final meta = CurriculumMetadataStyle.subjectMeta(lesson.subject);
     final watched = game.isVideoCompleted(lesson.videoId);
     final picture = TheaterFrame(
@@ -277,6 +279,21 @@ class _LessonTicket extends StatelessWidget {
             height: 1.3,
           ),
         ),
+        if (entry.chapter case final chapter?) ...[
+          const SizedBox(height: 4),
+          Text(
+            chapter,
+            key: ValueKey('video_chapter_${lesson.videoId}'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: StudyBuddyColors.inkSecondary,
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+              height: 1.25,
+            ),
+          ),
+        ],
         SizedBox(height: featured ? 16 : 8),
         Row(
           children: [

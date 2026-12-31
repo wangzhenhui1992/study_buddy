@@ -12,6 +12,7 @@ class GradeEdition {
     : packId = entry['pack_id'] as String,
       grade = entry['grade'] as int,
       title = entry['title'] as String,
+      description = (entry['description'] as String?) ?? '',
       version = entry['version'] as String,
       units = entry['units'] as int,
       questions = entry['questions'] as int,
@@ -35,6 +36,7 @@ class GradeEdition {
   final String packId;
   final int grade;
   final String title;
+  final String description;
   final String version;
   final int units;
   final int questions;

@@ -1,72 +1,8111 @@
 {
-  "cnm_p022": {"name":"找一找、分一分","grade":1,"term":1,"unit":"1 我是小学生","hard":["cnm_p008"],"soft":[]},
-  "cnm_p014": {"name":"认识长方体、正方体、圆柱和球","grade":1,"term":1,"unit":"2 认识图形","hard":["cnm_p001"],"soft":[]},
-  "cnm_p009": {"name":"10以内数的比较","grade":1,"term":1,"unit":"3 10 以内的数","hard":["cnm_p008","cnm_p002"],"soft":[]},
-  "cnm_p013": {"name":"10以内加减混合","grade":1,"term":1,"unit":"4 10 以内数的加减法","hard":["cnm_p012"],"soft":[]},
-  "cnm_p017": {"name":"十位和个位","grade":1,"term":1,"unit":"5 20 以内的数","hard":["cnm_p016"],"soft":[]},
-  "cnm_p019": {"name":"凑十法","grade":1,"term":1,"unit":"6 20 以内数的加减法（一）","hard":["cnm_p010"],"soft":[]},
-  "cnm_p025": {"name":"十几减9","grade":1,"term":2,"unit":"1 20 以内数的加减法（二）","hard":["cnm_p020"],"soft":["cnm_p252"]},
-  "cnm_p029": {"name":"数的顺序、比较大小","grade":1,"term":2,"unit":"2 100 以内的数","hard":["cnm_p028","cnm_p009"],"soft":[]},
-  "cnm_p286": {"name":"整时、半时","grade":1,"term":2,"unit":"3 时间的初步认识","hard":["cnm_p016"],"soft":[]},
-  "cnm_p031": {"name":"口算加法","grade":1,"term":2,"unit":"4 100 以内数的加减法（一）","hard":["cnm_p030","cnm_p021"],"soft":[]},
-  "cnm_p040": {"name":"认识厘米及用厘米量","grade":1,"term":2,"unit":"5 长度的比较与测量","hard":["cnm_p008","cnm_p291"],"soft":[]},
-  "cnm_p045": {"name":"寻找、测量、运用身体尺","grade":1,"term":2,"unit":"6 身体上的尺子","hard":["cnm_p041"],"soft":["cnm_p266"]},
-  "cnm_p288": {"name":"数墙","grade":1,"term":2,"unit":"7 数学广场","hard":["cnm_p251","cnm_p027"],"soft":[]},
-  "cnm_p034": {"name":"笔算减法","grade":2,"term":1,"unit":"1 100 以内数的加减法（二）","hard":["cnm_p032","cnm_p033"],"soft":[]},
-  "cnm_p036": {"name":"认识人民币","grade":2,"term":1,"unit":"2 欢乐购物街","hard":["cnm_p030"],"soft":[]},
-  "cnm_p039": {"name":"2～6的乘法口诀","grade":2,"term":1,"unit":"3 表内乘法","hard":["cnm_p038"],"soft":[]},
-  "cnm_p049": {"name":"认识东、南、西、北","grade":2,"term":1,"unit":"4 我的学校我的家","hard":["cnm_p015"],"soft":[]},
-  "cnm_p037": {"name":"分类与整理","grade":2,"term":1,"unit":"5 分类","hard":["cnm_p022","cnm_p029"],"soft":[]},
-  "cnm_p293": {"name":"幻方","grade":2,"term":1,"unit":"6 数学广场","hard":["cnm_p033","cnm_p034"],"soft":[]},
-  "cnm_p043": {"name":"除法的意义","grade":2,"term":2,"unit":"1 表内除法","hard":["cnm_p038","cnm_p263","cnm_p264"],"soft":[]},
-  "cnm_p050": {"name":"有余数的除法","grade":2,"term":2,"unit":"1 表内除法","hard":["cnm_p046"],"soft":[]},
-  "cnm_p055": {"name":"万以内数的组成","grade":2,"term":2,"unit":"2 万以内的数","hard":["cnm_p053"],"soft":["cnm_p269"]},
-  "cnm_p062": {"name":"时、分、秒的进率","grade":2,"term":2,"unit":"3 时间在哪里","hard":["cnm_p061"],"soft":[]},
-  "cnm_p071": {"name":"加法","grade":2,"term":2,"unit":"4 两位数与三位数的加减法","hard":["cnm_p064"],"soft":[]},
-  "cnm_p072": {"name":"减法","grade":2,"term":2,"unit":"4 两位数与三位数的加减法","hard":["cnm_p065","cnm_p071"],"soft":[]},
-  "cnm_p057": {"name":"乘加、乘减","grade":3,"term":1,"unit":"1 两步四则运算与应用题","hard":["cnm_p039","cnm_p031"],"soft":[]},
-  "cnm_p074": {"name":"笔算乘法","grade":3,"term":1,"unit":"2 用一位数乘","hard":["cnm_p042","cnm_p071","cnm_p275"],"soft":[]},
-  "cnm_p101": {"name":"直角、锐角、钝角","grade":3,"term":1,"unit":"3 三角形与四边形","hard":["cnm_p225"],"soft":[]},
-  "cnm_p083": {"name":"笔算除法","grade":3,"term":1,"unit":"4 用一位数除","hard":["cnm_p074","cnm_p282"],"soft":["cnm_p044"]},
-  "cnm_p091": {"name":"年历中的秘密","grade":3,"term":1,"unit":"5 年、月、日的秘密","hard":["cnm_p062"],"soft":[]},
-  "cnm_p078": {"name":"周长","grade":3,"term":1,"unit":"6 周长","hard":["cnm_p077","cnm_p033"],"soft":[]},
-  "cnm_p069": {"name":"千米的认识及单位换算","grade":3,"term":1,"unit":"7 马拉松的路线设计","hard":["cnm_p041"],"soft":[]},
-  "cnm_p255": {"name":"七巧板","grade":3,"term":1,"unit":"8 数学广场","hard":["cnm_p024"],"soft":[]},
-  "cnm_p090": {"name":"面积单位间的进率","grade":3,"term":2,"unit":"一、复习与提高","hard":["cnm_p089","cnm_p068"],"soft":[]},
-  "cnm_p086": {"name":"两位数乘两位数","grade":3,"term":2,"unit":"二、乘与除","hard":["cnm_p074"],"soft":[]},
-  "cnm_p106": {"name":"除数是两位数的除法","grade":3,"term":2,"unit":"二、乘与除","hard":["cnm_p083","cnm_p086"],"soft":[]},
-  "cnm_p087": {"name":"两位数乘法的应用","grade":3,"term":2,"unit":"二、乘与除","hard":["cnm_p086"],"soft":[]},
-  "cnm_p102": {"name":"多位数乘两位数","grade":3,"term":2,"unit":"二、乘与除","hard":["cnm_p086"],"soft":[]},
-  "cnm_p116": {"name":"乘法分配律","grade":4,"term":1,"unit":"1 运算关系与运算律","hard":["cnm_p115"],"soft":[]},
-  "cnm_p082": {"name":"东北、东南、西北、西南","grade":4,"term":1,"unit":"2 四面八方的学问","hard":["cnm_p049"],"soft":[]},
-  "cnm_p111": {"name":"常见数量关系","grade":4,"term":1,"unit":"3 整数的四则运算与应用题","hard":["cnm_p087","cnm_p084","cnm_p231"],"soft":[]},
-  "cnm_p097": {"name":"大数的改写和近似","grade":4,"term":1,"unit":"4 大数的认识与改写","hard":["cnm_p096"],"soft":[]},
-  "cnm_p070": {"name":"吨的认识","grade":4,"term":1,"unit":"5 度量衡的故事","hard":["cnm_p056"],"soft":[]},
-  "cnm_p227": {"name":"简单的分数大小比较","grade":4,"term":1,"unit":"6 分数的初步认识","hard":["cnm_p226","cnm_p079"],"soft":[]},
-  "cnm_p232": {"name":"平角、周角和角的分类","grade":4,"term":1,"unit":"7 线与角","hard":["cnm_p100","cnm_p101"],"soft":[]},
-  "cnm_p119": {"name":"比较小数的大小","grade":4,"term":2,"unit":"二、小数的认识与加减法","hard":["cnm_p118","cnm_p029"],"soft":[]},
-  "cnm_p125": {"name":"小数加减法","grade":4,"term":2,"unit":"二、小数的认识与加减法","hard":["cnm_p118","cnm_p094","cnm_p033"],"soft":[]},
-  "cnm_p175": {"name":"折线统计图","grade":4,"term":2,"unit":"三、统计","hard":["cnm_p129"],"soft":[]},
-  "cnm_p126": {"name":"小数加减解决实际问题","grade":4,"term":2,"unit":"五、整理与提高","hard":["cnm_p125","cnm_p111"],"soft":[]},
-  "cnm_p180": {"name":"用方向和距离确定位置","grade":4,"term":2,"unit":"五、整理与提高","hard":["cnm_p136","cnm_p099"],"soft":[]},
-  "cnm_p133": {"name":"小数乘小数","grade":5,"term":1,"unit":"1 小数的乘法与除法","hard":["cnm_p132","cnm_p120"],"soft":[]},
-  "cnm_p138": {"name":"一个数除以小数","grade":5,"term":1,"unit":"1 小数的乘法与除法","hard":["cnm_p137","cnm_p107"],"soft":[]},
-  "cnm_p134": {"name":"小数乘法的应用","grade":5,"term":1,"unit":"2 小数的应用","hard":["cnm_p133","cnm_p111"],"soft":[]},
-  "cnm_p129": {"name":"平均数","grade":5,"term":1,"unit":"3 平均数","hard":["cnm_p106","cnm_p108"],"soft":[]},
-  "cnm_p148": {"name":"三角形的面积","grade":5,"term":1,"unit":"5 面积的计算","hard":["cnm_p147","cnm_p122"],"soft":[]},
-  "cnm_p149": {"name":"梯形的面积","grade":5,"term":1,"unit":"5 面积的计算","hard":["cnm_p147"],"soft":[]},
-  "cnm_p155": {"name":"3的倍数的特征","grade":5,"term":1,"unit":"7 因数与倍数","hard":["cnm_p154"],"soft":[]},
-  "cnm_p136": {"name":"用有序数对确定位置","grade":5,"term":1,"unit":"8 数学广场","hard":["cnm_p082"],"soft":[]},
-  "cnm_p201": {"name":"认识负数","grade":5,"term":2,"unit":"二、正数和负数的初步认识","hard":["cnm_p053","cnm_p119"],"soft":[]},
-  "cnm_p202": {"name":"用负数表示相反意义的量","grade":5,"term":2,"unit":"二、正数和负数的初步认识","hard":["cnm_p201"],"soft":[]},
-  "cnm_p161": {"name":"长方体的表面积","grade":5,"term":2,"unit":"四、几何小实践","hard":["cnm_p160","cnm_p089"],"soft":[]},
-  "cnm_p163": {"name":"长方体和正方体的体积","grade":5,"term":2,"unit":"四、几何小实践","hard":["cnm_p162"],"soft":[]},
-  "cnm_p164": {"name":"容积","grade":5,"term":2,"unit":"四、几何小实践","hard":["cnm_p163"],"soft":[]},
-  "cnm_p141": {"name":"可能性的大小","grade":5,"term":2,"unit":"五、问题解决","hard":["cnm_p140"],"soft":[]},
-  "cne_p175": {"name":"感受","grade":3,"term":1,"unit":"6 How do you feel?","hard":[],"soft":["cne_p112"]},
-  "cne_p080": {"name":"职业","grade":3,"term":1,"unit":"7 Jobs","hard":[],"soft":["cne_p079"]},
-  "cne_p086": {"name":"问路：学校里的场所","grade":3,"term":1,"unit":"8 Finding places","hard":[],"soft":["cne_p085"]},
-  "cne_p070": {"name":"读懂朋友介绍","grade":4,"term":1,"unit":"2 My classmates","hard":[],"soft":["cne_p069"]},
-  "cne_p018": {"name":"用 This is a 介绍动物","grade":4,"term":1,"unit":"3 Animals and their homes","hard":[],"soft":["cne_p017"]},
-  "cne_p091": {"name":"读懂作息时刻","grade":4,"term":1,"unit":"9 What time is it?","hard":[],"soft":["cne_p090"]}
+  "cnm_p022": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "1 我是小学生",
+    "name": "找一找、分一分",
+    "note": "入学单元里的找一找、分一分。分类的正式学习在二上「5 分类」。",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.01",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.SP.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p008"
+    ],
+    "soft": []
+  },
+  "cnm_p014": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "2 认识图形",
+    "name": "认识长方体、正方体、圆柱和球",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p001"
+    ],
+    "soft": []
+  },
+  "cnm_p254": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "2 认识图形",
+    "name": "拼一拼",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p014"
+    ],
+    "soft": []
+  },
+  "cnm_p023": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "2 认识图形",
+    "name": "认识平面图形",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p014"
+    ],
+    "soft": []
+  },
+  "cnm_p024": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "2 认识图形",
+    "name": "图形的拼组",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p023"
+    ],
+    "soft": []
+  },
+  "cnm_p001": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "3 10 以内的数",
+    "name": "1到5各数的认识",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": []
+  },
+  "cnm_p005": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "3 10 以内的数",
+    "name": "0的认识",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p001"
+    ],
+    "soft": []
+  },
+  "cnm_p008": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "3 10 以内的数",
+    "name": "6～10各数的认识",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p001"
+    ],
+    "soft": []
+  },
+  "cnm_p004": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "3 10 以内的数",
+    "name": "5以内数的分与合",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p001"
+    ],
+    "soft": []
+  },
+  "cnm_p002": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "3 10 以内的数",
+    "name": "5以内数的大小",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p001"
+    ],
+    "soft": []
+  },
+  "cnm_p009": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "3 10 以内的数",
+    "name": "10以内数的比较",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p008",
+      "cnm_p002"
+    ],
+    "soft": []
+  },
+  "cnm_p003": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "3 10 以内的数",
+    "name": "几和第几",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p001"
+    ],
+    "soft": []
+  },
+  "cnm_p006": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "4 10 以内数的加减法",
+    "name": "5以内的加法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p004"
+    ],
+    "soft": []
+  },
+  "cnm_p007": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "4 10 以内数的加减法",
+    "name": "5以内的减法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p006"
+    ],
+    "soft": []
+  },
+  "cnm_p010": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "4 10 以内数的加减法",
+    "name": "10以内的加法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p006",
+      "cnm_p008"
+    ],
+    "soft": []
+  },
+  "cnm_p011": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "4 10 以内数的加减法",
+    "name": "10以内的减法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p007",
+      "cnm_p010"
+    ],
+    "soft": []
+  },
+  "cnm_p012": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "4 10 以内数的加减法",
+    "name": "连加和连减",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p011"
+    ],
+    "soft": []
+  },
+  "cnm_p013": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "4 10 以内数的加减法",
+    "name": "10以内加减混合",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p012"
+    ],
+    "soft": []
+  },
+  "cnm_p253": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "4 10 以内数的加减法",
+    "name": "用加减法解决问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p010",
+      "cnm_p011"
+    ],
+    "soft": []
+  },
+  "cnm_p016": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "5 20 以内的数",
+    "name": "11～20各数的认识",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p008"
+    ],
+    "soft": []
+  },
+  "cnm_p017": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "5 20 以内的数",
+    "name": "十位和个位",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p016"
+    ],
+    "soft": []
+  },
+  "cnm_p018": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "6 20 以内数的加减法（一）",
+    "name": "20以内不进位加法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p017",
+      "cnm_p010"
+    ],
+    "soft": []
+  },
+  "cnm_p019": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "6 20 以内数的加减法（一）",
+    "name": "凑十法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p010"
+    ],
+    "soft": []
+  },
+  "cnm_p020": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "6 20 以内数的加减法（一）",
+    "name": "9加几",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p019"
+    ],
+    "soft": []
+  },
+  "cnm_p021": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "6 20 以内数的加减法（一）",
+    "name": "8、7、6加几",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p020"
+    ],
+    "soft": []
+  },
+  "cnm_p251": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "6 20 以内数的加减法（一）",
+    "name": "5、4、3、2加几",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p021"
+    ],
+    "soft": []
+  },
+  "cnm_p252": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "6 20 以内数的加减法（一）",
+    "name": "逆向用加法解决问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p021",
+      "cnm_p251"
+    ],
+    "soft": []
+  },
+  "cnm_p025": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "1 20 以内数的加减法（二）",
+    "name": "十几减9",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p020"
+    ],
+    "soft": [
+      "cnm_p252"
+    ]
+  },
+  "cnm_p026": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "1 20 以内数的加减法（二）",
+    "name": "十几减8、7、6",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p025",
+      "cnm_p021"
+    ],
+    "soft": []
+  },
+  "cnm_p027": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "1 20 以内数的加减法（二）",
+    "name": "十几减5、4、3、2",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p026"
+    ],
+    "soft": [
+      "cnm_p251"
+    ]
+  },
+  "cnm_p256": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "1 20 以内数的加减法（二）",
+    "name": "解决含有多余信息的问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p027"
+    ],
+    "soft": []
+  },
+  "cnm_p028": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "2 100 以内的数",
+    "name": "数数、数的组成",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p016"
+    ],
+    "soft": []
+  },
+  "cnm_p257": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "2 100 以内的数",
+    "name": "读法和写法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p028",
+      "cnm_p017"
+    ],
+    "soft": []
+  },
+  "cnm_p258": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "2 100 以内的数",
+    "name": "100的认识",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p257"
+    ],
+    "soft": []
+  },
+  "cnm_p029": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "2 100 以内的数",
+    "name": "数的顺序、比较大小",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p028",
+      "cnm_p009"
+    ],
+    "soft": []
+  },
+  "cnm_p030": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "4 100 以内数的加减法（一）",
+    "name": "简单的加、减法",
+    "note": "本册是100以内加减法（一），减法的退位放在二上（二）。",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p028",
+      "cnm_p010"
+    ],
+    "soft": []
+  },
+  "cnm_p031": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "4 100 以内数的加减法（一）",
+    "name": "口算加法",
+    "note": "本册是100以内加减法（一），减法的退位放在二上（二）。",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p030",
+      "cnm_p021"
+    ],
+    "soft": []
+  },
+  "cnm_p033": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "4 100 以内数的加减法（一）",
+    "name": "笔算加法",
+    "note": "本册是100以内加减法（一），减法的退位放在二上（二）。",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p031"
+    ],
+    "soft": []
+  },
+  "cnm_p040": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "5 长度的比较与测量",
+    "name": "认识厘米及用厘米量",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p008",
+      "cnm_p291"
+    ],
+    "soft": []
+  },
+  "cnm_p265": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "5 长度的比较与测量",
+    "name": "认识线段",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.02",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.GG.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p040"
+    ],
+    "soft": []
+  },
+  "cnm_p266": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "5 长度的比较与测量",
+    "name": "用估量解决问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.02",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.GG.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p041"
+    ],
+    "soft": [
+      "cnm_p040"
+    ]
+  },
+  "cnm_p045": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "6 身体上的尺子",
+    "name": "寻找、测量、运用身体尺",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p041"
+    ],
+    "soft": [
+      "cnm_p266"
+    ]
+  },
+  "cnm_p032": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "1 100 以内数的加减法（二）",
+    "name": "口算减法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p031",
+      "cnm_p027"
+    ],
+    "soft": []
+  },
+  "cnm_p034": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "1 100 以内数的加减法（二）",
+    "name": "笔算减法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p032",
+      "cnm_p033"
+    ],
+    "soft": []
+  },
+  "cnm_p035": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "1 100 以内数的加减法（二）",
+    "name": "部分与整体",
+    "note": "一上第4单元仅以10以内加减法渗透部分与整体关系，一下第4单元不含减法退位；题库为100以内含进退位两位数加减，故与cnm_p034、cnm_p217、cnm_p218一并落于二上第1单元。",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p034"
+    ],
+    "soft": []
+  },
+  "cnm_p217": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "1 100 以内数的加减法（二）",
+    "name": "求两数相差几",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p034"
+    ],
+    "soft": [
+      "cnm_p009"
+    ]
+  },
+  "cnm_p218": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "1 100 以内数的加减法（二）",
+    "name": "求比一个数多（少）几的数",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p217",
+      "cnm_p033"
+    ],
+    "soft": []
+  },
+  "cnm_p259": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "1 100 以内数的加减法（二）",
+    "name": "用连减解决问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p032"
+    ],
+    "soft": [
+      "cnm_p012"
+    ]
+  },
+  "cnm_p036": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "2 欢乐购物街",
+    "name": "认识人民币",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p030"
+    ],
+    "soft": []
+  },
+  "cnm_p260": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "2 欢乐购物街",
+    "name": "买卖我做主",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p036"
+    ],
+    "soft": [
+      "cnm_p031"
+    ]
+  },
+  "cnm_p038": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "3 表内乘法",
+    "name": "乘法的初步认识",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p012"
+    ],
+    "soft": []
+  },
+  "cnm_p039": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "3 表内乘法",
+    "name": "2～6的乘法口诀",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p038"
+    ],
+    "soft": []
+  },
+  "cnm_p042": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "3 表内乘法",
+    "name": "7～9的乘法口诀",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p039"
+    ],
+    "soft": []
+  },
+  "cnm_p048": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "3 表内乘法",
+    "name": "选择一种运算解决问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p039"
+    ],
+    "soft": []
+  },
+  "cnm_p262": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "3 表内乘法",
+    "name": "用乘法解决购物问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p039",
+      "cnm_p048"
+    ],
+    "soft": []
+  },
+  "cnm_p015": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "4 我的学校我的家",
+    "name": "上下前后左右",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p001"
+    ],
+    "soft": []
+  },
+  "cnm_p049": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "4 我的学校我的家",
+    "name": "认识东、南、西、北",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p015"
+    ],
+    "soft": []
+  },
+  "cnm_p267": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "4 我的学校我的家",
+    "name": "设计导游路线",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p049"
+    ],
+    "soft": []
+  },
+  "cnm_p037": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "5 分类",
+    "name": "分类与整理",
+    "standards": [
+      {
+        "id": "cms-2022:1.SP.01",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.SP.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p022",
+      "cnm_p029"
+    ],
+    "soft": []
+  },
+  "cnm_p261": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "5 分类",
+    "name": "逐层分类",
+    "standards": [
+      {
+        "id": "cms-2022:1.SP.01",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.SP.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p037"
+    ],
+    "soft": []
+  },
+  "cnm_p043": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "除法的意义",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p038",
+      "cnm_p263",
+      "cnm_p264"
+    ],
+    "soft": []
+  },
+  "cnm_p263": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "平均分（包含）",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p038"
+    ],
+    "soft": []
+  },
+  "cnm_p264": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "平均分（等分）",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p038"
+    ],
+    "soft": []
+  },
+  "cnm_p046": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "用2～6的乘法口诀求商",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p039",
+      "cnm_p043"
+    ],
+    "soft": []
+  },
+  "cnm_p044": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "用7～9的乘法口诀求商",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p042",
+      "cnm_p043"
+    ],
+    "soft": []
+  },
+  "cnm_p047": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "除法的基本应用",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p046"
+    ],
+    "soft": []
+  },
+  "cnm_p050": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "有余数的除法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p046"
+    ],
+    "soft": []
+  },
+  "cnm_p051": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "用口诀求商和余数",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p050"
+    ],
+    "soft": []
+  },
+  "cnm_p052": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "有余数除法的应用",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p051"
+    ],
+    "soft": []
+  },
+  "cnm_p219": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "数量间的乘除关系",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p048",
+      "cnm_p044"
+    ],
+    "soft": [
+      "cnm_p051"
+    ]
+  },
+  "cnm_p268": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "1 表内除法",
+    "name": "解决连续两问的问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.05",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p042",
+      "cnm_p044"
+    ],
+    "soft": []
+  },
+  "cnm_p053": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "2 万以内的数",
+    "name": "1000以内数的认识",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p028"
+    ],
+    "soft": []
+  },
+  "cnm_p269": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "2 万以内的数",
+    "name": "10000以内数的认识",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p053"
+    ],
+    "soft": []
+  },
+  "cnm_p055": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "2 万以内的数",
+    "name": "万以内数的组成",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p053"
+    ],
+    "soft": [
+      "cnm_p269"
+    ]
+  },
+  "cnm_p054": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "2 万以内的数",
+    "name": "万以内数的大小比较",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p053",
+      "cnm_p029"
+    ],
+    "soft": [
+      "cnm_p269"
+    ]
+  },
+  "cnm_p270": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "2 万以内的数",
+    "name": "简单的加、减法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p053",
+      "cnm_p269"
+    ],
+    "soft": []
+  },
+  "cnm_p061": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "3 时间在哪里",
+    "name": "认识时间",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p028",
+      "cnm_p287"
+    ],
+    "soft": []
+  },
+  "cnm_p062": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "3 时间在哪里",
+    "name": "时、分、秒的进率",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p061"
+    ],
+    "soft": []
+  },
+  "cnm_p273": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "3 时间在哪里",
+    "name": "我的时间小书",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.03",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.IP.06",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p062"
+    ],
+    "soft": [
+      "cnm_p063"
+    ]
+  },
+  "cnm_p064": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "4 两位数与三位数的加减法",
+    "name": "几百几十的口算加法",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p033",
+      "cnm_p053"
+    ],
+    "soft": [
+      "cnm_p270"
+    ]
+  },
+  "cnm_p065": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "4 两位数与三位数的加减法",
+    "name": "几百几十的口算减法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p064",
+      "cnm_p034"
+    ],
+    "soft": []
+  },
+  "cnm_p071": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "4 两位数与三位数的加减法",
+    "name": "加法",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p064"
+    ],
+    "soft": []
+  },
+  "cnm_p072": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "4 两位数与三位数的加减法",
+    "name": "减法",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p065",
+      "cnm_p071"
+    ],
+    "soft": []
+  },
+  "cnm_p223": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "1 两步四则运算与应用题",
+    "name": "同级运算与两级运算",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p057"
+    ],
+    "soft": [
+      "cnm_p220"
+    ]
+  },
+  "cnm_p057": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "1 两步四则运算与应用题",
+    "name": "乘加、乘减",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.NA.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p039",
+      "cnm_p031"
+    ],
+    "soft": []
+  },
+  "cnm_p058": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "1 两步四则运算与应用题",
+    "name": "含有小括号的两级运算",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p057",
+      "cnm_p223"
+    ],
+    "soft": []
+  },
+  "cnm_p059": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "1 两步四则运算与应用题",
+    "name": "用混合运算解决问题",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p058",
+      "cnm_p035"
+    ],
+    "soft": []
+  },
+  "cnm_p275": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "2 用一位数乘",
+    "name": "口算乘法",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p042"
+    ],
+    "soft": [
+      "cnm_p039"
+    ]
+  },
+  "cnm_p074": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "2 用一位数乘",
+    "name": "笔算乘法",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p042",
+      "cnm_p071",
+      "cnm_p275"
+    ],
+    "soft": []
+  },
+  "cnm_p075": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "2 用一位数乘",
+    "name": "因数中间或末尾有0的乘法",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p074"
+    ],
+    "soft": []
+  },
+  "cnm_p276": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "2 用一位数乘",
+    "name": "乘法估算",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "inferred"
+      },
+      {
+        "id": "cms-2022:2.NA.09",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p275"
+    ],
+    "soft": [
+      "cnm_p074"
+    ]
+  },
+  "cnm_p225": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "3 三角形与四边形",
+    "name": "角的认识",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p099"
+    ],
+    "soft": [
+      "cnm_p023"
+    ]
+  },
+  "cnm_p101": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "3 三角形与四边形",
+    "name": "直角、锐角、钝角",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.02",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.GG.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p225"
+    ],
+    "soft": []
+  },
+  "cnm_p077": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "3 三角形与四边形",
+    "name": "长方形和正方形的特征",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.GG.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p023"
+    ],
+    "soft": [
+      "cnm_p229"
+    ]
+  },
+  "cnm_p122": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "3 三角形与四边形",
+    "name": "三角形的分类",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p105"
+    ],
+    "soft": []
+  },
+  "cnm_p229": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "3 三角形与四边形",
+    "name": "多边形",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p023"
+    ],
+    "soft": [
+      "cnm_p225"
+    ]
+  },
+  "cnm_p282": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "4 用一位数除",
+    "name": "口算除法",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p044"
+    ],
+    "soft": [
+      "cnm_p046"
+    ]
+  },
+  "cnm_p083": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "4 用一位数除",
+    "name": "笔算除法",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p074",
+      "cnm_p282"
+    ],
+    "soft": [
+      "cnm_p044"
+    ]
+  },
+  "cnm_p084": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "4 用一位数除",
+    "name": "除法解决实际问题",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.03",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p083"
+    ],
+    "soft": []
+  },
+  "cnm_p091": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "5 年、月、日的秘密",
+    "name": "年历中的秘密",
+    "standards": [
+      {
+        "id": "cms-2022:2.IP.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p062"
+    ],
+    "soft": []
+  },
+  "cnm_p092": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "5 年、月、日的秘密",
+    "name": "作息时间表中的秘密",
+    "standards": [
+      {
+        "id": "cms-2022:2.IP.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p091"
+    ],
+    "soft": []
+  },
+  "cnm_p285": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "5 年、月、日的秘密",
+    "name": "年历设计师",
+    "standards": [
+      {
+        "id": "cms-2022:2.IP.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p091"
+    ],
+    "soft": [
+      "cnm_p092"
+    ]
+  },
+  "cnm_p078": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "6 周长",
+    "name": "周长",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p077",
+      "cnm_p033"
+    ],
+    "soft": []
+  },
+  "cnm_p283": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "6 周长",
+    "name": "拼图游戏",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p078"
+    ],
+    "soft": [
+      "cnm_p077"
+    ]
+  },
+  "cnm_p069": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 马拉松的路线设计",
+    "name": "千米的认识及单位换算",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p041"
+    ],
+    "soft": []
+  },
+  "cnm_p279": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 马拉松的路线设计",
+    "name": "估测距离",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.03",
+        "confidence": "inferred"
+      },
+      {
+        "id": "cms-2022:2.NA.09",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p069"
+    ],
+    "soft": [
+      "cnm_p041"
+    ]
+  },
+  "cnm_p255": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 3,
+    "term": 1,
+    "unit": "8 数学广场",
+    "name": "七巧板",
+    "note": "三上数学广场的内容是七巧板。",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p024"
+    ],
+    "soft": []
+  },
+  "cnm_p090": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 3,
+    "term": 2,
+    "unit": "一、复习与提高",
+    "name": "面积单位间的进率",
+    "chapter": "面积单位；面积计算",
+    "note": "provisional：旧版依据，待新版上架后复核。新版三下目录未上架（2026-10-23 核查），本条按旧版（二期课改试用本）目录落点，新版待补判",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p089",
+      "cnm_p068"
+    ],
+    "soft": []
+  },
+  "cnm_p086": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 3,
+    "term": 2,
+    "unit": "二、乘与除",
+    "name": "两位数乘两位数",
+    "chapter": "用两位数乘",
+    "note": "provisional：旧版依据，待新版上架后复核。新版三下目录未上架（2026-10-23 核查），本条按旧版（二期课改试用本）目录落点，新版待补判",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p074"
+    ],
+    "soft": []
+  },
+  "cnm_p087": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 3,
+    "term": 2,
+    "unit": "二、乘与除",
+    "name": "两位数乘法的应用",
+    "chapter": "用两位数乘",
+    "note": "provisional：旧版依据，待新版上架后复核。新版三下目录未上架（2026-10-23 核查），本条按旧版（二期课改试用本）目录落点，新版待补判",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.08",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p086"
+    ],
+    "soft": []
+  },
+  "cnm_p102": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 3,
+    "term": 2,
+    "unit": "二、乘与除",
+    "name": "多位数乘两位数",
+    "chapter": "用两位数乘",
+    "note": "provisional：旧版依据，待新版上架后复核。沪教版为两位数乘两、三位数，口径相近不完全一致。新版三下目录未上架（2026-10-23 核查），本条按旧版（二期课改试用本）目录落点，新版待补判",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p086"
+    ],
+    "soft": []
+  },
+  "cnm_p106": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 3,
+    "term": 2,
+    "unit": "二、乘与除",
+    "name": "除数是两位数的除法",
+    "chapter": "用两位数除",
+    "note": "provisional：旧版依据，待新版上架后复核。新版三下目录未上架（2026-10-23 核查），本条按旧版（二期课改试用本）目录落点，新版待补判",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p083",
+      "cnm_p086"
+    ],
+    "soft": []
+  },
+  "cnm_p220": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "1 运算关系与运算律",
+    "name": "加减法各部分间的关系",
+    "note": "正式的运算关系和运算律归本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p071",
+      "cnm_p072"
+    ],
+    "soft": []
+  },
+  "cnm_p110": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "1 运算关系与运算律",
+    "name": "四则运算各部分间的关系",
+    "note": "正式的运算关系和运算律归本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p059"
+    ],
+    "soft": []
+  },
+  "cnm_p114": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "1 运算关系与运算律",
+    "name": "加法交换律和结合律",
+    "note": "正式的运算关系和运算律归本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p071"
+    ],
+    "soft": []
+  },
+  "cnm_p115": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "1 运算关系与运算律",
+    "name": "乘法交换律和结合律",
+    "note": "正式的运算关系和运算律归本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p086",
+      "cnm_p114"
+    ],
+    "soft": []
+  },
+  "cnm_p116": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "1 运算关系与运算律",
+    "name": "乘法分配律",
+    "note": "正式的运算关系和运算律归本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p115"
+    ],
+    "soft": []
+  },
+  "cnm_p117": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "1 运算关系与运算律",
+    "name": "用运算律简便计算",
+    "note": "正式的运算关系和运算律归本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p116"
+    ],
+    "soft": []
+  },
+  "cnm_p082": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 四面八方的学问",
+    "name": "东北、东南、西北、西南",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p049"
+    ],
+    "soft": []
+  },
+  "cnm_p181": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 四面八方的学问",
+    "name": "描述简单路线图",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.08",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p180"
+    ],
+    "soft": []
+  },
+  "cnm_p112": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "3 整数的四则运算与应用题",
+    "name": "整数四则混合运算",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p110",
+      "cnm_p106"
+    ],
+    "soft": []
+  },
+  "cnm_p230": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "3 整数的四则运算与应用题",
+    "name": "加法模型",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.08",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p220"
+    ],
+    "soft": [
+      "cnm_p071"
+    ]
+  },
+  "cnm_p231": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "3 整数的四则运算与应用题",
+    "name": "乘法模型",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.08",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p219",
+      "cnm_p086"
+    ],
+    "soft": []
+  },
+  "cnm_p111": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "3 整数的四则运算与应用题",
+    "name": "常见数量关系",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.08",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p087",
+      "cnm_p084",
+      "cnm_p231"
+    ],
+    "soft": []
+  },
+  "cnm_p096": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "4 大数的认识与改写",
+    "name": "亿以内数的认识",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p053"
+    ],
+    "soft": [
+      "cnm_p269"
+    ]
+  },
+  "cnm_p236": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "4 大数的认识与改写",
+    "name": "1亿有多大",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p096"
+    ],
+    "soft": []
+  },
+  "cnm_p097": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "4 大数的认识与改写",
+    "name": "大数的改写和近似",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.06",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p096"
+    ],
+    "soft": []
+  },
+  "cnm_p056": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "5 度量衡的故事",
+    "name": "认识质量单位",
+    "note": "质量单位归在度量衡。若课时只讲史料、不讲克与吨，应再移出。",
+    "standards": [
+      {
+        "id": "cms-2022:2.IP.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p028",
+      "cnm_p041"
+    ],
+    "soft": []
+  },
+  "cnm_p070": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "5 度量衡的故事",
+    "name": "吨的认识",
+    "note": "质量单位归在度量衡。若课时只讲史料、不讲克与吨，应再移出。",
+    "standards": [
+      {
+        "id": "cms-2022:2.IP.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p056"
+    ],
+    "soft": []
+  },
+  "cnm_p278": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "6 分数的初步认识",
+    "name": "认识二分之一",
+    "note": "按平均分认识分数、简单比较和同分母加减。通分和约分不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p043"
+    ],
+    "soft": []
+  },
+  "cnm_p079": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "6 分数的初步认识",
+    "name": "认识几分之一",
+    "note": "按平均分认识分数、简单比较和同分母加减。通分和约分不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p278"
+    ],
+    "soft": [
+      "cnm_p043"
+    ]
+  },
+  "cnm_p226": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "6 分数的初步认识",
+    "name": "认识几分之几",
+    "note": "按平均分认识分数、简单比较和同分母加减。通分和约分不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p079"
+    ],
+    "soft": []
+  },
+  "cnm_p165": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "6 分数的初步认识",
+    "name": "分数的意义",
+    "note": "按平均分认识分数、简单比较和同分母加减。通分和约分不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.02",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:3.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p079",
+      "cnm_p153"
+    ],
+    "soft": []
+  },
+  "cnm_p227": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "6 分数的初步认识",
+    "name": "简单的分数大小比较",
+    "note": "按平均分认识分数、简单比较和同分母加减。通分和约分不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p226",
+      "cnm_p079"
+    ],
+    "soft": []
+  },
+  "cnm_p080": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "6 分数的初步认识",
+    "name": "同分母分数的加减法",
+    "note": "按平均分认识分数、简单比较和同分母加减。通分和约分不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p079"
+    ],
+    "soft": [
+      "cnm_p226"
+    ]
+  },
+  "cnm_p099": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "7 线与角",
+    "name": "线段、射线、直线的概念",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p040"
+    ],
+    "soft": [
+      "cnm_p265"
+    ]
+  },
+  "cnm_p277": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "7 线与角",
+    "name": "用圆规比较线段的长短",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p099"
+    ],
+    "soft": [
+      "cnm_p265"
+    ]
+  },
+  "cnm_p100": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "7 线与角",
+    "name": "角的度量",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p099"
+    ],
+    "soft": []
+  },
+  "cnm_p232": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "7 线与角",
+    "name": "平角、周角和角的分类",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p100",
+      "cnm_p101"
+    ],
+    "soft": []
+  },
+  "cnm_p103": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "7 线与角",
+    "name": "垂直",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p101"
+    ],
+    "soft": []
+  },
+  "cnm_p104": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "7 线与角",
+    "name": "平行",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p103"
+    ],
+    "soft": []
+  },
+  "cnm_p234": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "7 线与角",
+    "name": "用尺规画平行线",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p104"
+    ],
+    "soft": []
+  },
+  "cnm_p093": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "二、小数的认识与加减法",
+    "name": "认识小数",
+    "chapter": "小数的意义",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p079",
+      "cnm_p036"
+    ],
+    "soft": []
+  },
+  "cnm_p118": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "二、小数的认识与加减法",
+    "name": "小数的意义",
+    "chapter": "小数的意义",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:3.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p093"
+    ],
+    "soft": []
+  },
+  "cnm_p119": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "二、小数的认识与加减法",
+    "name": "比较小数的大小",
+    "chapter": "小数的大小比较",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p118",
+      "cnm_p029"
+    ],
+    "soft": []
+  },
+  "cnm_p120": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "二、小数的认识与加减法",
+    "name": "小数点移动引起的大小变化",
+    "chapter": "小数点移动",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p118"
+    ],
+    "soft": []
+  },
+  "cnm_p094": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "二、小数的认识与加减法",
+    "name": "简单的小数加、减法",
+    "chapter": "小数加减法",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p093"
+    ],
+    "soft": [
+      "cnm_p284"
+    ]
+  },
+  "cnm_p125": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "二、小数的认识与加减法",
+    "name": "小数加减法",
+    "chapter": "小数加减法",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.NA.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p118",
+      "cnm_p094",
+      "cnm_p033"
+    ],
+    "soft": []
+  },
+  "cnm_p175": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "三、统计",
+    "name": "折线统计图",
+    "chapter": "折线统计图的认识",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.SP.02",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p129"
+    ],
+    "soft": []
+  },
+  "cnm_p126": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "五、整理与提高",
+    "name": "小数加减解决实际问题",
+    "chapter": "小数加减法的应用",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.06",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:3.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p125",
+      "cnm_p111"
+    ],
+    "soft": []
+  },
+  "cnm_p180": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "五、整理与提高",
+    "name": "用方向和距离确定位置",
+    "chapter": "数学广场——位置的表示方法",
+    "note": "provisional：旧版依据，待新版上架后复核。方向与距离的正式内容在初中",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.08",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p136",
+      "cnm_p099"
+    ],
+    "soft": []
+  },
+  "cnm_p235": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 4,
+    "term": 2,
+    "unit": "五、整理与提高",
+    "name": "寻找宝藏",
+    "chapter": "数学广场——位置的表示方法",
+    "note": "provisional：旧版依据，待新版上架后复核。大致对应：沪教版无同名小节，内容由相邻内容覆盖，口径略有差异",
+    "standards": [
+      {
+        "id": "cms-2022:2.GG.09",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p049"
+    ],
+    "soft": [
+      "cnm_p087"
+    ]
+  },
+  "cnm_p132": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "1 小数的乘法与除法",
+    "name": "小数乘整数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p125",
+      "cnm_p074"
+    ],
+    "soft": []
+  },
+  "cnm_p133": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "1 小数的乘法与除法",
+    "name": "小数乘小数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p132",
+      "cnm_p120"
+    ],
+    "soft": []
+  },
+  "cnm_p135": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "1 小数的乘法与除法",
+    "name": "积的近似数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.06",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p133",
+      "cnm_p121"
+    ],
+    "soft": []
+  },
+  "cnm_p137": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "1 小数的乘法与除法",
+    "name": "除数是整数的小数除法",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p133",
+      "cnm_p106"
+    ],
+    "soft": []
+  },
+  "cnm_p107": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "1 小数的乘法与除法",
+    "name": "商不变的规律",
+    "note": "商不变性质用在除数是小数的除法里。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.01",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p106"
+    ],
+    "soft": []
+  },
+  "cnm_p138": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "1 小数的乘法与除法",
+    "name": "一个数除以小数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p137",
+      "cnm_p107"
+    ],
+    "soft": []
+  },
+  "cnm_p121": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "2 小数的应用",
+    "name": "求小数的近似数",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.06",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p119",
+      "cnm_p097"
+    ],
+    "soft": []
+  },
+  "cnm_p134": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "2 小数的应用",
+    "name": "小数乘法的应用",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.NA.08",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p133",
+      "cnm_p111"
+    ],
+    "soft": []
+  },
+  "cnm_p139": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "2 小数的应用",
+    "name": "小数除法的应用",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.04",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:2.NA.08",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p138",
+      "cnm_p111"
+    ],
+    "soft": []
+  },
+  "cnm_p129": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "3 平均数",
+    "name": "平均数",
+    "standards": [
+      {
+        "id": "cms-2022:2.SP.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p106",
+      "cnm_p108"
+    ],
+    "soft": []
+  },
+  "cnm_p240": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "5 面积的计算",
+    "name": "平行四边形的底和高",
+    "note": "由长方形面积推出平行四边形、三角形、梯形，并含公顷、平方千米。长方形面积本身不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p105",
+      "cnm_p103"
+    ],
+    "soft": []
+  },
+  "cnm_p147": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "5 面积的计算",
+    "name": "平行四边形的面积",
+    "note": "由长方形面积推出平行四边形、三角形、梯形，并含公顷、平方千米。长方形面积本身不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p089",
+      "cnm_p105",
+      "cnm_p240"
+    ],
+    "soft": []
+  },
+  "cnm_p148": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "5 面积的计算",
+    "name": "三角形的面积",
+    "note": "由长方形面积推出平行四边形、三角形、梯形，并含公顷、平方千米。长方形面积本身不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p147",
+      "cnm_p122"
+    ],
+    "soft": []
+  },
+  "cnm_p149": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "5 面积的计算",
+    "name": "梯形的面积",
+    "note": "由长方形面积推出平行四边形、三角形、梯形，并含公顷、平方千米。长方形面积本身不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p147"
+    ],
+    "soft": []
+  },
+  "cnm_p150": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "5 面积的计算",
+    "name": "组合图形的面积",
+    "note": "由长方形面积推出平行四边形、三角形、梯形，并含公顷、平方千米。长方形面积本身不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p148",
+      "cnm_p149"
+    ],
+    "soft": []
+  },
+  "cnm_p098": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "5 面积的计算",
+    "name": "公顷和平方千米",
+    "note": "由长方形面积推出平行四边形、三角形、梯形，并含公顷、平方千米。长方形面积本身不在本单元。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p090",
+      "cnm_p069"
+    ],
+    "soft": []
+  },
+  "cnm_p153": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "7 因数与倍数",
+    "name": "因数和倍数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p106",
+      "cnm_p295"
+    ],
+    "soft": []
+  },
+  "cnm_p156": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "7 因数与倍数",
+    "name": "奇数和偶数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p154"
+    ],
+    "soft": []
+  },
+  "cnm_p154": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "7 因数与倍数",
+    "name": "2和5的倍数的特征",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p153"
+    ],
+    "soft": []
+  },
+  "cnm_p155": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "7 因数与倍数",
+    "name": "3的倍数的特征",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p154"
+    ],
+    "soft": []
+  },
+  "cnm_p157": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "7 因数与倍数",
+    "name": "质数和合数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p153"
+    ],
+    "soft": []
+  },
+  "cnm_p158": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "7 因数与倍数",
+    "name": "最大公因数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p157"
+    ],
+    "soft": []
+  },
+  "cnm_p159": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "7 因数与倍数",
+    "name": "最小公倍数",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p155"
+    ],
+    "soft": []
+  },
+  "cnm_p136": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "8 数学广场",
+    "name": "用有序数对确定位置",
+    "note": "五上数学广场含用数对表示位置。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.09",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p082"
+    ],
+    "soft": []
+  },
+  "cnm_p201": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "二、正数和负数的初步认识",
+    "name": "认识负数",
+    "chapter": "正数和负数",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.IP.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p053",
+      "cnm_p119"
+    ],
+    "soft": []
+  },
+  "cnm_p202": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "二、正数和负数的初步认识",
+    "name": "用负数表示相反意义的量",
+    "chapter": "正数和负数；数轴",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.IP.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p201"
+    ],
+    "soft": []
+  },
+  "cnm_p160": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "四、几何小实践",
+    "name": "长方体和正方体的认识",
+    "chapter": "体积",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p077"
+    ],
+    "soft": []
+  },
+  "cnm_p161": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "四、几何小实践",
+    "name": "长方体的表面积",
+    "chapter": "正方体、长方体的表面积",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p160",
+      "cnm_p089"
+    ],
+    "soft": []
+  },
+  "cnm_p162": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "四、几何小实践",
+    "name": "体积单位",
+    "chapter": "立方厘米、立方分米、立方米",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p160",
+      "cnm_p090"
+    ],
+    "soft": []
+  },
+  "cnm_p163": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "四、几何小实践",
+    "name": "长方体和正方体的体积",
+    "chapter": "长方体与正方体的体积",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.05",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:3.GG.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p162"
+    ],
+    "soft": []
+  },
+  "cnm_p164": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "四、几何小实践",
+    "name": "容积",
+    "chapter": "体积与容积",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.GG.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p163"
+    ],
+    "soft": []
+  },
+  "cnm_p140": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "五、问题解决",
+    "name": "可能性",
+    "chapter": "可能性",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.SP.06",
+        "confidence": "exact"
+      },
+      {
+        "id": "cms-2022:3.SP.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnm_p037"
+    ]
+  },
+  "cnm_p141": {
+    "subject": "math",
+    "basis": "legacy",
+    "grade": 5,
+    "term": 2,
+    "unit": "五、问题解决",
+    "name": "可能性的大小",
+    "chapter": "可能性的大小",
+    "note": "provisional：旧版依据，待新版上架后复核。",
+    "standards": [
+      {
+        "id": "cms-2022:3.SP.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p140"
+    ],
+    "soft": []
+  },
+  "cnm_p286": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "3 时间的初步认识",
+    "name": "整时、半时",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p016"
+    ],
+    "soft": []
+  },
+  "cnm_p287": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 2,
+    "unit": "3 时间在哪里",
+    "name": "读钟面上的时刻",
+    "standards": [
+      {
+        "id": "cms-2022:1.IP.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p286"
+    ],
+    "soft": [
+      "cnm_p028"
+    ]
+  },
+  "cnm_p288": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "7 数学广场",
+    "name": "数墙",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p251",
+      "cnm_p027"
+    ],
+    "soft": []
+  },
+  "cnm_p289": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "1 20 以内数的加减法（二）",
+    "name": "组算式",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p251",
+      "cnm_p027"
+    ],
+    "soft": []
+  },
+  "cnm_p290": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "6 20 以内数的加减法（一）",
+    "name": "20以内加减法表的整理",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cnm_p251",
+      "cnm_p252"
+    ],
+    "soft": []
+  },
+  "cnm_p291": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 2,
+    "unit": "5 长度的比较与测量",
+    "name": "长短、高矮的比较",
+    "standards": [
+      {
+        "id": "cms-2022:1.GG.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnm_p009"
+    ]
+  },
+  "cnm_p292": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 1,
+    "term": 1,
+    "unit": "5 20 以内的数",
+    "name": "20以内数的顺序",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p016"
+    ],
+    "soft": []
+  },
+  "cnm_p293": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 2,
+    "term": 1,
+    "unit": "6 数学广场",
+    "name": "幻方",
+    "standards": [
+      {
+        "id": "cms-2022:1.NA.06",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p033",
+      "cnm_p034"
+    ],
+    "soft": []
+  },
+  "cnm_p294": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 4,
+    "term": 1,
+    "unit": "3 整数的四则运算与应用题",
+    "name": "树状算图与正推逆推",
+    "note": "课名依据旧版教材，新版官方目录只到单元。",
+    "standards": [
+      {
+        "id": "cms-2022:2.NA.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p111"
+    ],
+    "soft": []
+  },
+  "cnm_p295": {
+    "subject": "math",
+    "basis": "hujiao",
+    "grade": 5,
+    "term": 1,
+    "unit": "7 因数与倍数",
+    "name": "自然数",
+    "note": "依据与官方单元名一致的课点清单，非目录页原文。",
+    "standards": [
+      {
+        "id": "cms-2022:3.NA.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnm_p005"
+    ],
+    "soft": [
+      "cnm_p096"
+    ]
+  },
+  "cne_p017": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "3 Animals and their homes",
+    "name": "动物",
+    "note": "主题是动物。本点是 cat、dog、bird、duck；本课词表是 panda、monkey、elephant 等。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p038"
+    ]
+  },
+  "cne_p018": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "3 Animals and their homes",
+    "name": "用 This is a 介绍动物",
+    "note": "用 This is a 介绍动物，对本课制作动物卡片。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p017"
+    ]
+  },
+  "cne_p019": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "3 Animals and their homes",
+    "name": "读懂动物句子",
+    "note": "读介绍动物的句子。句中带颜色，颜色不是本课主题。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p018"
+    ]
+  },
+  "cne_p020": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "10 Foods around the world",
+    "name": "食物",
+    "note": "主题是食物。bread 在本课词表内；rice、egg、milk 不是本课词。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p019"
+    ]
+  },
+  "cne_p067": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 My classmates",
+    "name": "描述朋友",
+    "note": "描述朋友或同学，对本课 My classmates。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p066"
+    ]
+  },
+  "cne_p069": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 My classmates",
+    "name": "介绍朋友",
+    "note": "介绍朋友，对本课猜测同学的任务。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p068"
+    ]
+  },
+  "cne_p070": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 My classmates",
+    "name": "读懂朋友介绍",
+    "note": "读朋友介绍，对本课 My classmates。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p069"
+    ]
+  },
+  "cne_p077": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "10 Foods around the world",
+    "name": "晚餐食物",
+    "note": "beef、noodles 在本课词表内，主题是食物。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p023"
+    ]
+  },
+  "cne_p080": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 Jobs",
+    "name": "职业",
+    "note": "doctor、driver 在本课词表内，主题是职业。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p079"
+    ]
+  },
+  "cne_p081": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 Jobs",
+    "name": "询问职业与 his、her",
+    "note": "What is his job? 对本课 What's ...? ... is ...。his、her 是同一点里的附带语法。",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p080"
+    ]
+  },
+  "cne_p082": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 Jobs",
+    "name": "介绍家人的职业",
+    "note": "介绍家人的职业，对本课 Jobs。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p081"
+    ]
+  },
+  "cne_p083": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 Jobs",
+    "name": "读懂家人职业",
+    "note": "读家人职业短文，对本课 Jobs。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p082"
+    ]
+  },
+  "cne_p084": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "1 My school",
+    "name": "学校场所",
+    "note": "library、computer room、sports field 对学校场所。playground 对 sports field。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p083"
+    ]
+  },
+  "cne_p086": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "8 Finding places",
+    "name": "问路：学校里的场所",
+    "note": "本课 Talking time 标题是 Where is the library?，与用 Where is 询问学校场所一致。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p085"
+    ]
+  },
+  "cne_p087": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "1 My school",
+    "name": "读懂学校平面说明",
+    "note": "读学校里有哪些地点。楼层不在本课词表。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p086"
+    ]
+  },
+  "cne_p089": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "9 What time is it?",
+    "name": "What time is it",
+    "note": "What time is it? 与 o'clock 对本课钟面时刻。",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.06",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p088"
+    ]
+  },
+  "cne_p091": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "9 What time is it?",
+    "name": "读懂作息时刻",
+    "note": "从短文读出几点做什么，对本课时刻。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p090"
+    ]
+  },
+  "cne_p092": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "10 Weather",
+    "name": "天气",
+    "note": "主题是天气。本点是 cold、warm；本课词表是 sunny、rainy 等。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p087"
+    ]
+  },
+  "cne_p093": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "10 Weather",
+    "name": "It is 描述天气",
+    "note": "用 It is 描述天气，对本课 Weather。",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p092"
+    ],
+    "soft": []
+  },
+  "cne_p094": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "10 Weather",
+    "name": "谈论天气并给建议",
+    "note": "谈论天气并给建议，对本课天气预报任务。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p093"
+    ]
+  },
+  "cne_p095": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "10 Weather",
+    "name": "读懂天气预报",
+    "note": "读天气预报，对本课 Giving a weather report。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p094"
+    ]
+  },
+  "cne_p109": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 My classmates",
+    "name": "性格和外貌",
+    "note": "kind、strict 等是性格。本课词是 lovely、helpful 一类，不是五官外貌。",
+    "standards": [
+      {
+        "id": "ces-2022:2.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p108"
+    ]
+  },
+  "cne_p110": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 My classmates",
+    "name": "What is he like",
+    "note": "What is he like? 问性格，对本课 Who is he? 的猜人任务。",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p109"
+    ]
+  },
+  "cne_p118": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "10 Foods around the world",
+    "name": "餐食",
+    "note": "sandwich 在本课词表内，主题是食物。",
+    "standards": [
+      {
+        "id": "ces-2022:2.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p117"
+    ]
+  },
+  "cne_p121": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "2 Proud of you, proud of myself",
+    "name": "能力动词",
+    "note": "词表 sing、dance、draw 与本课 Topic words 重合，主题是会做的事。",
+    "standards": [
+      {
+        "id": "ces-2022:2.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p177"
+    ]
+  },
+  "cne_p122": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "2 Proud of you, proud of myself",
+    "name": "can 表示能力",
+    "note": "主题是能力。本课 Talking time 用 good at (doing)，本点用 can，说的是同一类活动。",
+    "standards": [
+      {
+        "id": "ces-2022:2.GR.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p121"
+    ]
+  },
+  "cne_p123": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "2 Proud of you, proud of myself",
+    "name": "谈论会做的事",
+    "note": "用 What can you do? 谈论会做的事，对本课「谈论自己和同学」的任务。",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p122"
+    ]
+  },
+  "cne_p124": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "2 Proud of you, proud of myself",
+    "name": "读懂能力短文",
+    "note": "读谁会做什么，对本课能力主题。",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p123"
+    ]
+  },
+  "cne_p130": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "5 Visiting places",
+    "name": "Is there 与 Are there",
+    "note": "本课 Talking time 就是 Is/Are there ...? 以及 Yes/No 回答。",
+    "standards": [
+      {
+        "id": "ces-2022:2.GR.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p126"
+    ],
+    "soft": [
+      "cne_p129"
+    ]
+  },
+  "cne_p171": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 Jobs",
+    "name": "更多职业",
+    "note": "主题是更多职业。factory、postman 等不在本课词表，仍按职业落在 Jobs。",
+    "standards": [
+      {
+        "id": "ces-2022:2.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p170"
+    ]
+  },
+  "cne_p172": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 Jobs",
+    "name": "What does he do",
+    "note": "What does he do? 询问职业，对本课 Jobs。",
+    "standards": [
+      {
+        "id": "ces-2022:2.GR.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p168"
+    ],
+    "soft": [
+      "cne_p171"
+    ]
+  },
+  "cne_p173": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 Jobs",
+    "name": "介绍职业和工作地点",
+    "note": "用 He is a 介绍职业。工作地点不在本课词表。",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p172"
+    ]
+  },
+  "cne_p174": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "7 Jobs",
+    "name": "读懂职业短文",
+    "note": "读职业短文，对本课 Jobs。",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p173"
+    ]
+  },
+  "cne_p175": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "6 How do you feel?",
+    "name": "感受",
+    "note": "happy、sad 在本课词表内，主题是感受。",
+    "standards": [
+      {
+        "id": "ces-2022:2.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p112"
+    ]
+  },
+  "cne_p177": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "6 How do you feel?",
+    "name": "询问感受并建议",
+    "note": "How do you feel? 与本课 Talking time 一致。should 建议不是该课句型。",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p175"
+    ]
+  },
+  "cne_p209": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "5 I can help",
+    "name": "家务活动",
+    "note": "cook、clean 等家务词与本课 chore、do the dishes、clean the table 同题。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p080"
+    ]
+  },
+  "cne_p210": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "5 I can help",
+    "name": "帮忙做家务",
+    "note": "I can help 与本课句型 can (do) 以及 Being a good helper 一致。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p209"
+    ],
+    "soft": [
+      "cne_p082"
+    ]
+  },
+  "cne_p211": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 3,
+    "term": 1,
+    "unit": "5 I can help",
+    "name": "读懂快乐家庭介绍",
+    "note": "短文内容是家人做的家务，对本课 Help with family chores。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p210"
+    ],
+    "soft": []
+  },
+  "cne_p212": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 My classmates",
+    "name": "朋友的品质",
+    "note": "helpful 在本课词表内，主题是朋友的品质。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p067"
+    ]
+  },
+  "cne_p213": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "2 My classmates",
+    "name": "介绍并选择朋友",
+    "note": "用 He is / She is 介绍为什么选这个朋友，对本课描述同学。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p212"
+    ],
+    "soft": [
+      "cne_p069"
+    ]
+  },
+  "cne_p214": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "5 Visiting places",
+    "name": "社区场所",
+    "note": "park、shop 在本课词表内，主题是去看一个地方。",
+    "standards": [
+      {
+        "id": "ces-2022:1.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p072"
+    ]
+  },
+  "cne_p215": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "5 Visiting places",
+    "name": "社区里人们做什么",
+    "note": "说公园、商店里人们做什么。本课词表是场所本身。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p214"
+    ],
+    "soft": []
+  },
+  "cne_p218": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "10 Weather",
+    "name": "不同天气做什么",
+    "note": "按天气说适宜的活动，对本课 Weather。",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p092"
+    ],
+    "soft": [
+      "cne_p094"
+    ]
+  },
+  "cne_p219": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "10 Weather",
+    "name": "恶劣天气提醒",
+    "note": "读坏天气提醒，对本课天气报告。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p218"
+    ],
+    "soft": []
+  },
+  "cne_p249": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "9 What time is it?",
+    "name": "读懂作息时间表",
+    "note": "读作息表里的几点，对本课时刻。",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p248"
+    ],
+    "soft": [
+      "cne_p091"
+    ]
+  },
+  "cne_p266": {
+    "subject": "english",
+    "basis": "theme",
+    "grade": 4,
+    "term": 1,
+    "unit": "4 Our birthday",
+    "name": "When is your birthday",
+    "note": "主题是生日。本课任务是生日聚会计划，本点是询问生日日期。",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p145"
+    ],
+    "soft": [
+      "cne_p265"
+    ]
+  },
+  "cne_p031": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第1单元 Meeting new people",
+    "name": "I am from 说明来自哪里",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p006"
+    ],
+    "soft": [
+      "cne_p030"
+    ]
+  },
+  "cne_p015": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第2单元 My words and actions",
+    "name": "介绍身体部位",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p014"
+    ]
+  },
+  "cne_p059": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第3单元 Tools and senses for learning",
+    "name": "Let's 建议句",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p058"
+    ]
+  },
+  "cne_p078": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第4单元 Healthy food",
+    "name": "Would you like 用餐",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p077"
+    ]
+  },
+  "cne_p045": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第5单元 Old things",
+    "name": "in、on、under",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p044"
+    ],
+    "soft": []
+  },
+  "cne_p055": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 3,
+    "term": 2,
+    "unit": "第6单元 Numbers in life",
+    "name": "How many 与 11 到 20",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.06",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p052"
+    ],
+    "soft": [
+      "cne_p054"
+    ]
+  },
+  "cne_p246": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第1单元 Class rules",
+    "name": "must 与 mustn't 说班规",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.06",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p152"
+    ],
+    "soft": [
+      "cne_p151"
+    ]
+  },
+  "cne_p230": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第2单元 Family rules",
+    "name": "用 have to 说家规",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p199",
+      "cne_p229"
+    ],
+    "soft": []
+  },
+  "cne_p248": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第3单元 Time for school",
+    "name": "It's time to 该做什么",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p089"
+    ],
+    "soft": [
+      "cne_p090"
+    ]
+  },
+  "cne_p105": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第4单元 Going shopping",
+    "name": "How much 询问价格",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.06",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p104"
+    ]
+  },
+  "cne_p097": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第5单元 Farms and us",
+    "name": "These are 与 Those are",
+    "standards": [
+      {
+        "id": "ces-2022:1.GR.04",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p052"
+    ],
+    "soft": [
+      "cne_p096"
+    ]
+  },
+  "cne_p234": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "第6单元 On the farm",
+    "name": "读懂农场劳动短文",
+    "standards": [
+      {
+        "id": "ces-2022:1.RW.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p233"
+    ],
+    "soft": [
+      "cne_p200"
+    ]
+  },
+  "cne_p255": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 4,
+    "term": 2,
+    "unit": "复习 A great weekend plan",
+    "name": "用 will 说周末打算",
+    "standards": [
+      {
+        "id": "ces-2022:1.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p254"
+    ],
+    "soft": [
+      "cne_p090"
+    ]
+  },
+  "cne_p198": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第1单元 Different friends",
+    "name": "ai 和 ay 的读音",
+    "standards": [
+      {
+        "id": "ces-2022:2.PH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p057"
+    ],
+    "soft": [
+      "cne_p108"
+    ]
+  },
+  "cne_p168": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第3单元 Work and play",
+    "name": "does 与第三人称单数",
+    "standards": [
+      {
+        "id": "ces-2022:2.GR.01",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p051"
+    ],
+    "soft": [
+      "cne_p167"
+    ]
+  },
+  "cne_p116": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第4单元 Healthy habits",
+    "name": "用 often 谈论日常",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p115"
+    ]
+  },
+  "cne_p119": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第5单元 Food we eat",
+    "name": "What would you like to eat",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p118"
+    ]
+  },
+  "cne_p126": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 1,
+    "unit": "第6单元 Nature and us",
+    "name": "There is 与 There are",
+    "standards": [
+      {
+        "id": "ces-2022:2.GR.03",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p036"
+    ],
+    "soft": [
+      "cne_p125"
+    ]
+  },
+  "cne_p258": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第1单元 My day",
+    "name": "频率词 often usually sometimes",
+    "standards": [
+      {
+        "id": "ces-2022:2.VO.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p133"
+    ]
+  },
+  "cne_p138": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第2单元 My favourite season",
+    "name": "谈论最喜欢的季节",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p137"
+    ]
+  },
+  "cne_p143": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第3单元 My school calendar",
+    "name": "读懂校历",
+    "standards": [
+      {
+        "id": "ces-2022:2.RW.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p142"
+    ]
+  },
+  "cne_p145": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第4单元 When is the art show",
+    "name": "说出日期",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p144"
+    ],
+    "soft": []
+  },
+  "cne_p147": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第5单元 Whose dog is it",
+    "name": "名词性物主代词",
+    "standards": [
+      {
+        "id": "ces-2022:2.GR.05",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p081"
+    ],
+    "soft": [
+      "cne_p146"
+    ]
+  },
+  "cne_p274": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第6单元 Work quietly",
+    "name": "排队与轮流",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cne_p272"
+    ],
+    "soft": []
+  },
+  "cne_p160": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第1单元 Following the rules",
+    "name": "must 与交通规则",
+    "standards": [
+      {
+        "id": "ces-2022:2.GR.07",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p159"
+    ]
+  },
+  "cne_p157": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第2单元 Our community",
+    "name": "问路和指路",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p156"
+    ]
+  },
+  "cne_p161": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第5单元 Travelling around",
+    "name": "说明出行方式",
+    "standards": [
+      {
+        "id": "ces-2022:2.FU.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cne_p160"
+    ]
+  },
+  "cne_p164": {
+    "subject": "english",
+    "basis": "pep",
+    "grade": 5,
+    "term": 2,
+    "unit": "第6单元 Making a travel plan",
+    "name": "be going to 一般将来时",
+    "standards": [
+      {
+        "id": "ces-2022:2.GR.06",
+        "confidence": "exact"
+      }
+    ],
+    "hard": [
+      "cne_p036"
+    ],
+    "soft": [
+      "cne_p163"
+    ]
+  },
+  "cnc_p004": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第1单元 识字·天地人",
+    "name": "识字：日月山川",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p003"
+    ]
+  },
+  "cnc_p008": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第2单元 汉语拼音·单韵母",
+    "name": "单韵母 a、o、e 和四声",
+    "standards": [
+      {
+        "id": "ccs-2022:1.PY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p007"
+    ]
+  },
+  "cnc_p016": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第3单元 汉语拼音·声母",
+    "name": "翘舌声母 zh、ch、sh、r",
+    "standards": [
+      {
+        "id": "ccs-2022:1.PY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p015"
+    ]
+  },
+  "cnc_p019": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第4单元 汉语拼音·复韵母",
+    "name": "复韵母 ai、ei、ui、ao、ou、iu",
+    "standards": [
+      {
+        "id": "ccs-2022:1.PY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p008",
+      "cnc_p009"
+    ],
+    "soft": [
+      "cnc_p018"
+    ]
+  },
+  "cnc_p028": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第5单元 课文·秋天",
+    "name": "语文园地五·把话说完整",
+    "standards": [
+      {
+        "id": "ccs-2022:1.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p001"
+    ],
+    "soft": [
+      "cnc_p027"
+    ]
+  },
+  "cnc_p030": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第6单元 识字·对韵歌",
+    "name": "识字：日月明",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p004"
+    ],
+    "soft": [
+      "cnc_p029"
+    ]
+  },
+  "cnc_p037": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第7单元 课文·小小的船",
+    "name": "语文园地七·用多大的声音",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p036"
+    ]
+  },
+  "cnc_p039": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 1,
+    "unit": "第8单元 课文·比尾巴",
+    "name": "阅读《乌鸦喝水》",
+    "standards": [
+      {
+        "id": "ccs-2022:1.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p038"
+    ]
+  },
+  "cnc_p046": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第1单元 识字·春夏秋冬",
+    "name": "口语交际：请你帮个忙",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p045"
+    ]
+  },
+  "cnc_p051": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第2单元 课文·吃水不忘挖井人",
+    "name": "语文园地二·形近字和同音字",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p044"
+    ],
+    "soft": [
+      "cnc_p050"
+    ]
+  },
+  "cnc_p055": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第3单元 课文·小公鸡和小鸭子",
+    "name": "口语交际：打电话",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p054"
+    ]
+  },
+  "cnc_p059": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第4单元 课文·静夜思",
+    "name": "语文园地四·标点与词语",
+    "standards": [
+      {
+        "id": "ccs-2022:1.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p028"
+    ],
+    "soft": [
+      "cnc_p058"
+    ]
+  },
+  "cnc_p064": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第5单元 识字·人之初",
+    "name": "口语交际：一起做游戏",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p063"
+    ]
+  },
+  "cnc_p070": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第6单元 古诗·池上",
+    "name": "语文园地六·量词和重叠词",
+    "standards": [
+      {
+        "id": "ccs-2022:1.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p033"
+    ],
+    "soft": [
+      "cnc_p069"
+    ]
+  },
+  "cnc_p075": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第7单元 课文·文具的家",
+    "name": "口语交际：听故事，讲故事",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p074"
+    ]
+  },
+  "cnc_p079": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 1,
+    "term": 2,
+    "unit": "第8单元 课文·小壁虎借尾巴",
+    "name": "语文园地八·看图把事情说清楚",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p041"
+    ],
+    "soft": [
+      "cnc_p078"
+    ]
+  },
+  "cnc_p083": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第1单元 课文·小蝌蚪找妈妈",
+    "name": "语文园地一·有趣的动物",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p082"
+    ]
+  },
+  "cnc_p089": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第2单元 识字·场景歌",
+    "name": "语文园地二·反义词",
+    "standards": [
+      {
+        "id": "ccs-2022:1.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p033"
+    ],
+    "soft": [
+      "cnc_p088"
+    ]
+  },
+  "cnc_p094": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第3单元 课文·彩虹",
+    "name": "语文园地三·把句子补充完整",
+    "standards": [
+      {
+        "id": "ccs-2022:1.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p059"
+    ],
+    "soft": [
+      "cnc_p093"
+    ]
+  },
+  "cnc_p100": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第4单元 古诗·登鹳雀楼",
+    "name": "语文园地四·颜色和比喻",
+    "standards": [
+      {
+        "id": "ccs-2022:1.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p099"
+    ]
+  },
+  "cnc_p104": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第5单元 课文·坐井观天",
+    "name": "语文园地五·商量",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p103"
+    ]
+  },
+  "cnc_p109": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第6单元 课文·八角楼上",
+    "name": "语文园地六·看图讲故事",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p108"
+    ]
+  },
+  "cnc_p112": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第7单元 古诗·江雪",
+    "name": "阅读《雾在哪里》",
+    "standards": [
+      {
+        "id": "ccs-2022:1.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p111"
+    ]
+  },
+  "cnc_p118": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 1,
+    "unit": "第8单元 课文·称赞",
+    "name": "语文园地八·看图写话",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p079"
+    ],
+    "soft": [
+      "cnc_p117"
+    ]
+  },
+  "cnc_p124": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第1单元 古诗·咏柳",
+    "name": "语文园地一·注意说话的语气",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p123"
+    ]
+  },
+  "cnc_p128": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第2单元 课文·雷锋叔叔，你在哪里",
+    "name": "语文园地二·职业和名言",
+    "standards": [
+      {
+        "id": "ccs-2022:1.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p089"
+    ],
+    "soft": [
+      "cnc_p127"
+    ]
+  },
+  "cnc_p130": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第3单元 识字·神州谣",
+    "name": "识字：《传统节日》",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p129"
+    ]
+  },
+  "cnc_p137": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第4单元 课文·彩色的梦",
+    "name": "语文园地四·玩具和诚信",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p022"
+    ],
+    "soft": [
+      "cnc_p136"
+    ]
+  },
+  "cnc_p142": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第5单元 寓言·亡羊补牢",
+    "name": "语文园地五·说说自己的想法",
+    "standards": [
+      {
+        "id": "ccs-2022:1.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p141"
+    ]
+  },
+  "cnc_p148": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第6单元 古诗·绝句",
+    "name": "语文园地六·节气和问号",
+    "standards": [
+      {
+        "id": "ccs-2022:1.GS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p147"
+    ]
+  },
+  "cnc_p153": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第7单元 课文·大象的耳朵",
+    "name": "语文园地七·大扫除",
+    "standards": [
+      {
+        "id": "ccs-2022:1.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p152"
+    ]
+  },
+  "cnc_p157": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 2,
+    "term": 2,
+    "unit": "第8单元 传说·羿射九日",
+    "name": "语文园地八·把句子写具体",
+    "standards": [
+      {
+        "id": "ccs-2022:1.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p094",
+      "cnc_p118"
+    ],
+    "soft": [
+      "cnc_p156"
+    ]
+  },
+  "cnc_p161": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第1单元 课文·大青树下的小学",
+    "name": "语文园地一·音序查字典",
+    "standards": [
+      {
+        "id": "ccs-2022:2.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p016"
+    ],
+    "soft": [
+      "cnc_p160"
+    ]
+  },
+  "cnc_p169": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第2单元 古诗·山行",
+    "name": "习作：写日记",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p157"
+    ],
+    "soft": [
+      "cnc_p168"
+    ]
+  },
+  "cnc_p174": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第3单元 预测·总也倒不了的老屋",
+    "name": "语文园地三·续写故事",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p173"
+    ]
+  },
+  "cnc_p178": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第4单元 童话·在牛肚子里旅行",
+    "name": "语文园地四·我来编童话",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p177"
+    ]
+  },
+  "cnc_p182": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第5单元 习作·我们眼中的缤纷世界",
+    "name": "习作：我们眼中的缤纷世界",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p180"
+    ],
+    "soft": [
+      "cnc_p181"
+    ]
+  },
+  "cnc_p188": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第6单元 课文·富饶的西沙群岛",
+    "name": "语文园地六·这儿真美",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p187"
+    ]
+  },
+  "cnc_p194": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第7单元 古诗·望天门山",
+    "name": "语文园地七·我有一个想法",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p193"
+    ]
+  },
+  "cnc_p199": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 1,
+    "unit": "第8单元 文言文·司马光",
+    "name": "语文园地八·那次经历真难忘",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p198"
+    ]
+  },
+  "cnc_p206": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第1单元 古诗·绝句",
+    "name": "语文园地一·比喻和拟人",
+    "standards": [
+      {
+        "id": "ccs-2022:2.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p183",
+      "cnc_p204"
+    ],
+    "soft": [
+      "cnc_p205"
+    ]
+  },
+  "cnc_p211": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第2单元 寓言·守株待兔",
+    "name": "语文园地二·守株待兔与亡羊补牢",
+    "standards": [
+      {
+        "id": "ccs-2022:2.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p138",
+      "cnc_p207"
+    ],
+    "soft": [
+      "cnc_p210"
+    ]
+  },
+  "cnc_p216": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第3单元 课文·海底世界",
+    "name": "语文园地三·我做了一项小实验",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p214"
+    ],
+    "soft": [
+      "cnc_p215"
+    ]
+  },
+  "cnc_p223": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第4单元 古诗·元日",
+    "name": "语文园地四·中华传统节日",
+    "standards": [
+      {
+        "id": "ccs-2022:2.YD.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p222"
+    ]
+  },
+  "cnc_p226": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第5单元 习作·奇妙的想象",
+    "name": "习作：奇妙的想象",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p169",
+      "cnc_p225"
+    ],
+    "soft": []
+  },
+  "cnc_p231": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第6单元 课文·肥皂泡",
+    "name": "语文园地六·身边那些有特点的人",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p230"
+    ]
+  },
+  "cnc_p235": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第7单元 课文·火烧云",
+    "name": "语文园地七·国宝大熊猫",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p234"
+    ],
+    "soft": []
+  },
+  "cnc_p239": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 3,
+    "term": 2,
+    "unit": "第8单元 童话·漏",
+    "name": "语文园地八·趣味故事会",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p238"
+    ]
+  },
+  "cnc_p243": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第1单元 课文·观潮",
+    "name": "语文园地一·多音字：朝、涨、似、还",
+    "standards": [
+      {
+        "id": "ccs-2022:2.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p137"
+    ],
+    "soft": [
+      "cnc_p242"
+    ]
+  },
+  "cnc_p248": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第2单元 课文·一个豆荚里的五粒豆",
+    "name": "语文园地二·形近字：辨、辩、辫、瓣",
+    "standards": [
+      {
+        "id": "ccs-2022:2.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p247"
+    ]
+  },
+  "cnc_p255": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第3单元 古诗·题西林壁",
+    "name": "语文园地三·近义词辨析",
+    "standards": [
+      {
+        "id": "ccs-2022:2.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p089"
+    ],
+    "soft": [
+      "cnc_p254"
+    ]
+  },
+  "cnc_p260": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第4单元 神话·盘古开天地",
+    "name": "语文园地四·习作：我和____过一天",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p259"
+    ]
+  },
+  "cnc_p264": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第5单元 习作·生活万花筒",
+    "name": "习作：生活万花筒 ·把景物/事情写具体",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p226",
+      "cnc_p206"
+    ],
+    "soft": [
+      "cnc_p263"
+    ]
+  },
+  "cnc_p268": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第6单元 课文·长城",
+    "name": "语文园地六·我是小小讲解员",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p267"
+    ]
+  },
+  "cnc_p273": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第7单元 课文·牛和鹅",
+    "name": "语文园地七·关联词：因为所以、虽然但是",
+    "standards": [
+      {
+        "id": "ccs-2022:2.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p206"
+    ],
+    "soft": [
+      "cnc_p272"
+    ]
+  },
+  "cnc_p280": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 1,
+    "unit": "第8单元 课文·为中华之崛起而读书",
+    "name": "语文园地八·习作：写信",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p279"
+    ]
+  },
+  "cnc_p287": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第1单元 古诗·四时田园杂兴",
+    "name": "语文园地一·形声字：清、晴、情、请",
+    "standards": [
+      {
+        "id": "ccs-2022:2.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p090"
+    ],
+    "soft": [
+      "cnc_p286"
+    ]
+  },
+  "cnc_p293": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第2单元 课文·琥珀",
+    "name": "语文园地二·形近字：幕、慕、暮、墓",
+    "standards": [
+      {
+        "id": "ccs-2022:2.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p292"
+    ]
+  },
+  "cnc_p299": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第3单元 课文·绿",
+    "name": "语文园地三·词语搭配：严格、严厉、严密",
+    "standards": [
+      {
+        "id": "ccs-2022:2.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p298"
+    ]
+  },
+  "cnc_p303": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第4单元 课文·猫",
+    "name": "语文园地四·词语的感情色彩",
+    "standards": [
+      {
+        "id": "ccs-2022:2.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p255"
+    ],
+    "soft": [
+      "cnc_p302"
+    ]
+  },
+  "cnc_p306": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第5单元 习作·游_____",
+    "name": "习作：游_____ ·把游览中的见闻写具体",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p264"
+    ],
+    "soft": [
+      "cnc_p305"
+    ]
+  },
+  "cnc_p311": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第6单元 文言文·囊萤夜读",
+    "name": "语文园地六·对话和双引号",
+    "standards": [
+      {
+        "id": "ccs-2022:2.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p059"
+    ],
+    "soft": [
+      "cnc_p310"
+    ]
+  },
+  "cnc_p318": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第7单元 古诗·芙蓉楼送辛渐",
+    "name": "语文园地七·自我介绍和自画像",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p317"
+    ]
+  },
+  "cnc_p322": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 4,
+    "term": 2,
+    "unit": "第8单元 童话·巨人的花园",
+    "name": "语文园地八·故事新编",
+    "standards": [
+      {
+        "id": "ccs-2022:2.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p320"
+    ],
+    "soft": [
+      "cnc_p321"
+    ]
+  },
+  "cnc_p326": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第1单元 课文·桂花雨",
+    "name": "习作：我的心爱之物",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p306"
+    ],
+    "soft": [
+      "cnc_p325"
+    ]
+  },
+  "cnc_p333": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第2单元 课文·冀中的地道战",
+    "name": "语文园地二·多音字：强、鲜、弹、模",
+    "standards": [
+      {
+        "id": "ccs-2022:3.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p327"
+    ],
+    "soft": [
+      "cnc_p332"
+    ]
+  },
+  "cnc_p337": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第3单元 民间故事·猎人海力布",
+    "name": "语文园地三·习作：故事新编",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p336"
+    ],
+    "soft": []
+  },
+  "cnc_p345": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第4单元 古诗·示儿",
+    "name": "语文园地四·联系上下文理解词语",
+    "standards": [
+      {
+        "id": "ccs-2022:3.CY.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnc_p344"
+    ]
+  },
+  "cnc_p348": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第5单元 课文·太阳",
+    "name": "习作：介绍一种事物",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p347"
+    ],
+    "soft": []
+  },
+  "cnc_p352": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第6单元 课文·慈母情深",
+    "name": "习作：我想对您说",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p351"
+    ],
+    "soft": []
+  },
+  "cnc_p359": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第7单元 古诗·山居秋暝",
+    "name": "语文园地七·修改病句",
+    "standards": [
+      {
+        "id": "ccs-2022:3.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p273"
+    ],
+    "soft": [
+      "cnc_p358"
+    ]
+  },
+  "cnc_p363": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 1,
+    "unit": "第8单元 课文·古人谈读书",
+    "name": "语文园地八·习作：推荐一本书",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p362"
+    ],
+    "soft": []
+  },
+  "cnc_p370": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第1单元 古诗·四时田园杂兴",
+    "name": "习作：那一刻，我长大了",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p369"
+    ],
+    "soft": []
+  },
+  "cnc_p376": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第2单元 名著·草船借箭",
+    "name": "习作：写读后感",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p375"
+    ],
+    "soft": []
+  },
+  "cnc_p379": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第3单元 综合性学习·遨游汉字王国",
+    "name": "综合性学习·汉字真有趣",
+    "standards": [
+      {
+        "id": "ccs-2022:3.SZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p162"
+    ],
+    "soft": [
+      "cnc_p378"
+    ]
+  },
+  "cnc_p387": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第4单元 古诗·从军行",
+    "name": "习作：他____了",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p386"
+    ],
+    "soft": []
+  },
+  "cnc_p391": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第5单元 课文·人物描写一组",
+    "name": "习作：把一个人的特点写具体",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p326",
+      "cnc_p332",
+      "cnc_p390",
+      "cnc_p388"
+    ],
+    "soft": []
+  },
+  "cnc_p396": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第6单元 文言文·自相矛盾",
+    "name": "语文园地六·缩句和扩句",
+    "standards": [
+      {
+        "id": "ccs-2022:3.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p359"
+    ],
+    "soft": [
+      "cnc_p395"
+    ]
+  },
+  "cnc_p401": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第7单元 课文·威尼斯的小艇",
+    "name": "语文园地七·用色彩把景物写具体",
+    "standards": [
+      {
+        "id": "ccs-2022:3.JZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p399"
+    ],
+    "soft": [
+      "cnc_p400"
+    ]
+  },
+  "cnc_p405": {
+    "subject": "chinese",
+    "basis": "tongbian",
+    "grade": 5,
+    "term": 2,
+    "unit": "第8单元 文言文·杨氏之子",
+    "name": "习作：漫画的启示",
+    "standards": [
+      {
+        "id": "ccs-2022:3.XZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnc_p391"
+    ],
+    "soft": [
+      "cnc_p404"
+    ]
+  },
+  "cnd_p004": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 1,
+    "unit": "第1单元 我是小学生啦",
+    "name": "平平安安回家来",
+    "standards": [
+      {
+        "id": "cds-2022:1.LS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p001"
+    ],
+    "soft": [
+      "cnd_p003"
+    ]
+  },
+  "cnd_p006": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 1,
+    "unit": "第2单元 过好校园生活",
+    "name": "拉拉手，交朋友",
+    "standards": [
+      {
+        "id": "cds-2022:1.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p005"
+    ]
+  },
+  "cnd_p009": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 1,
+    "unit": "第3单元 养成良好习惯",
+    "name": "作息有规律",
+    "standards": [
+      {
+        "id": "cds-2022:1.LS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p008"
+    ]
+  },
+  "cnd_p014": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 1,
+    "unit": "第4单元 我们讲文明",
+    "name": "人人爱护公物",
+    "standards": [
+      {
+        "id": "cds-2022:1.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p013"
+    ]
+  },
+  "cnd_p018": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 2,
+    "unit": "第1单元 我有新面貌",
+    "name": "做事要仔细",
+    "standards": [
+      {
+        "id": "cds-2022:1.LS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p017"
+    ]
+  },
+  "cnd_p024": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 2,
+    "unit": "第2单元 我们一起长大",
+    "name": "大家来合作",
+    "standards": [
+      {
+        "id": "cds-2022:1.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p023"
+    ]
+  },
+  "cnd_p027": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 2,
+    "unit": "第3单元 幸福一家人",
+    "name": "让我自己来整理",
+    "standards": [
+      {
+        "id": "cds-2022:1.JT.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p026"
+    ]
+  },
+  "cnd_p029": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 1,
+    "term": 2,
+    "unit": "第4单元 争做中国好儿童",
+    "name": "快乐儿童节",
+    "standards": [
+      {
+        "id": "cds-2022:1.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p028"
+    ]
+  },
+  "cnd_p035": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 1,
+    "unit": "第1单元 过好节假日",
+    "name": "团团圆圆过中秋",
+    "standards": [
+      {
+        "id": "cds-2022:1.JT.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p034"
+    ]
+  },
+  "cnd_p039": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 1,
+    "unit": "第2单元 我爱我们班",
+    "name": "我是班级值日生",
+    "standards": [
+      {
+        "id": "cds-2022:1.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p038"
+    ]
+  },
+  "cnd_p044": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 1,
+    "unit": "第3单元 我的家乡美",
+    "name": "家乡新变化",
+    "standards": [
+      {
+        "id": "cds-2022:1.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p043"
+    ]
+  },
+  "cnd_p047": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 1,
+    "unit": "第4单元 我爱我们的祖国",
+    "name": "红红火火中国年",
+    "standards": [
+      {
+        "id": "cds-2022:1.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p046"
+    ]
+  },
+  "cnd_p050": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 2,
+    "unit": "第1单元 我乐观我向上",
+    "name": "学做“快乐鸟”",
+    "standards": [
+      {
+        "id": "cds-2022:1.LS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p049"
+    ]
+  },
+  "cnd_p055": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 2,
+    "unit": "第2单元 大自然，谢谢您",
+    "name": "小水滴的诉说",
+    "standards": [
+      {
+        "id": "cds-2022:1.ZR.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p054"
+    ]
+  },
+  "cnd_p058": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 2,
+    "unit": "第3单元 传统美德我弘扬",
+    "name": "诚信贵如金",
+    "standards": [
+      {
+        "id": "cds-2022:1.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p057"
+    ]
+  },
+  "cnd_p064": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 2,
+    "term": 2,
+    "unit": "第4单元 播下梦想的种子",
+    "name": "实现梦想从现在做起",
+    "standards": [
+      {
+        "id": "cds-2022:1.LS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p061"
+    ],
+    "soft": [
+      "cnd_p063"
+    ]
+  },
+  "cnd_p067": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 1,
+    "unit": "第1单元 做学习的主人",
+    "name": "学习有方法",
+    "standards": [
+      {
+        "id": "cds-2022:2.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p066"
+    ],
+    "soft": []
+  },
+  "cnd_p070": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 1,
+    "unit": "第2单元 爱科学 学科学",
+    "name": "从小爱科学",
+    "standards": [
+      {
+        "id": "cds-2022:2.LS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p069"
+    ],
+    "soft": []
+  },
+  "cnd_p073": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 1,
+    "unit": "第3单元 在集体中成长",
+    "name": "让我们的学校更美好",
+    "standards": [
+      {
+        "id": "cds-2022:2.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p072"
+    ]
+  },
+  "cnd_p076": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 1,
+    "unit": "第4单元 公共生活靠大家",
+    "name": "生活离不开规则",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p074"
+    ],
+    "soft": [
+      "cnd_p075",
+      "cnd_p038"
+    ]
+  },
+  "cnd_p079": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 2,
+    "unit": "第1单元 共建美好生活",
+    "name": "幸福生活是奋斗出来的",
+    "standards": [
+      {
+        "id": "cds-2022:2.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p078"
+    ],
+    "soft": []
+  },
+  "cnd_p081": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 2,
+    "unit": "第2单元 劳动最光荣",
+    "name": "致敬劳动者",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p080"
+    ]
+  },
+  "cnd_p084": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 2,
+    "unit": "第3单元 我是家庭一员",
+    "name": "我的家庭贡献与责任",
+    "standards": [
+      {
+        "id": "cds-2022:2.JT.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p083"
+    ],
+    "soft": [
+      "cnd_p028"
+    ]
+  },
+  "cnd_p086": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 3,
+    "term": 2,
+    "unit": "第4单元 我们来交往",
+    "name": "学会倾听",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p085"
+    ]
+  },
+  "cnd_p092": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 1,
+    "unit": "第1单元 我们的班集体",
+    "name": "协商决定班级事务",
+    "standards": [
+      {
+        "id": "cds-2022:3.XX.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p091"
+    ],
+    "soft": [
+      "cnd_p038"
+    ]
+  },
+  "cnd_p095": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 1,
+    "unit": "第2单元 少年在成长",
+    "name": "自我保护，免受伤害",
+    "standards": [
+      {
+        "id": "cds-2022:2.LS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p094"
+    ],
+    "soft": [
+      "cnd_p077"
+    ]
+  },
+  "cnd_p098": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 1,
+    "unit": "第3单元 生活在信息社会",
+    "name": "安全文明上网",
+    "standards": [
+      {
+        "id": "cds-2022:2.LS.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p097"
+    ],
+    "soft": []
+  },
+  "cnd_p101": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 1,
+    "unit": "第4单元 做文明的消费者",
+    "name": "反对浪费",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p100"
+    ],
+    "soft": [
+      "cnd_p057"
+    ]
+  },
+  "cnd_p104": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 2,
+    "unit": "第1单元 同伴与交往",
+    "name": "当冲突发生",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p102"
+    ],
+    "soft": [
+      "cnd_p103"
+    ]
+  },
+  "cnd_p106": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 2,
+    "unit": "第2单元 做聪明的消费者",
+    "name": "合理消费",
+    "standards": [
+      {
+        "id": "cds-2022:2.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p105",
+      "cnd_p100"
+    ]
+  },
+  "cnd_p108": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 2,
+    "unit": "第3单元 美好生活哪里来",
+    "name": "我们的衣食之源",
+    "standards": [
+      {
+        "id": "cds-2022:2.ZR.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p107",
+      "cnd_p042"
+    ]
+  },
+  "cnd_p112": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 4,
+    "term": 2,
+    "unit": "第4单元 感受家乡文化 关心家乡发展",
+    "name": "多姿多彩的民间艺术",
+    "standards": [
+      {
+        "id": "cds-2022:2.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p111"
+    ]
+  },
+  "cnd_p114": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 5,
+    "term": 1,
+    "unit": "第1单元 没有共产党就没有新中国",
+    "name": "开天辟地的大事变",
+    "standards": [
+      {
+        "id": "cds-2022:3.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p113"
+    ]
+  },
+  "cnd_p118": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 5,
+    "term": 1,
+    "unit": "第2单元 建设社会主义新中国",
+    "name": "中国人民站起来了",
+    "standards": [
+      {
+        "id": "cds-2022:3.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p117"
+    ],
+    "soft": [
+      "cnd_p036"
+    ]
+  },
+  "cnd_p121": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 5,
+    "term": 1,
+    "unit": "第3单元 进行改革开放",
+    "name": "改革开放展宏图",
+    "standards": [
+      {
+        "id": "cds-2022:3.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cnd_p120"
+    ],
+    "soft": []
+  },
+  "cnd_p125": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 5,
+    "term": 1,
+    "unit": "第4单元 开创新时代",
+    "name": "历史性成就",
+    "standards": [
+      {
+        "id": "cds-2022:3.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p124"
+    ]
+  },
+  "cnd_p127": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 5,
+    "term": 2,
+    "unit": "第1单元 我们一家人",
+    "name": "读懂彼此的心",
+    "standards": [
+      {
+        "id": "cds-2022:3.JT.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p126",
+      "cnd_p083"
+    ]
+  },
+  "cnd_p131": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 5,
+    "term": 2,
+    "unit": "第2单元 公共生活靠大家",
+    "name": "建立良好的公共秩序",
+    "standards": [
+      {
+        "id": "cds-2022:3.SH.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p130",
+      "cnd_p076"
+    ]
+  },
+  "cnd_p134": {
+    "subject": "morality",
+    "basis": "morality",
+    "grade": 5,
+    "term": 2,
+    "unit": "第3单元 百年追梦 复兴中华",
+    "name": "推翻帝制 民族觉醒",
+    "standards": [
+      {
+        "id": "cds-2022:3.GM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cnd_p133"
+    ]
+  },
+  "cns_p002": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 1,
+    "term": 1,
+    "unit": "第1单元 周围的植物",
+    "name": "观察植物",
+    "standards": [
+      {
+        "id": "css-2022:1.SM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p001"
+    ]
+  },
+  "cns_p009": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 1,
+    "term": 1,
+    "unit": "第2单元 我们自己",
+    "name": "发现生长",
+    "standards": [
+      {
+        "id": "css-2022:1.SM.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p008"
+    ]
+  },
+  "cns_p017": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 1,
+    "term": 2,
+    "unit": "第1单元 身边的物体",
+    "name": "给物体分类",
+    "standards": [
+      {
+        "id": "css-2022:1.WZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p016"
+    ]
+  },
+  "cns_p027": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 1,
+    "term": 2,
+    "unit": "第2单元 常见的动物",
+    "name": "水中的动物",
+    "standards": [
+      {
+        "id": "css-2022:1.SM.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p026"
+    ]
+  },
+  "cns_p031": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 2,
+    "term": 1,
+    "unit": "第1单元 造房子",
+    "name": "动物的「家」",
+    "standards": [
+      {
+        "id": "css-2022:1.JG.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": []
+  },
+  "cns_p041": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 2,
+    "term": 1,
+    "unit": "第2单元 地球家园",
+    "name": "不同的天气",
+    "standards": [
+      {
+        "id": "css-2022:1.DQ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p040"
+    ]
+  },
+  "cns_p048": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 2,
+    "term": 2,
+    "unit": "第1单元 探秘恐龙",
+    "name": "测量恐龙「化石」",
+    "standards": [
+      {
+        "id": "css-2022:1.SM.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p047"
+    ]
+  },
+  "cns_p054": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 2,
+    "term": 2,
+    "unit": "第2单元 玩磁铁",
+    "name": "磁铁能吸引什么",
+    "standards": [
+      {
+        "id": "css-2022:1.WZ.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": []
+  },
+  "cns_p064": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 1,
+    "unit": "第1单元 天气",
+    "name": "测量降水量",
+    "standards": [
+      {
+        "id": "css-2022:2.DQ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p063"
+    ]
+  },
+  "cns_p068": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 1,
+    "unit": "第2单元 水",
+    "name": "水珠从哪里来",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p067"
+    ],
+    "soft": []
+  },
+  "cns_p073": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 1,
+    "unit": "第2单元 水",
+    "name": "水能溶解多少物质",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p022"
+    ],
+    "soft": [
+      "cns_p072"
+    ]
+  },
+  "cns_p079": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 1,
+    "unit": "第3单元 物体的运动",
+    "name": "相同距离比快慢",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p076"
+    ],
+    "soft": [
+      "cns_p078"
+    ]
+  },
+  "cns_p084": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 2,
+    "unit": "第1单元 辨别方向",
+    "name": "利用磁铁辨别方向",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p055"
+    ],
+    "soft": [
+      "cns_p083"
+    ]
+  },
+  "cns_p091": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 2,
+    "unit": "第2单元 动物的一生",
+    "name": "昆虫的一生",
+    "standards": [
+      {
+        "id": "css-2022:2.SM.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p268"
+    ],
+    "soft": []
+  },
+  "cns_p094": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 3,
+    "term": 2,
+    "unit": "第3单元 只有一个地球",
+    "name": "水的星球",
+    "standards": [
+      {
+        "id": "css-2022:2.DQ.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p093"
+    ]
+  },
+  "cns_p101": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 1,
+    "unit": "第1单元 空气",
+    "name": "空气能占据空间吗",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p040"
+    ],
+    "soft": [
+      "cns_p100"
+    ]
+  },
+  "cns_p112": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 1,
+    "unit": "第2单元 呼吸与消化",
+    "name": "食物在身体里的旅行",
+    "standards": [
+      {
+        "id": "css-2022:2.SM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p111"
+    ],
+    "soft": []
+  },
+  "cns_p114": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 1,
+    "unit": "第3单元 声音",
+    "name": "声音是怎样产生的",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": []
+  },
+  "cns_p125": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 2,
+    "unit": "第1单元 植物的生长变化",
+    "name": "种子的传播",
+    "standards": [
+      {
+        "id": "css-2022:2.SM.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p124"
+    ]
+  },
+  "cns_p229": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 2,
+    "unit": "第2单元 电路",
+    "name": "电路中的开关",
+    "standards": [
+      {
+        "id": "css-2022:2.WZ.04",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p129"
+    ],
+    "soft": [
+      "cns_p131"
+    ]
+  },
+  "cns_p136": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 4,
+    "term": 2,
+    "unit": "第3单元 岩石与土壤",
+    "name": "观察土壤",
+    "standards": [
+      {
+        "id": "css-2022:2.DQ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p135"
+    ],
+    "soft": []
+  },
+  "cns_p138": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 1,
+    "unit": "第1单元 微小世界",
+    "name": "研究放大镜",
+    "standards": [
+      {
+        "id": "css-2022:3.SM.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": []
+  },
+  "cns_p146": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 1,
+    "unit": "第2单元 工具与技术",
+    "name": "巧用斜面",
+    "standards": [
+      {
+        "id": "css-2022:3.JG.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p235"
+    ]
+  },
+  "cns_p154": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 1,
+    "unit": "第3单元 运动和力",
+    "name": "摩擦力的比较",
+    "standards": [
+      {
+        "id": "css-2022:3.WZ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p153"
+    ],
+    "soft": []
+  },
+  "cns_p161": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 1,
+    "unit": "第4单元 地球表面的变化",
+    "name": "水对地表的作用",
+    "standards": [
+      {
+        "id": "css-2022:3.DQ.01",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p156",
+      "cns_p135"
+    ],
+    "soft": [
+      "cns_p160"
+    ]
+  },
+  "cns_p167": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 2,
+    "unit": "第1单元 生物与环境",
+    "name": "食物链和食物网",
+    "standards": [
+      {
+        "id": "css-2022:3.SM.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p028"
+    ],
+    "soft": [
+      "cns_p166"
+    ]
+  },
+  "cns_p172": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 2,
+    "unit": "第2单元 船的研究",
+    "name": "增加船的载重量",
+    "standards": [
+      {
+        "id": "css-2022:3.JG.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p171"
+    ],
+    "soft": []
+  },
+  "cns_p177": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 2,
+    "unit": "第3单元 环境与我们",
+    "name": "珍惜水资源",
+    "standards": [
+      {
+        "id": "css-2022:3.DQ.03",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [
+      "cns_p094"
+    ],
+    "soft": [
+      "cns_p176"
+    ]
+  },
+  "cns_p182": {
+    "subject": "science",
+    "basis": "science",
+    "grade": 5,
+    "term": 2,
+    "unit": "第4单元 热",
+    "name": "温度不同的物体相互接触",
+    "standards": [
+      {
+        "id": "css-2022:3.WZ.02",
+        "confidence": "inferred"
+      }
+    ],
+    "hard": [],
+    "soft": [
+      "cns_p181"
+    ]
+  }
 }

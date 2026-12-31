@@ -55,13 +55,16 @@ pronunciations = {
     "哥哥": "gē ge", "姐姐": "jiě jie", "妹妹": "mèi mei", "弟弟": "dì di",
 }
 
+rules = Path(__file__).resolve().parents[2] / "content/extensions/reading-rules.json"
+pronunciations.update(json.loads(rules.read_text(encoding="utf-8")))
 for phrase, tones in pronunciations.items():
     assert len(phrase) == len(tones.split()), phrase
 load_phrases_dict({key: [[s] for s in value.split()] for key, value in pronunciations.items()})
 
 # Keep the reading guide independent of the segmenter's word boundaries.
 # Use specific phrases to distinguish a verb (长得像) from a length (短到长).
-phrases = re.compile("|".join(sorted(pronunciations, key=len, reverse=True)))
+phrases = re.compile("(?=(" + "|".join(map(re.escape,
+                     sorted(pronunciations, key=len, reverse=True))) + "))")
 token = re.compile(
     r"[\u3400-\u9fff]+|[a-zA-ZÀ-ÖØ-öø-žǍ-ǜüÜ]+(?:[.’'][a-zA-Z]+)*"
     r"|[0-9]+(?:\.[0-9]+)?|……|[+\-−×÷＝=<>＋－（）]"
@@ -89,8 +92,12 @@ def read(text):
                 tones[i] = "zhī"
             elif char == "长" and re.match(r"\d", text[item.start() + i + 1:]):
                 tones[i] = "cháng"
-        for match in phrases.finditer(part):
-            tones[match.start():match.end()] = pronunciations[match.group()].split()
+            elif char == "行" and re.search(r"\d\s*$", text[:item.start() + i]):
+                tones[i] = "háng"
+        # Phrases can overlap, e.g. 量教室 + 教室的长. Keep each correction
+        # outside the shared characters and let the more specific phrase win.
+        for match in sorted(phrases.finditer(part), key=lambda m: len(m.group(1))):
+            tones[match.start(1):match.end(1)] = pronunciations[match.group(1)].split()
         words.extend(tones)
     return " ".join(words)
 

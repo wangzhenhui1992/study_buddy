@@ -14,6 +14,7 @@ import '../parent_hub/parent_hub.dart';
 import '../providers/providers.dart';
 import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
+import 'chapter_button.dart';
 import 'course_picker.dart';
 import 'island_switcher.dart';
 import 'map_music_scope.dart';
@@ -644,7 +645,9 @@ class IslandMapScreen extends ConsumerWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        if (island != null)
+                        if (island != null &&
+                            (!library ||
+                                MediaQuery.sizeOf(context).width >= 980))
                           Flexible(child: _islandTitle(island, compact)),
                         if (gameState.allIslands.length > 1) ...[
                           const SizedBox(
@@ -665,6 +668,49 @@ class IslandMapScreen extends ConsumerWidget {
                           MapSubjectButton(
                             subjects: subjects,
                             subject: subject,
+                          ),
+                        ],
+                        if (library && shelf.book != null) ...[
+                          const SizedBox(
+                            width: StudyBuddyColors.minTouchSpacing,
+                          ),
+                          ChapterButton(
+                            book: shelf.book!,
+                            subject: subject,
+                            onSelected: (choice) {
+                              final game = ref
+                                  .read(gameSessionControllerProvider)
+                                  .valueOrNull;
+                              final lesson = choice.lesson;
+                              final d = lesson.dungeon;
+                              if (game == null ||
+                                  game.pack.dungeonsById[d.dungeonId] != d ||
+                                  !game.courseScope.allowsDungeon(d)) {
+                                return;
+                              }
+                              switch (choice.action) {
+                                case LessonAction.preview:
+                                  context.go(
+                                    '/preview/${Uri.encodeComponent(lesson.materialId!)}',
+                                  );
+                                case LessonAction.video:
+                                  context.go(AppRoutes.video(lesson.videoId!));
+                                case LessonAction.challenge:
+                                  unawaited(
+                                    _handleNodeTap(
+                                      context: context,
+                                      ref: ref,
+                                      gameState: game,
+                                      allDungeons: shelf.items,
+                                      dungeon: d,
+                                      unlock: game.unlockStatusFor(d.dungeonId),
+                                      capability: game.capabilityFor(
+                                        d.dungeonId,
+                                      ),
+                                    ),
+                                  );
+                              }
+                            },
                           ),
                         ],
                       ],

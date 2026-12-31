@@ -1,0 +1,8 @@
+# The license is verified against the upstream Git blob, including its final
+# empty line. Preserve the exact upstream bytes, even on Windows checkouts.
+app/assets/licenses/CC-BY-NC-4.0.txt -text whitespace=-blank-at-eof
+
+# These generated files are verified byte-for-byte by the curriculum tools.
+content/extensions/references.json text eol=lf
+app/assets/grade_library/catalog.json text eol=lf
+app/assets/grade_library/*.sbp binary

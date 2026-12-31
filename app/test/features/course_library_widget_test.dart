@@ -40,6 +40,7 @@ Future<ProviderContainer> _boot(
   Size size,
   List<int> grades, {
   bool restart = false,
+  String cinema = '',
   int Function()? clock,
 }) async {
   setTabletViewport(t, size: size);
@@ -59,6 +60,9 @@ Future<ProviderContainer> _boot(
   providers.read(parentGateTokenProvider.notifier).grantAccess();
   for (final grade in grades) {
     await controller.importExternalSbpBytes(_file(grade).readAsBytesSync());
+  }
+  if (cinema.isNotEmpty) {
+    await controller.importExternalSbpBytes(File(cinema).readAsBytesSync());
   }
   if (restart) {
     // Retain only local persistence, discarding the app's entire provider tree.
@@ -159,6 +163,126 @@ void main() {
   });
 
   for (final size in [const Size(1024, 528), const Size(1280, 800)]) {
+    testWidgets(
+      'theater opens the first illustrated lesson without scrolling at $size',
+      (t) async {
+        const cinema = String.fromEnvironment('STUDY_BUDDY_CINEMA_SBP');
+        final providers = await _boot(
+          t,
+          size,
+          [1],
+          cinema: cinema,
+          restart: true,
+        );
+        final game = providers.read(gameSessionControllerProvider).requireValue;
+        await _tap(t, 'island_dock_videos_btn');
+        await _tap(t, 'course_book_picker');
+        await _tap(t, 'course_book_g1s1');
+        await _tap(t, 'video_filter_math');
+        final lessons = game.playableVideos.where(
+          (v) => v.grade == 1 && v.semester == 's1' && v.subject == 'math',
+        );
+        expect(lessons.length, greaterThan(25));
+        final first = cinema.isEmpty
+            ? lessons.first
+            : lessons.singleWhere(
+                (v) => v.scenes.first.frameAsset?.isReady == true,
+              );
+        final ticket = _key('video_card_${first.videoId}');
+        final ordinary = _key('video_chapter_${lessons.first.videoId}');
+        expect(ordinary.hitTestable(), findsOneWidget);
+        expect(t.widget<Text>(ordinary).data, contains('10以内'));
+        expect(ticket.hitTestable(), findsOneWidget);
+        expect(t.getTopLeft(ticket).dx, lessThan(50));
+        expect(t.getBottomRight(ticket).dy, lessThan(size.height));
+        await t.tap(ticket);
+        await t.pumpAndSettle();
+        expect(
+          providers
+              .read(appRouterProvider)
+              .routeInformationProvider
+              .value
+              .uri
+              .path,
+          AppRoutes.video(first.videoId),
+        );
+        expect(t.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'chapter picker reaches linked activities and remembers the unit at $size',
+      (t) async {
+        final providers = await _boot(t, size, [3]);
+        final game = providers.read(gameSessionControllerProvider).requireValue;
+        final router = providers.read(appRouterProvider);
+        final rows = game.dungeonsOnIsland(game.currentIsland!.islandId);
+        final math = rows
+            .where((d) => d.semester == 's2' && d.subject == 'math')
+            .toList();
+        final lesson = math.firstWhere(
+          (d) => d.storyTriggers?.beforeStoryId == null,
+        );
+        String? chapter(String? id) =>
+            game.pack.unitsById[id]?.textbookChapterRef;
+        final title = chapter(lesson.unitId)!;
+        final others = math.where((d) => chapter(d.unitId) == title).toList()
+          ..sort(
+            (a, b) => game.pack.unitsById[a.unitId]!.order.compareTo(
+              game.pack.unitsById[b.unitId]!.order,
+            ),
+          );
+        final id = lesson.dungeonId;
+        await _tap(t, 'course_chapters');
+        expect(find.bySemanticsLabel('返回地图'), findsOneWidget);
+        await _tap(t, 'chapter_subject_math');
+        await _tap(t, 'chapter_pick_${others.first.dungeonId}');
+        expect(find.text(title.split(' · ').last), findsWidgets);
+        expect(find.text(lesson.title), findsWidgets);
+        await _tap(t, 'chapter_preview_$id');
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          '/preview/${lesson.previewMaterialIds.single}',
+        );
+        router.go(AppRoutes.island);
+        await t.pumpAndSettle();
+        await _tap(t, 'course_chapters');
+        await _tap(t, 'chapter_video_$id');
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          AppRoutes.video(lesson.videoIds.single),
+        );
+        router.go(AppRoutes.island);
+        await t.pumpAndSettle();
+        await _tap(t, 'course_chapters');
+        await _tap(t, 'chapter_challenge_$id');
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          AppRoutes.dungeon(id),
+        );
+        expect(
+          t
+              .widget<QuestionInteractionPanel>(
+                find.byType(QuestionInteractionPanel),
+              )
+              .question
+              .questionId,
+          lesson.challengeSource.questionIds.first,
+        );
+        router.go(AppRoutes.island);
+        await t.pumpAndSettle();
+        await _tap(t, 'course_book_picker');
+        await _tap(t, 'course_book_g3s1');
+        await _tap(t, 'course_chapters');
+        expect(_key('chapter_challenge_$id'), findsNothing);
+        await _tap(t, 'chapter_subject_english');
+        expect(find.textContaining('How do you feel?'), findsWidgets);
+        await _tap(t, 'chapter_subject_literacy');
+        expect(find.textContaining('How do you feel?'), findsNothing);
+        await _tap(t, 'chapter_close');
+      },
+    );
+
     testWidgets(
       'all five islands, both semesters and subject shelves at $size',
       (t) async {
@@ -285,6 +409,11 @@ void main() {
         expect(_key('course_subject_math'), findsNothing);
         expect(_key('course_subject_literacy'), findsNothing);
         await _tap(t, 'course_subject_close');
+        await _tap(t, 'course_chapters');
+        expect(_key('chapter_subject_math'), findsNothing);
+        expect(_key('chapter_subject_literacy'), findsNothing);
+        expect(_key('chapter_subject_english'), findsOneWidget);
+        await _tap(t, 'chapter_close');
         await _tap(t, 'island_dock_preview_btn');
         expect(_key('preview_filter_math'), findsNothing);
         expect(_key('preview_filter_english'), findsOneWidget);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { islands, subjects, stages } from '../../content/extensions/world.mjs';
 import { makeQuestions } from './questions.mjs';
+import { chapterLabel, editionNote, readingOrder, sourceFor } from './chapters.mjs';
 
 export const starter = 'sh-2026-g1s1-starter';
 export const revision = '2026-12-31';
@@ -23,7 +24,7 @@ function islandData(world, grade, island_id) {
   };
 }
 
-function lesson(row, world, gradeRows, references, pinyinFor) {
+function lesson(row, world, gradeRows, readingRows, references, pinyinFor) {
   const { grade, term, subject, title, number, topic, mode, cards, domain, ref } = row;
   const stem = keyOf(row);
   assert.ok(Number.isInteger(number) && number >= 10 && number < 80, stem);
@@ -49,26 +50,23 @@ function lesson(row, world, gradeRows, references, pinyinFor) {
   const pinyin = text => grade <= 2 && hasHan(text) ? pinyinFor(text) : undefined;
   const questions = makeQuestions(row, { stem, shared: lessonFields, material: material_id, voice, pinyin });
   const ids = questions.map(q => q.question_id);
-  const source = references[ref];
-  if (ref) {
-    assert.ok(source && source.grade === grade && source.term === term &&
-      ref.startsWith(subject === 'math' ? 'cnm_p' : 'cne_p'), stem + ' 图谱册次不符 ' + ref);
-  }
-  // Only map prior knowledge represented within this independently installable pack.
-  const earlier = gradeRows.slice(0, gradeRows.indexOf(row));
+  const source = sourceFor(row, references);
+  const position = readingRows.indexOf(row);
+  // Cross-grade and later prerequisites remain in the teaching index only.
+  const earlier = readingRows.slice(0, position);
   const prerequisites = type => earlier.filter(t => t.ref && source?.[type].includes(t.ref))
     .map(t => unitOf(t) + '.kp01');
   const unit = {
-    ...shared, unit_id, order: number, title: topic, subtitle: title,
+    ...shared, unit_id, order: position + 1, title: topic, subtitle: title,
     textbook_variant: variant(subject, grade, term),
-    textbook_chapter_ref: source ? source.unit + '（目录草案，纸本待核）' : '原创分级拓展，册次待核',
+    textbook_chapter_ref: chapterLabel(source),
     theme_story: cards[0][1], estimated_minutes: 12,
     knowledge_points: [{
       kp_id, order: 1, title: topic, kid_friendly_title: title, summary: cards[3][1],
       learning_objectives: ['能运用本课的方法完成“' + topic + '”的练习。', cards[1][1]],
       prerequisites: prerequisites('hard'), soft_prerequisites: prerequisites('soft'),
       external_refs: ref ? [{ source: 'cn-math-taxonomy', ref_id: ref,
-        note: source.name + ' · 沪教目录草案，纸本待核' }] : [],
+        note: source.name + ' · ' + chapterLabel(source) }] : [],
       target_scenarios: scenarios,
       mastery_criteria: { min_accuracy: 0.8, min_attempts: 4, recommended_review_days: [1, 3, 7, 14, 30] },
       tags,
@@ -171,10 +169,11 @@ export function compileGrade(grade, rows, references, pinyinFor) {
   const sorted = rows.filter(r => r.grade === grade).sort((a, b) =>
     a.term - b.term || catalogue.indexOf(a.subject) - catalogue.indexOf(b.subject) || a.number - b.number);
   assert.ok(sorted.length > 0 && new Set(sorted.map(keyOf)).size === sorted.length, pack_id + ' 缺课或 ID 重复');
-  const lessons = sorted.map(row => lesson(row, world, sorted, references, pinyinFor));
+  const readingRows = readingOrder(sorted, references);
+  const lessons = sorted.map(row => lesson(row, world, sorted, readingRows, references, pinyinFor));
   const files = { curriculum: 'curriculum.json', gamification: [], shop_forge: [] };
   const documents = {
-    'curriculum.json': { ...curriculum, units: lessons.map(l => l.unit) },
+    'curriculum.json': { ...curriculum, units: lessons.map(l => l.unit).sort((a, b) => a.order - b.order) },
   };
   for (const [section, items] of Object.entries({
     materials: lessons.map(l => l.material), questions: lessons.flatMap(l => l.questions),
@@ -188,19 +187,19 @@ export function compileGrade(grade, rows, references, pinyinFor) {
   }
   const label = '一二三四五'[grade - 1] + '年级';
   const manifest = {
-    ...curriculum, title: label + ' · ' + world.name + '远航课', version: '1.0.0',
-    description: label + '上下学期原创分级拓展。目录草案及纸质教材对应关系待复核。',
+    ...curriculum, title: label + ' · ' + world.name + '远航课', version: '1.1.0',
+    description: label + '上下册 · ' + (grade < 3 ? '数学参考沪教目录，英语为原创启蒙。' :
+      '数学上册参考沪教目录，下册用过渡目录。' + (grade === 5 ? '英语无沪教落点。' : '英语上册参考沪教主题。')) +
+      '语文和素养参考通用目录。',
     grades: [grade], semesters: ['s1', 's2'], subjects: catalogue,
     textbook_editions: catalogue.map(subject => ({
       subject, publisher: subjects[subject][1], textbook_variant: subjects[subject][2],
-      edition_note: label + '原创分级拓展，纸本待复核。' + (subject === 'math' && grade >= 3
-        ? '下册部分主题按过渡目录定位。' : sorted.some(t => t.subject === subject && t.ref)
-          ? '仅部分主题有沪教目录草案参考。' : '未据纸本逐课校对。'),
+      edition_note: editionNote(subject, grade) + '图谱草案 64a1614。',
     })),
     files, dependencies: [starter],
     safety_declaration: { offline_only: true, no_external_urls: true, no_ads_or_iap: true,
       age_band: grade < 3 ? '6-8' : '8-11' },
-    authors: ['Study Buddy'], updated_at: revision,
+    authors: ['Study Buddy', '知识索引改编自肖杨 cn-math-taxonomy，CC BY-NC 4.0'], updated_at: revision,
   };
   return { manifest, documents: { 'pack.manifest.json': manifest, ...documents } };
 }

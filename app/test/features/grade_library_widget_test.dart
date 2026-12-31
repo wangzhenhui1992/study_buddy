@@ -214,6 +214,13 @@ void main() {
         expect(index.map((e) => e.grade), [1, 2, 3, 4, 5]);
         expect(assets.reads, isEmpty);
         expect(find.text(index[1].title), findsOneWidget);
+        await tester.tap(_key('grade_sources'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('肖杨'), findsOneWidget);
+        expect(find.textContaining('旧版过渡'), findsOneWidget);
+        await tester.tap(_key('grade_sources_close'));
+        await tester.pumpAndSettle();
+        expect(assets.reads, isEmpty);
         for (var i = 1; i <= 5; i++) {
           expect(
             tester.getSize(_key('grade_pick_$i')).shortestSide,

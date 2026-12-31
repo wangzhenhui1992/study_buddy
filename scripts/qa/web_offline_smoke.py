@@ -4,6 +4,7 @@ Requires Python Playwright + Chromium, an existing app/build/web, Node and
 the content-kit dev environment. No external hosts or application hooks.
 """
 from argparse import ArgumentParser
+from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.parse import urlsplit
@@ -19,6 +21,25 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "app/build/web"
+
+
+@contextmanager
+def packaged_web(folder):
+    """Use the exact offline entry point included in a tested distribution."""
+    launcher = Path(folder) / "start_web.py"
+    if launcher.is_symlink() or launcher.read_bytes() != (
+            ROOT / "scripts/release/start_web.py").read_bytes():
+        raise ValueError("Unexpected Web launcher")
+    url = "http://127.0.0.1:18438/"
+    with subprocess.Popen([sys.executable, "-I", "-Bu", "start_web.py"], cwd=folder,
+                          stdout=subprocess.PIPE, text=True, encoding="utf-8") as server:
+        try:
+            if url not in server.stdout.readline():
+                raise RuntimeError("Local launcher failed. Check port 18438.")
+            yield url
+        finally:
+            server.terminate()
+            server.wait(timeout=8)
 
 
 class Handler(SimpleHTTPRequestHandler):

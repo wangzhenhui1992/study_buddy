@@ -118,6 +118,7 @@ function buildInteraction(kind, payload, id, voice, pinyin) {
 export function makeQuestions(course, { stem, shared, material, voice, pinyin }) {
   const { questions, mode, topic } = course;
   assert.ok(questions.length >= 4 && new Set(questions.map(q => q[0])).size >= 3, stem);
+  assert.equal(new Set(questions.map(q => q[1])).size, questions.length, stem + ' 课内重复题干');
   assert.ok(['tf', 'single', 'fill', 'listen'].includes(questions[0][0]), stem);
   return questions.map((q, i) => {
     const [kind, text, data, first, second, third, explanation, misconception, pronunciation] = q;
@@ -125,6 +126,12 @@ export function makeQuestions(course, { stem, shared, material, voice, pinyin })
     assert.ok(modes[mode]?.includes(kind), id + ' ' + mode + ' 与 ' + kind + ' 不兼容');
     assert.ok([8, 9].includes(q.length), id);
     distinct([first, second, third], id);
+    if (['single', 'fill', 'listen'].includes(kind)) {
+      const label = data[kind === 'single' ? 0 : 1];
+      if (label.length >= 2 || /^[0-9]$/.test(label)) {
+        assert.ok(![first, second].some(hint => hint.includes(label)), id + ' 提示重复正确项');
+      }
+    }
     assert.ok([text, explanation, misconception].every(x => typeof x === 'string' && x.trim()), id);
     const [interaction, value, listen_audio] = buildInteraction(kind, data, id, voice, pinyin);
     const scenarios = ['consolidation', 'mistake_review', i < 2 ? 'preview' : 'homework_hint'];

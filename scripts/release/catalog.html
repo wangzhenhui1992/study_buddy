@@ -7,19 +7,22 @@
 <style>
 *{box-sizing:border-box}
 :root{font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#203e40;background:#f9f7ef}
-body{max-width:1176px;margin:auto;padding:36px clamp(16px,4vw,52px)}
+body{max-width:1320px;margin:auto;padding:32px clamp(16px,4vw,52px)}
 header{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:0 0 18px}
 header svg{width:100px;height:auto;border-radius:22%}
 h1{font-size:clamp(30px,4vw,42px);letter-spacing:1px;line-height:1.2;margin:8px 0 10px}
 p{margin:.3em 0}header p,footer{color:#506364}
 .brand{font-weight:800;letter-spacing:.06em;color:#186858}
 main{border-radius:18px;overflow:hidden;background:#fff;border:1px solid #d9e2da}
-.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:18px 22px;background:#e2efe9}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(110px,1fr)) minmax(180px,1.6fr) minmax(220px,2fr);align-items:end;gap:12px;padding:18px 22px;background:#e2efe9}
 label{display:grid;gap:4px;font-size:.83em;letter-spacing:.035em;color:#255449;font-weight:600}
 select,input,button{border:1px solid #adc7b9;border-radius:10px;background:white;color:#153a30;font:normal 16px/1.3 system-ui;min-height:46px;padding:8px 12px;max-width:100%}
 button{background:#136453;color:white;border-color:#136453;cursor:pointer;padding:8px 20px}
-button:hover{background:#004f42}select{min-width:125px}
-label:has(input){flex:1 1 230px}
+button:hover{background:#004f42}select,label{min-width:0}
+label:has(input){grid-column:1/4}input,select{width:100%}
+details{margin:0 0 20px;color:#38524b;font-size:.95em}
+summary{cursor:pointer;font-weight:700;color:#11604c}
+details p{margin:8px 0}#clear{grid-column:4/6;justify-self:end}
 :focus-visible{outline:3px solid #c88020;outline-offset:2px}
 #count{padding:15px 22px 8px;color:#185e52;font-weight:700}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -32,28 +35,55 @@ td:nth-child(2) span{padding:4px 9px;white-space:nowrap;border-radius:7px;font-s
 .math{color:#105d86;background:#e3f2ff}.chinese{color:#984734;background:#ffebe2}
 .english{color:#664697;background:#f1e9ff}.literacy{color:#25633b;background:#e5f5e7}
 small{font-size:.82em;color:#546767;display:block;line-height:1.6}
-td:nth-child(4){max-width:340px}td:nth-child(5){white-space:nowrap}
+td{overflow-wrap:anywhere}td:nth-child(3),td:nth-child(4),td:nth-child(5){width:23%}td:nth-child(6){white-space:nowrap}
+td:nth-child(3) small{color:#796143}.ref{font-family:ui-monospace,monospace;color:#186858;margin-top:4px}
+.lesson{background:transparent;color:#125f52;text-decoration:underline;text-decoration-color:#9dc8bd;text-underline-offset:4px;text-align:left;border:0;padding:4px 0;min-height:42px;font-weight:750}
+.lesson:hover{background:#e7f6ef;color:#00443c}
+dialog{width:min(580px,94vw);max-height:90vh;padding:0;color:#203e40;border:1px solid #94b8a9;border-radius:20px;box-shadow:0 15px 60px #10352c35}
+dialog::backdrop{background:#0e292b82}
+dialog header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#e2efe9;padding:14px 22px}
+dialog header button:first-child{background:transparent;color:#136453;border-color:#88b1a6;padding:8px 12px}
+dialog section{padding:14px 22px 22px;overflow-wrap:anywhere}
+dialog h2{margin:6px 0;font-size:1.6em}
+dialog h3{margin:16px 0 6px;font-size:1em}
+#related button{display:block;width:100%;text-align:left;background:#eff7f3;border-color:#c7e3d5;color:#115547;margin:6px 0;padding:10px}
+#related button:hover{background:#dbefe6}
+#reason{font-size:.94em;line-height:1.7;color:#655339;background:#fff4d9;padding:12px 14px;border-radius:12px;margin:16px 0}
+body:has(dialog[open]){overflow:hidden}
 aside{background:#fff1cf;border-radius:12px;margin:18px 0;padding:14px 20px;color:#614513}
 footer{font-size:.9em;margin-top:25px}
 [hidden]{display:none!important}
-@media(max-width:780px){
+@media(max-width:980px){
+.filters{grid-template-columns:repeat(3,minmax(0,1fr))}label:has(#chapter){grid-column:2/4}label:has(input){grid-column:1/3}#clear{grid-column:3}
+}
+@media(max-width:800px){
 body{padding-top:18px}header{gap:8px}header svg{width:64px}
-.filters{padding:14px;gap:9px}select{min-width:0;width:100%}label{flex:1 1 116px}
+.filters{padding:14px;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}select{min-width:0;width:100%}
+label:has(#chapter),label:has(input),#clear{grid-column:1/-1}#clear{justify-self:stretch}
 thead{display:none}tbody,tr,td{display:block}tr{padding:12px 16px;border-bottom:1px solid #dbe5db}
 td{padding:3px 0;border:none}td:first-child,td:nth-child(2){padding:0 0 5px;display:inline-block;margin-right:12px}
-td:nth-child(4){max-width:none}td:last-child{font-size:.94em;color:#216551}
+td:nth-child(3),td:nth-child(4),td:nth-child(5){width:auto}td:last-child{font-size:.94em;color:#216551}
+td:first-child small,td:nth-child(2) small{display:inline;margin-left:6px}
 }
 @media print{
-body{padding:0;font-size:11pt}header svg,.filters,button{display:none}
+body{padding:0;font-size:10pt}header svg,.filters,button,details,aside{display:none}
+dialog{display:none}.lesson{display:inline;color:inherit;text-decoration:none;min-height:0;font-size:inherit;padding:0}
+table{display:table}tbody{display:table-row-group}tr{display:table-row}td,td:first-child,td:nth-child(2){display:table-cell}
 tr{break-inside:avoid}thead{display:table-header-group}td,th{padding:6px 8px}
 }
 </style>
 <header>
 <div><span class="brand">学伴冒险　/　星光群岛</span>
-<h1>远航课目录</h1>
-<p>五座岛 · 十个学期 · 四门学科。每课都能读导学、看分镜、玩挑战。</p></div>
+<h1>按单元找远航课</h1>
+<p>点下表的活动名，查看对应单元和相关基础。回到岛屿地图点「按单元找课」，即可打开预习、微课或挑战。</p></div>
 <!--logo-->
 </header>
+<details>
+<summary>目录依据与范围　·　数学 195 个编号，英语 46 个沪教主题编号</summary>
+<p>沪教数学新版七册有 44 个单元挂接 171 个知识点。三至五年级下册的 8 个单元共 24 个知识点，沿用旧版过渡目录。知识点映射为上游草案。</p>
+<p>沪教英语三上、四上可核对 13 个单元的主题。五上和其他册次没有沪教知识点条目。人教英语主题可作补充，词表和顺序可能不同。</p>
+<p>语文参考统编目录的 80 个单元。综合素养参考教科版科学及统编道德与法治的 28 和 39 个单元。各单元选取代表性能力，实际课堂进度以学校用书为准。</p>
+</details>
 <main>
 <div class="filters">
 <label>年级<select id="grade"><option value="">全部年级</option>
@@ -64,31 +94,130 @@ tr{break-inside:avoid}thead{display:table-header-group}td,th{padding:6px 8px}
 <label>学科<select id="subject"><option value="">全部学科</option>
 <option value="math">数学</option><option value="chinese">语文</option>
 <option value="english">英语</option><option value="literacy">综合素养</option></select></label>
-<label>找活动或知识点<input type="search" id="search" placeholder="例如  凑十、天文台、自然拼读"></label>
+<label>对应依据<select id="kind"><option value="">全部类型</option>
+<option value="hujiao">沪教数学目录参考</option><option value="legacy">数学旧版过渡</option>
+<option value="theme">沪教英语主题参考</option><option value="tongbian">统编语文单元参考</option>
+<option value="pep">人教英语主题</option><option value="science">教科版科学主题</option>
+<option value="morality">统编道德与法治主题</option><option value="original">原创拓展</option></select></label>
+<label>参考单元<select id="chapter"><option value="">全部单元</option></select></label>
+<label>按活动、知识点或图谱编号查找<input type="search" id="search" placeholder="试试 凑十、Unit 2、cnm_p022"></label>
 <button id="clear">全部显示</button>
 </div>
 <div id="count" role="status"><!--count--></div>
 <table aria-label="分册活动明细">
-<thead><tr><th>分册</th><th>学科</th><th>地图上的活动</th><th>学什么</th><th>怎么玩</th></tr></thead>
+<thead><tr><th>分册</th><th>学科</th><th>参考单元</th><th>活动与目标</th><th>图谱知识点</th><th>玩法</th></tr></thead>
 <tbody><!--rows--></tbody>
 </table>
 </main>
+<dialog id="info" aria-labelledby="activity">
+<header>
+<button type="button" id="back" hidden>← 上一课</button>
+<strong id="position"></strong>
+<button type="button" id="done">关闭</button>
+</header>
+<section>
+<p id="route"></p>
+<h2 id="activity"></h2>
+<p id="goal"></p>
+<div id="reason"></div>
+<div id="related"></div>
+<small id="identity"></small>
+</section>
+</dialog>
 <aside><strong>另附一年级数学样课《米粒的星灯桥》</strong>
 <p>在家长中心导入与设备对应的样课包，可在橡果森林岛体验 100 秒微课和 6 题「星灯邮路」。样课与内置启航包单独计数。</p></aside>
 <footer>
 <p>在「家长 → 内容包管理」安装年级课程。返回地图，选择对应岛屿、上册或下册和学科。可用浏览器打印筛选结果。</p>
-<p>本批为原创分级拓展，纸本仍待逐课核对。数学三至五年级下册暂用过渡目录。选摘、改编自 xiaoyang111222 的 cn-math-taxonomy 目录与先修关系，适用 CC BY-NC 4.0，供家庭非商业使用。</p>
+<p>课程与试题原创。目录与先修关系摘选、整理自肖杨（xiaoyang111222）的 cn-math-taxonomy，版本 64a1614。适用 CC BY-NC 4.0，供家庭非商业使用。</p>
 </footer>
 <script>
 const byId = (id) => document.getElementById(id);
-const keys = ['grade','term','subject'];
+const keys = ['grade','term','subject','kind'];
 const rows = [...document.querySelectorAll('tbody tr')];
-function applyFilters() {
-  const value = byId('search').value.trim().toLowerCase();
+const info = byId('info');
+const references = new Map(rows.filter(r=>r.dataset.ref).map(r=>[r.dataset.ref, r]));
+const historyRows = [];
+function showActivity(row) {
+  const d = row.dataset;
+  const field = (column, selector) => row.cells[column].querySelector(selector).textContent;
+  const title = field(3,'.lesson');
+  const subject = field(1,'span');
+  byId('position').textContent = d.book+' · '+subject;
+  byId('route').textContent = [field(0,'small'), d.chapter || '原创拓展'].join('  /  ');
+  byId('activity').textContent = title;
+  byId('goal').textContent = field(3,'small')+'　·　'+row.cells[5].firstChild.textContent+' · '+d.questions+' 题';
+  const reason = byId('reason');
+  reason.replaceChildren();
+  const source = document.createElement('strong');
+  source.textContent = field(2,'small');
+  reason.append(source, document.createElement('br'), d.intro);
+  if (d.detail) {
+    const note = document.createElement('p');
+    note.textContent = d.detail;
+    reason.append(note);
+  }
+  const related = byId('related');
+  related.replaceChildren();
+  for (const [list, heading] of [[d.base,'相关基础'],[d.extra,'还可以回顾']]) {
+    if (!list) continue;
+    const h = document.createElement('h3');
+    h.textContent = heading;
+    related.append(h);
+    const absent = [];
+    for (const id of list.split('、')) {
+      const target = references.get(id);
+      if (!target) { absent.push(id); continue; }
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.textContent = [target.dataset.book, target.querySelector('.lesson').textContent,
+                        target.cells[3].querySelector('small').textContent].join(' · ');
+      go.addEventListener('click', () => {
+        historyRows.push(row);
+        showActivity(target);
+      });
+      related.append(go);
+    }
+    if (absent.length) {
+      const text = document.createElement('small');
+      text.textContent = '此版未单独设课的图谱编号有 '+absent.join('、')+'。';
+      related.append(text);
+    }
+  }
+  if (related.childElementCount) {
+    const help = document.createElement('p');
+    help.textContent = '图谱中的先修关系可能跨册，按孩子的课堂进度选用即可。';
+    related.append(help);
+  }
+  byId('identity').textContent = [d.ref, d.unit].filter(Boolean).join(' · ');
+  byId('back').hidden = !historyRows.length;
+  if (!info.open) info.showModal();
+  byId(historyRows.length ? 'back' : 'done').focus();
+  info.scrollTop = 0;
+}
+byId('back').addEventListener('click', () => {
+  if (historyRows.length) showActivity(historyRows.pop());
+});
+byId('done').addEventListener('click', () => info.close());
+for (const row of rows) row.querySelector('.lesson').addEventListener('click', () => {
+  historyRows.length = 0;
+  showActivity(row);
+});
+const chapter = byId('chapter');
+const matches = row => keys.every(k => !byId(k).value || row.dataset[k] === byId(k).value);
+const normalize = text => text.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+const keywords = new Map(rows.map(row=>[row, normalize(row.textContent + row.dataset.unit)]));
+function applyFilters(event) {
+  if (!event || keys.includes(event.target.id)) {
+    const units = new Set(rows.filter(matches).map(row=>row.dataset.chapter).filter(Boolean));
+    chapter.replaceChildren(new Option('全部单元',''));
+    for (const name of units) chapter.add(new Option(name,name));
+    chapter.disabled = !units.size;
+  }
+  const value = normalize(byId('search').value);
   let lessons = 0, questions = 0;
   for (const row of rows) {
-    row.hidden = !keys.every(k => !byId(k).value || row.dataset[k] === byId(k).value)
-      || !row.textContent.toLowerCase().includes(value);
+    row.hidden = !matches(row) || Boolean(chapter.value && row.dataset.chapter !== chapter.value)
+      || !keywords.get(row).includes(value);
     if (!row.hidden) {
       lessons++;
       questions += Number(row.dataset.questions);
@@ -99,7 +228,7 @@ function applyFilters() {
 }
 document.querySelector('.filters').addEventListener('input', applyFilters);
 byId('clear').addEventListener('click', () => {
-  for (const key of [...keys,'search']) byId(key).value = '';
+  for (const key of [...keys,'search','chapter']) byId(key).value = '';
   applyFilters();
 });
 applyFilters();

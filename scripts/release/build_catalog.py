@@ -9,6 +9,22 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'app/assets/grade_library'
+TEACHING = ROOT / 'content/extensions'
+STATUS = {
+    'hujiao': '沪教数学目录参考', 'legacy': '数学旧版过渡', 'theme': '沪教英语主题参考',
+    'tongbian': '统编语文单元参考', 'pep': '人教英语主题', 'science': '教科版科学主题',
+    'morality': '统编道德与法治主题', 'original': '原创拓展',
+}
+LIMITS = {
+    'hujiao': '新版单元可定位，知识点为图谱草案',
+    'legacy': '按旧版定位，新版单元待核',
+    'theme': '主题相近，词表和语法可能不同',
+    'tongbian': '统编通用单元，原创建议练习',
+    'pep': '通用英语主题，沪教无对应条目',
+    'science': '科学通用主题，综合素养活动',
+    'morality': '道德与法治通用主题，综合素养活动',
+    'original': '无同册参考，按能力拓展',
+}
 SUBJECT = {'math': '数学', 'chinese': '语文', 'english': '英语', 'literacy': '综合素养'}
 TOPIC = {
     'safety_health': '安全健康', 'science': '科学', 'daily_habits': '生活习惯',
@@ -23,6 +39,11 @@ GAME = {
 
 def load_courses():
     catalog = json.loads((SOURCE / 'catalog.json').read_bytes())
+    lock = json.loads((TEACHING / 'taxonomy.lock.json').read_bytes())
+    original = (TEACHING / 'references.json').read_bytes()
+    assert sha256(original).hexdigest() == lock['referencesSha256']
+    index = json.loads(original)
+    seen = set()
     for book in catalog['packs']:
         archive = SOURCE / book['file']
         assert book['sha256'] == sha256(archive.read_bytes()).hexdigest()
@@ -34,6 +55,15 @@ def load_courses():
         for unit in units:
             level = by_unit[unit['unit_id']]
             refs = unit['knowledge_points'][0]['external_refs']
+            ref = refs[0]['ref_id'] if refs else ''
+            data = index[ref] if ref else {}
+            kind = data.get('basis', 'original')
+            if ref:
+                assert len(refs) == 1 and refs[0]['source'] == 'cn-math-taxonomy'
+                assert ref not in seen and data['grade'] == unit['grade']
+                assert 's' + str(data['term']) == unit['semester']
+                assert data['unit'] in unit['textbook_chapter_ref']
+                seen.add(ref)
             domain = unit.get('literacy_domain')
             yield dict(
                 book=str(unit['grade']) + ' 年级' + ('上册' if unit['semester'] == 's1' else '下册'),
@@ -41,19 +71,32 @@ def load_courses():
                 topic=TOPIC[domain] if domain else '', title=level['title'],
                 goal=unit['title'], mode=GAME[level['game_mode']['kind']],
                 count=len(level['challenge_source']['question_ids']),
-                reference=refs[0]['ref_id'] if refs else '',
+                reference=ref, name=data.get('name', ''), kind=kind, status=STATUS[kind],
+                chapter=unit['textbook_chapter_ref'].split(' · ', 1)[-1] if ref else '',
+                lesson=data.get('chapter', ''), limitation=LIMITS[kind], note=data.get('note', ''),
+                hard='、'.join(data.get('hard', [])), soft='、'.join(data.get('soft', [])),
+                standard='、'.join(t['id'] + ' (' + t['confidence'] + ')'
+                                  for t in data.get('standards', [])),
+                version=book['version'], revision=lock['commit'] if ref else '',
                 basis=unit['textbook_chapter_ref'], unit_id=unit['unit_id'],
                 grade=unit['grade'], semester=unit['semester'], subject_id=unit['subject'],
             )
+    assert seen == set(index)
 
 
 def row(item):
     fields = {k: escape(str(v)) for k, v in item.items()}
     return (
         '<tr data-grade="{grade}" data-term="{semester}" data-subject="{subject_id}" '
+        'data-ref="{reference}" data-base="{hard}" data-extra="{soft}" '
+        'data-intro="{limitation}" data-detail="{note}" data-book="{book}" '
+        'data-kind="{kind}" data-chapter="{chapter}" data-unit="{unit_id}" '
         'data-questions="{count}"><td>{book}<small>{island}</small></td>'
         '<td><span class="{subject_id}">{subject}</span><small>{topic}</small></td>'
-        '<td><strong>{title}</strong></td><td>{goal}</td>'
+        '<td><strong>{chapter}</strong><small>{status}</small></td>'
+        '<td><button type="button" class="lesson" aria-haspopup="dialog">{title}</button>'
+        '<small>{goal}</small></td>'
+        '<td>{name}<small class="ref">{reference}</small></td>'
         '<td>{mode}<small>{count} 题</small></td></tr>'
     ).format(**fields)
 
@@ -74,15 +117,31 @@ def build(output):
         '<!--count-->', f'{total} 课 · {questions} 题').replace(
         '<!--rows-->', '\n'.join(map(row, courses)))
     (output / 'Courses.html').write_text(page, encoding='utf-8')
+    columns = {
+        'book': '分册', 'island': '岛屿', 'subject': '学科', 'topic': '素养主题',
+        'chapter': '参考单元', 'title': '活动', 'goal': '知识目标', 'mode': '玩法', 'count': '题数',
+        'reference': '图谱参考编号', 'name': '图谱知识点', 'status': '核对状态', 'limitation': '适用范围',
+        'lesson': '上游旧版课题', 'note': '上游映射备注', 'hard': '直接先修编号', 'soft': '建议先修编号',
+        'standard': '上游课标编号及置信度', 'basis': '编写依据', 'unit_id': '稳定单元编号',
+        'version': '课程包版本', 'revision': '图谱提交',
+    }
     with (output / 'Textbook-review.csv').open('w', encoding='utf-8-sig', newline='') as file:
         writer = csv.writer(file)
-        writer.writerow(['分册', '岛屿', '学科', '素养主题', '活动', '知识目标', '玩法', '题数',
-                         '图谱参考编号', '编写依据', '稳定单元编号', '核对状态',
-                         '在用教材版次', '纸本页码', '复核意见'])
+        writer.writerow(list(columns.values()) + ['在用教材版次', '纸本页码', '复核意见'])
         for item in courses:
-            cols = ['book', 'island', 'subject', 'topic', 'title', 'goal', 'mode',
-                    'count', 'reference', 'basis', 'unit_id']
-            writer.writerow([spreadsheet_value(item[key]) for key in cols] + ['待复核', '', '', ''])
+            writer.writerow([spreadsheet_value(item[key]) for key in columns] + ['', '', ''])
+    with (output / 'Coverage.csv').open('w', encoding='utf-8-sig', newline='') as file:
+        writer = csv.writer(file)
+        writer.writerow(['分册', '学科', '参考类别', '有练习的单元数', '图谱编号数', '活动数', '题数', '范围说明'])
+        for book in dict.fromkeys(i['book'] for i in courses):
+            for subject in SUBJECT.values():
+                for key, label in STATUS.items():
+                    group = [i for i in courses if i['book'] == book and i['subject'] == subject
+                             and i['kind'] == key]
+                    if group:
+                        writer.writerow([book, subject, label, len({i['chapter'] for i in group} - {''}),
+                                         len({i['reference'] for i in group} - {''}), len(group),
+                                         sum(i['count'] for i in group), LIMITS[key]])
     print(f'PASS {total} lessons, {questions} questions')
 
 

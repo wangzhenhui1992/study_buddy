@@ -84,6 +84,16 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
                 ),
               ),
             ),
+            IconButton(
+              key: const ValueKey('grade_sources'),
+              tooltip: '课程依据与许可',
+              style: IconButton.styleFrom(minimumSize: const Size(56, 56)),
+              onPressed: () => _sources(context),
+              icon: const Icon(
+                Icons.info_outline_rounded,
+                color: StudyBuddyColors.forestDeep,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 4),
@@ -91,10 +101,14 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
           '上下册 · 四科 · ${book.units} 课 · ${book.questions} 题',
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
-        const Text(
-          '原创拓展，教材对应关系待复核。',
-          style: TextStyle(fontSize: 14, color: StudyBuddyColors.inkSecondary),
-        ),
+        if (book.description.isNotEmpty)
+          Text(
+            book.description,
+            style: const TextStyle(
+              fontSize: 14,
+              color: StudyBuddyColors.inkSecondary,
+            ),
+          ),
       ],
     );
     final choices = Wrap(
@@ -142,6 +156,50 @@ class _GradeLibraryShelfState extends ConsumerState<GradeLibraryShelf> {
           ],
         );
       },
+    );
+  }
+
+  Future<void> _sources(BuildContext context) {
+    final license = DefaultAssetBundle.of(context)
+        .loadString('assets/licenses/CC-BY-NC-4.0.txt');
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('课程依据与许可'),
+        scrollable: true,
+        content: SizedBox(
+          width: 600,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '年级课程使用原创故事和练习。安装后，在地图点「按单元找课」即可查找。\n\n'
+                '数学参考沪教目录，三至五年级下册采用旧版过渡目录。英语仅三、四年级上册部分单元有沪教主题对照。'
+                '语文、科学和道德与法治参考通用目录。对应关系为草案，进度和词表以学校用书为准。\n\n'
+                '知识点、目录与先修关系摘选并改编自肖杨（xiaoyang111222）的 cn-math-taxonomy，版本 64a1614。'
+                '适用 CC BY-NC 4.0，限非商业使用。请保留署名、许可和改编说明。',
+              ),
+              const Divider(height: 32),
+              FutureBuilder<String>(
+                future: license,
+                builder: (_, result) => Text(
+                  result.data ??
+                      (result.hasError ? '请查阅随包的许可文件。' : '正在读取本地许可…'),
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('grade_sources_close'),
+            style: TextButton.styleFrom(minimumSize: const Size(96, 56)),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('返回课程'),
+          ),
+        ],
+      ),
     );
   }
 

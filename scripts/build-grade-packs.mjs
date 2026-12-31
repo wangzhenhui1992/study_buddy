@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { packagePack, verifySbp } from '../tools/content-kit/src/packager.mjs';
 import { validatePack } from '../tools/content-kit/src/validate-pack.mjs';
 import { compileGrade, revision } from './curriculum/lessons.mjs';
+import { lockedReferences } from './curriculum/taxonomy.mjs';
+import { checkHistory } from './curriculum/progress.mjs';
 import { islands, subjects } from '../content/extensions/world.mjs';
 
 const base = fileURLToPath(new URL('../', import.meta.url));
@@ -19,7 +21,7 @@ const build = join(base, 'app/build/grade-packs');
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'));
 const encode = data => JSON.stringify(data, null, 2) + '\n';
 const { zipSync, unzipSync } = createRequire(join(base, 'tools/content-kit/package.json'))('fflate');
-const references = readJson(join(source, 'references.json'));
+const references = lockedReferences();
 const grades = [1, 2, 3, 4, 5];
 const options = { packsRoot: join(base, 'content/packs'), generatedAt: revision + 'T00:00:00.000Z' };
 const flag = process.argv[2];
@@ -45,6 +47,7 @@ for (const grade of grades) {
 }
 assert.equal(new Set(rows.map(r => r.ref).filter(Boolean)).size, Object.keys(references).length,
   '引用目录与真实使用的条目不符');
+assert.equal(rows.filter(r => r.ref).length, Object.keys(references).length, '同一主题重复计数');
 assert.equal(new Set(rows.flatMap(r => r.questions.map(q => q[0]))).size, 11);
 const readingsFile = join(source, 'pinyin.json');
 const needed = new Set();
@@ -85,6 +88,7 @@ const output = new Map();
 const packs = [];
 for (const grade of grades) {
   const { manifest, documents } = compileGrade(grade, rows, references, pinyinFor);
+  checkHistory({ manifest, documents });
   const { pack_id, title, version, description } = manifest;
   const packDir = join(work, pack_id);
   for (const [file, document] of Object.entries(documents)) {

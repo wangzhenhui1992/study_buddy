@@ -1,5 +1,11 @@
-// 主题索引仅用于有确切落点的三上、四上课次。来源为 xiaoyang111222 的
-// cn-math-taxonomy 沪教英语映射草案（CC BY-NC 4.0）。情境、例句与题目为原创。
+// 肖杨（xiaoyang111222）cn-math-taxonomy，CC BY-NC 4.0。仅参考单元与知识点，活动及题目独立创作。
+// 沪教目录草案仅涉及三上、四上。其他有出处的课程按人教通用主题单列。
+import hujiaoThird from './english/hujiao-g3.mjs';
+import hujiaoFourth from './english/hujiao-g4.mjs';
+import themesThird from './english/general-g3.mjs';
+import themesFourth from './english/general-g4.mjs';
+import themesFifth from './english/general-g5.mjs';
+
 export default [
   // 一年级上　橡果森林岛
   {
@@ -852,4 +858,9 @@ export default [
         '原计划是步行，后来下雨了，所以大家改乘公交车。so 引出结果，took 说明这件事已经发生。', '把最初的打算和真正发生的事情弄反了。'],
     ],
   },
+  ...hujiaoThird,
+  ...hujiaoFourth,
+  ...themesThird,
+  ...themesFourth,
+  ...themesFifth,
 ];

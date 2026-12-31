@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_catalog import ROOT, SOURCE, build
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 PREFIX = 'StudyBuddy-' + VERSION
 APP = ROOT / 'app'
 CINEMA = 'sh-2026-g1s1-cinema'
@@ -63,7 +63,7 @@ def main():
     if directory.exists() and any(directory.iterdir()):
         sys.exit('Please choose an empty distribution folder.')
     subprocess.run([sys.executable, '-B', ROOT / 'scripts/qa/check_release.py'], check=True)
-    if f'version: {VERSION}+2' not in (APP / 'pubspec.yaml').read_text(encoding='utf-8').splitlines():
+    if f'version: {VERSION}+3' not in (APP / 'pubspec.yaml').read_text(encoding='utf-8').splitlines():
         sys.exit('Update version, release notes and certificate before packaging.')
     directory.mkdir(exist_ok=True, parents=True)
     for variant in ['release', 'debug']:
@@ -71,12 +71,18 @@ def main():
         copy(APP / 'build/app/outputs/flutter-apk' / file,
              directory / f'{PREFIX}-internal-{variant}.apk')
     copy(SOURCE_GUIDE, directory / 'Guide.md')
+    copy(ROOT / 'docs/TEXTBOOK_ALIGNMENT.md', directory / 'Textbook-guide.md')
     build(directory)
     media = cinema / CINEMA / 'assets'
     common = {
         'Guide.md': SOURCE_GUIDE,
+        'Textbook-guide.md': ROOT / 'docs/TEXTBOOK_ALIGNMENT.md',
         'Courses.html': directory / 'Courses.html',
         'Notices/Curriculum.md': ROOT / 'content/extensions/README.md',
+        'Notices/Taxonomy.json': ROOT / 'content/extensions/taxonomy.lock.json',
+        'Notices/CC-BY-NC-4.0.txt': APP / 'assets/licenses/CC-BY-NC-4.0.txt',
+        'Coverage.csv': directory / 'Coverage.csv',
+        'Textbook-review.csv': directory / 'Textbook-review.csv',
         'Notices/SOUND.md': ROOT / 'content/extensions/SOUND.md',
         'Notices/cinema/README.md': ROOT / 'content/extensions/cinema/README.md',
         'Notices/Roboto_LICENSE.txt': APP / 'assets/fonts/Roboto_LICENSE.txt',
@@ -84,7 +90,6 @@ def main():
     }
     packs = {
         **common,
-        'Textbook-review.csv': directory / 'Textbook-review.csv',
         'Android/' + CINEMA + '.sbp': cinema / (CINEMA + '.sbp'),
         'Web/' + CINEMA + '.sbp': cinema / 'web' / (CINEMA + '.sbp'),
         'Movie/' + FILM + '.mp4': media / 'video' / (FILM + '.mp4'),
