@@ -744,10 +744,8 @@ class LoadedContentPack implements PackDependencyView {
     );
   }
 
-  IslandDefinition? islandForGrade(int grade) {
-    return islands.firstWhereOrNull((i) => i.grade == grade) ??
-        islands.firstOrNull;
-  }
+  IslandDefinition? islandForGrade(int grade) =>
+      islands.firstWhereOrNull((i) => i.grade == grade);
 
   StoryChapter? onboardingStory() {
     return stories.firstWhereOrNull((s) => s.triggerType == 'onboarding_intro');

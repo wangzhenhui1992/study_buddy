@@ -1851,7 +1851,9 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
     required int evolutionStage,
     required bool showPinyin,
   }) {
-    final matchedDungeon = _resolveMatchingDungeon(gameState, material);
+    final reviewOnly = gameState.currentIsland == null;
+    final matchedDungeon =
+        reviewOnly ? null : _resolveMatchingDungeon(gameState, material);
 
     return Scaffold(
       backgroundColor: StudyBuddyColors.creamCanvas,
@@ -1984,13 +1986,15 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
                                   key: const ValueKey<String>(
                                     'preview_done_hub_btn',
                                   ),
-                                  onPressed: () => _navigateToRoute('/preview'),
+                                  onPressed: reviewOnly
+                                      ? _navigateBackOrHub
+                                      : () => _navigateToRoute('/preview'),
                                   minHeight: StudyBuddyColors.minButtonHeight,
                                   backgroundColor:
                                       StudyBuddyColors.softParchment,
                                   shadowColor: StudyBuddyColors.warmSand,
                                   foregroundColor: StudyBuddyColors.inkPrimary,
-                                  child: const Text('返回导学列表'),
+                                  child: Text(reviewOnly ? '返回复习' : '返回导学列表'),
                                 ),
                                 TactileGameButton(
                                   key: const ValueKey<String>(

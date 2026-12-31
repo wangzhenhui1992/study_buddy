@@ -45,6 +45,16 @@ python3 -B scripts/qa/web_chapter_upgrade.py --previous /path/to/1.1.0/web
 
 Web 流程需先构建当前版本，在本机具备 Python Playwright 和 Chromium。升级脚本在隔离的浏览器档案内新建练习进度，不需要家庭备份。
 
+## 验证三年级选课
+
+在仓库根目录运行以下命令，覆盖三年级开场、家长验证、主动体验一年级、装入本年级课程、完成微课、重启和卸载复装。最后一条命令使用保留的 1.2.0 Web 构建，在同一来源验证已有档案升级。
+
+```sh
+python3 -B scripts/qa/web_grade_routing.py --width 1024
+python3 -B scripts/qa/web_grade_routing.py --width 1280
+python3 -B scripts/qa/web_grade_routing.py --previous /path/to/1.2.0/web --out app/build/qa-grade-upgrade
+```
+
 还可用选装样课检查剧场的首屏与答题操作。设 `sample` 为轻量版 `.sbp` 的绝对路径，在仓库根目录执行下列命令即可同时检查旧包升级。
 
 ```sh

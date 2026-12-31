@@ -247,11 +247,22 @@ class AppGameState {
 
   /// Sailing to a different island is an explicit grade choice. Without it,
   /// the child's profile takes precedence even for courses sharing an island.
-  CourseBook get preferredBook => (
-    grade: (selectedIslandId == null ? null : currentIsland?.grade) ??
-        profile?.grade ?? 1,
-    semester: profile?.semester ?? 's1',
-  );
+  CourseBook get preferredBook {
+    final visit = pack.islandsById[selectedIslandId];
+    var grade = visit?.grade ?? profile?.grade ?? 1;
+    if (visit != null) {
+      // Some external islands borrow an entire book from a dependent pack.
+      // Only an explicit visit can select it. Inspect all nodes before any
+      // subject filtering, so a paused subject cannot change the grade.
+      final nodes = pack.dungeonsOnIsland(visit.islandId);
+      if (nodes.isNotEmpty &&
+          nodes.first.grade != grade &&
+          nodes.every((d) => d.grade == nodes.first.grade)) {
+        grade = nodes.first.grade;
+      }
+    }
+    return (grade: grade, semester: profile?.semester ?? 's1');
+  }
 
   List<Dungeon> dungeonsOnIsland(String islandId) => List.unmodifiable(
     pack.dungeonsOnIsland(islandId).where(courseScope.allowsDungeon),
@@ -262,6 +273,28 @@ class AppGameState {
 
   List<QuestionItem> get practiceQuestions =>
       List.unmodifiable(pack.questions.where(courseScope.allowsQuestion));
+
+  /// A saved error may still need its guide before the new grade is installed.
+  bool canOpenGuide(LearningMaterial material) {
+    if (!courseScope.allowsMaterial(material)) return false;
+    if (currentIsland != null) return true;
+    return activeMistakes.any((mistake) {
+      final item = pack.questionsById[mistake.questionId];
+      return item != null &&
+          (item.kpIds.any(material.kpIds.contains) ||
+              item.errorDiagnosis.any(
+                (e) => e.recommendedMaterialId == material.materialId,
+              ));
+    });
+  }
+
+  /// Warmups start fresh practice. Saved mistakes keep their original books.
+  List<QuestionItem> warmupQuestions(CourseBook? selection) => CourseShelf.of(
+    practiceQuestions,
+    (q) => (grade: q.grade, semester: q.semester),
+    preferred: preferredBook,
+    selection: selection,
+  ).items;
 
   Iterable<MistakeRecord> _reviews(ReviewAvailability status) {
     final scope = courseScope;
@@ -342,19 +375,15 @@ class AppGameState {
   int get xpToNextLevel =>
       const AvatarGrowthCalculator().xpToNextLevel(profile?.level ?? 1);
 
-  /// Resolves the currently active island: prefers [selectedIslandId] if still
-  /// installed, otherwise falls back to the child's grade island or first island.
-  IslandDefinition? get currentIsland {
-    final selected = selectedIslandId;
-    if (selected != null) {
-      final matched = pack.islandsById[selected];
-      if (matched != null) {
-        return matched;
-      }
-    }
-    return pack.islandForGrade(profile?.grade ?? 1) ??
-        pack.allIslands.firstOrNull;
-  }
+  /// A temporary visit to another grade does not install the child's course.
+  bool get hasProfileGradeIsland =>
+      profile != null && pack.islandForGrade(profile!.grade) != null;
+
+  /// Before onboarding the starter island is available for the introduction.
+  /// A saved profile with a missing course waits for an explicit island choice.
+  IslandDefinition? get currentIsland =>
+      pack.islandsById[selectedIslandId] ??
+      pack.islandForGrade(profile?.grade ?? 1);
 
   bool isStoryCompleted(String storyId) =>
       storyProgressById[storyId]?.completed ?? false;
@@ -846,8 +875,16 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       effectiveInstalledPacks = existing.installedPacks;
     }
 
-    final candidateIslandId =
-        clearSelectedIsland ? null : existing?.selectedIslandId;
+    // Installing or removing the profile grade returns to its island or setup
+    // screen. Unrelated pack changes keep the child's explicit island choice.
+    final profileGrade = existing?.profile?.grade;
+    final availabilityChanged = reloadPacks &&
+        profileGrade != null &&
+        existing!.hasProfileGradeIsland !=
+            (effectivePack.islandForGrade(profileGrade) != null);
+    final candidateIslandId = clearSelectedIsland || availabilityChanged
+        ? null
+        : existing?.selectedIslandId;
     final refreshed = await _loadStateSnapshot(
       pack: effectivePack,
       installedPacks: effectiveInstalledPacks,
@@ -864,9 +901,7 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
     });
   }
 
-  /// Switches the active island shown on the Island Map when multiple islands
-  /// are installed. Safely ignores unknown island IDs and falls back when an
-  /// external island is uninstalled.
+  /// Explicitly visits an installed island, even if it is the only island.
   Future<void> selectIsland(String islandId) {
     return _runSerialized<void>(() async {
       final current = state.valueOrNull ?? await future;
@@ -885,6 +920,15 @@ class GameSessionController extends AsyncNotifier<AppGameState> {
       state = AsyncData<AppGameState>(
         current.copyWith(selectedIslandId: islandId),
       );
+    });
+  }
+
+  /// Leave a temporary visit without changing the saved grade or semester.
+  Future<void> returnToProfileGrade() {
+    return _runSerialized<void>(() async {
+      final current = state.valueOrNull ?? await future;
+      state = AsyncData(current.copyWith(clearSelectedIslandId: true));
+      ref.invalidate(selectedCourseBookProvider);
     });
   }
 

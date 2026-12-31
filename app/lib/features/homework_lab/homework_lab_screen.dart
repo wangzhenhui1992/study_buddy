@@ -947,7 +947,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
         ? _recommendedMaterialFor(pack, question, matchedDiag)
         : null;
     final recommendedMat = recommendation != null &&
-            gameState.courseScope.allowsMaterial(recommendation)
+            gameState.canOpenGuide(recommendation)
         ? recommendation
         : null;
     final currentIdx =

@@ -17,7 +17,7 @@ class BackupArchiveCodec {
   static const int kCurrentBackupSchemaVersion = 1;
   static const int kMinSupportedDbSchemaVersion = 1;
   static const int kMaxSupportedDbSchemaVersion = 2;
-  static const String kDefaultAppVersion = '1.2.0+3';
+  static const String kDefaultAppVersion = '1.2.1+4';
   static const String kManifestFileName = 'backup_manifest.json';
 
   /// Upper bound on total decompressed payload size (256 MiB) to guard against zip bombs.

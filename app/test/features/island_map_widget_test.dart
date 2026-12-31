@@ -279,6 +279,10 @@ void main() {
           expect(tester.getSize(option).height, greaterThanOrEqualTo(56));
           await tester.tap(option);
           await tester.pumpAndSettle();
+          // This imported island deliberately borrows grade 1 dungeons.
+          final visit = scope.read(gameSessionControllerProvider).requireValue;
+          expect(visit.currentIsland!.grade, 2);
+          expect(visit.preferredBook.grade, 1);
           expect(find.text(_longIslandName), findsOneWidget);
           expect(find.text('森林数字桥'), findsNothing);
           expect(

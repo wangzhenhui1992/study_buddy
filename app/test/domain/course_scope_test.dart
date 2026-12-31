@@ -38,7 +38,12 @@ void main() {
     expect(current.items, [lower, lower]);
     expect(shelf(rows, first).items, [first]);
     expect(shelf([first, upper], lower).book, upper);
-    expect(shelf([first], upper).items, [first]);
+    final missing = shelf([first], upper);
+    expect(missing.books, [first]);
+    expect(missing.book, isNull);
+    expect(missing.items, isEmpty);
+    expect(shelf([first]).items, isEmpty);
+    expect(shelf([first], first).items, [first]);
     expect(shelf([]).items, isEmpty);
     expect(shelf([]).book, isNull);
   });

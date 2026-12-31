@@ -16,6 +16,7 @@ import '../shared/art/art.dart';
 import '../shared/theme/theme.dart';
 import 'chapter_button.dart';
 import 'course_picker.dart';
+import 'grade_preparation_panel.dart';
 import 'island_switcher.dart';
 import 'map_music_scope.dart';
 
@@ -68,22 +69,32 @@ class IslandMapScreen extends ConsumerWidget {
                     compact: compact,
                   ),
                   SizedBox(height: compact ? 8 : 12),
-                  Expanded(
-                    child: _buildIslandMapCanvas(
+                  if (island == null)
+                    Expanded(
+                      child: GradePreparationPanel(
+                        game: gameState,
+                        openCourses: () =>
+                            unawaited(_openParentGate(context, courses: true)),
+                      ),
+                    )
+                  else ...[
+                    Expanded(
+                      child: _buildIslandMapCanvas(
+                        context: context,
+                        ref: ref,
+                        gameState: gameState,
+                        island: island,
+                        shelf: shelf,
+                        compact: compact,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 8 : 10),
+                    _buildBottomExplorationDock(
                       context: context,
-                      ref: ref,
                       gameState: gameState,
-                      island: island,
-                      shelf: shelf,
                       compact: compact,
                     ),
-                  ),
-                  SizedBox(height: compact ? 8 : 10),
-                  _buildBottomExplorationDock(
-                    context: context,
-                    gameState: gameState,
-                    compact: compact,
-                  ),
+                  ],
                 ],
               ),
             );
@@ -592,7 +603,7 @@ class IslandMapScreen extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
     required AppGameState gameState,
-    required IslandDefinition? island,
+    required IslandDefinition island,
     required CourseShelf<Dungeon> shelf,
     required bool compact,
   }) {
@@ -600,6 +611,11 @@ class IslandMapScreen extends ConsumerWidget {
     final requested = ref.watch(mapSubjectProvider);
     final subject = subjects.contains(requested) ? requested : null;
     final library = shelf.items.length > 6 || shelf.books.length > 1;
+    final missingGrade = !gameState.hasProfileGradeIsland;
+    final grade = gameState.profile!.grade;
+    final isVisit = island.grade != grade || island.grade != shelf.book?.grade;
+    final showTitle =
+        !library || (!missingGrade && MediaQuery.sizeOf(context).width >= 980);
     final dungeons = !library || subject == null
         ? shelf.items
         : shelf.items.where((d) => d.subject == subject).toList();
@@ -616,7 +632,7 @@ class IslandMapScreen extends ConsumerWidget {
             // Only the island layer animates. The parent gate and ferry stay
             // put so the hit areas remain stable even during a quick change.
             TweenAnimationBuilder<double>(
-              key: ValueKey<String>('island_canvas_${island?.islandId}'),
+              key: ValueKey<String>('island_canvas_${island.islandId}'),
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
                   : const Duration(milliseconds: 250),
@@ -645,10 +661,32 @@ class IslandMapScreen extends ConsumerWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        if (island != null &&
-                            (!library ||
-                                MediaQuery.sizeOf(context).width >= 980))
-                          Flexible(child: _islandTitle(island, compact)),
+                        if (showTitle)
+                          Flexible(
+                            child: _islandTitle(
+                              island,
+                              compact,
+                              visitingBook: !library && isVisit
+                                  ? shelf.book
+                                  : null,
+                            ),
+                          ),
+                        if (missingGrade) ...[
+                          const SizedBox(
+                            width: StudyBuddyColors.minTouchSpacing,
+                          ),
+                          TactileGameButton(
+                            key: const ValueKey('return_profile_grade_btn'),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            backgroundColor: StudyBuddyColors.starlightSoft,
+                            foregroundColor: StudyBuddyColors.barkDeep,
+                            shadowColor: StudyBuddyColors.starlightGold,
+                            onPressed: () => ref
+                                .read(gameSessionControllerProvider.notifier)
+                                .returnToProfileGrade(),
+                            child: Text('回到 $grade 年级'),
+                          ),
+                        ],
                         if (gameState.allIslands.length > 1) ...[
                           const SizedBox(
                             width: StudyBuddyColors.minTouchSpacing,
@@ -731,7 +769,11 @@ class IslandMapScreen extends ConsumerWidget {
     );
   }
 
-  Widget _islandTitle(IslandDefinition island, bool compact) {
+  Widget _islandTitle(
+    IslandDefinition island,
+    bool compact, {
+    CourseBook? visitingBook,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
@@ -759,9 +801,11 @@ class IslandMapScreen extends ConsumerWidget {
                     color: StudyBuddyColors.inkPrimary,
                   ),
                 ),
-                if (!compact)
+                if (!compact || visitingBook != null)
                   Text(
-                    island.subtitle,
+                    visitingBook == null
+                        ? island.subtitle
+                        : '${bookLabel(visitingBook.grade, visitingBook.semester)} · 体验中',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -782,7 +826,7 @@ class IslandMapScreen extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
     required AppGameState gameState,
-    required IslandDefinition? island,
+    required IslandDefinition island,
     required List<Dungeon> dungeons,
     required bool library,
     required Size viewport,
@@ -863,7 +907,7 @@ class IslandMapScreen extends ConsumerWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (island != null && island.backgroundVisual.isReady)
+        if (island.backgroundVisual.isReady)
           PackArtworkView(
             mediaRef: island.backgroundVisual,
             fallbackKey: island.islandId,
@@ -874,8 +918,8 @@ class IslandMapScreen extends ConsumerWidget {
           CustomPaint(
             isComplex: true,
             painter: IslandMapBackdropPainter(
-              islandKey: island?.islandId ?? '',
-              themeColor: island == null ? null : islandTint(island),
+              islandKey: island.islandId,
+              themeColor: islandTint(island),
               courseShelf: library,
               trailSegments: trails,
             ),
@@ -1198,7 +1242,10 @@ class IslandMapScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _openParentGate(BuildContext context) async {
+  Future<void> _openParentGate(
+    BuildContext context, {
+    bool courses = false,
+  }) async {
     final verified = await ParentGateDialog.show(
       context,
       issueSessionToken: true,
@@ -1206,7 +1253,7 @@ class IslandMapScreen extends ConsumerWidget {
     if (!verified || !context.mounted) {
       return;
     }
-    context.go(AppRoutes.parent);
+    context.go(courses ? AppRoutes.parentPacks : AppRoutes.parent);
   }
 
   Future<void> _handleNodeTap({

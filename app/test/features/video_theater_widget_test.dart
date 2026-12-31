@@ -180,6 +180,15 @@ Future<ProviderContainer> _start(
     ),
   );
   await tester.pumpAndSettle();
+  if (grade != 1) {
+    // The illustrated starter lesson is a deliberate visit to grade one.
+    final game = container.read(gameSessionControllerProvider).requireValue;
+    expect(game.currentIsland, isNull);
+    await container
+        .read(gameSessionControllerProvider.notifier)
+        .selectIsland(game.allIslands.single.islandId);
+    await tester.pumpAndSettle();
+  }
   container
       .read(appRouterProvider)
       .go(list ? AppRoutes.videos : AppRoutes.video(_id));

@@ -361,9 +361,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ],
             ),
             SizedBox(height: gap),
-            const Text(
-              '3. 选择所在年级（上海小学五·四制）',
-              style: TextStyle(
+            Text(
+              _selectedGrade == 1
+                  ? '3. 选择所在年级（上海小学五·四制）'
+                  : '3. ${_gradeLabel(_selectedGrade)}课程，开场后请家长安装',
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: StudyBuddyColors.inkPrimary,

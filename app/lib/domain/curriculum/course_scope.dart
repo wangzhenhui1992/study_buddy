@@ -8,8 +8,8 @@ import '../srs/srs_scheduler.dart';
 typedef CourseBook = ({int grade, String semester});
 
 /// Select one book without reordering lessons within it. A missing selection
-/// (uninstall, subject change) falls back to the child's current book, then the
-/// other semester of that grade, then the earliest available book.
+/// (uninstall, subject change) falls back to the preferred book or the other
+/// semester of that grade. A different grade requires an explicit choice.
 class CourseShelf<T> {
   const CourseShelf._(this.books, this.book, this.items);
 
@@ -32,8 +32,7 @@ class CourseShelf<T> {
         ? selection
         : byBook.containsKey(preferred)
         ? preferred
-        : books.where((b) => b.grade == preferred.grade).firstOrNull ??
-              books.firstOrNull;
+        : books.where((b) => b.grade == preferred.grade).firstOrNull;
     return CourseShelf._(
       List.unmodifiable(books),
       book,

@@ -29,6 +29,7 @@ abstract final class AppRoutes {
   static const String shop = '/shop';
   static const String quests = '/quests';
   static const String parent = '/parent';
+  static const String parentPacks = '$parent?tab=packs';
   static const String preview = '/preview';
   static const String videos = '/videos';
   static String video(String videoId) =>
@@ -43,6 +44,34 @@ abstract final class AppRoutes {
       : '/story/$storyId?next=${Uri.encodeQueryComponent(next)}';
 
   static String dungeon(String dungeonId) => '/dungeon/$dungeonId';
+}
+
+// Bookmarks and old quests can reach lessons without visiting the map. Keep
+// real saved reviews available even while the profile course is missing.
+bool _needsCourse(AppGameState game, Uri uri) {
+  if (game.currentIsland != null) return false;
+  switch (uri.pathSegments.firstOrNull?.toLowerCase()) {
+    case 'dungeon':
+      final dungeon = game.pack.dungeonsById[uri.pathSegments.last];
+      return dungeon?.challengeSource.mode != 'dynamic_mistakes';
+    case 'homework':
+      final skill = uri.queryParameters['kpId'];
+      final subject = uri.queryParameters['subject'];
+      return !game.activeMistakes.any(
+        (m) =>
+            m.kpId == skill &&
+            game.pack.questionsById[m.questionId]?.subject == subject,
+      );
+    case 'preview':
+      final guide = game.pack.materialsById[uri.pathSegments.last];
+      return guide == null || !game.canOpenGuide(guide);
+    case 'video':
+    case 'videos':
+    case 'literacy':
+      return true;
+    default:
+      return false;
+  }
 }
 
 class _RouterRefreshNotifier extends ChangeNotifier {
@@ -94,7 +123,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (location == '/' ||
           location == AppRoutes.boot ||
-          location == AppRoutes.onboarding) {
+          location == AppRoutes.onboarding ||
+          _needsCourse(gameState, state.uri)) {
         return AppRoutes.island;
       }
 
@@ -153,9 +183,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // checking the raw URL for a lowercase prefix is insufficient.
         redirect: (context, state) =>
             ref.read(parentGateTokenProvider.notifier).hasValidToken()
-                ? null
-                : AppRoutes.island,
-        builder: (context, state) => const ParentHubScreen(),
+            ? null
+            : AppRoutes.island,
+        builder: (context, state) => ParentHubScreen(
+          initialTab: state.uri.queryParameters['tab'] == 'packs'
+              ? ParentHubTab.packs
+              : ParentHubTab.settings,
+        ),
         onExit: (context, state) {
           // Browser history and deep links can exit without using the hub's
           // own back button. End the verified session on every route exit.

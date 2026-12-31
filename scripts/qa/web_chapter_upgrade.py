@@ -124,7 +124,7 @@ def main():
     current = args.current.resolve()
     assert json.loads((previous / 'version.json').read_bytes())['version'] == '1.1.0'
     if not args.previous_only:
-        assert json.loads((current / 'version.json').read_bytes())['version'] == '1.2.0'
+        assert json.loads((current / 'version.json').read_bytes())['version'] in ('1.2.0', '1.2.1')
     serve = previous
     report = {
         'checks': [], 'errors': [], 'local_requests': 0, 'external_requests': [], 'viewports': {},

@@ -20,6 +20,7 @@ class ParentGateLongPressButton extends StatefulWidget {
     this.holdDuration = const Duration(seconds: 2),
     this.label = '家长',
     this.tooltip = '长按 2 秒进入家长守护中心',
+    this.prominent = false,
     this.minSize = StudyBuddyColors.minButtonHeight,
     this.backgroundColor,
     this.foregroundColor,
@@ -30,6 +31,7 @@ class ParentGateLongPressButton extends StatefulWidget {
   final Duration holdDuration;
   final String label;
   final String tooltip;
+  final bool prominent;
   final double minSize;
   final Color? backgroundColor;
   final Color? foregroundColor;
@@ -177,32 +179,44 @@ class _ParentGateLongPressButtonState extends State<ParentGateLongPressButton>
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          widget.label,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: _isHolding
-                                ? StudyBuddyColors.forestDeep
-                                : fg,
-                          ),
+                    if (widget.prominent)
+                      Text(
+                        widget.label,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: _isHolding ? StudyBuddyColors.forestDeep : fg,
                         ),
-                        Text(
-                          _isHolding ? '请继续按住...' : '长按 2 秒',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: _isHolding
-                                ? StudyBuddyColors.forestEmerald
-                                : StudyBuddyColors.inkSecondary.withAlpha(190),
+                      )
+                    else
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            widget.label,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: _isHolding
+                                  ? StudyBuddyColors.forestDeep
+                                  : fg,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                          Text(
+                            _isHolding ? '请继续按住...' : '长按 2 秒',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: _isHolding
+                                  ? StudyBuddyColors.forestEmerald
+                                  : StudyBuddyColors.inkSecondary.withAlpha(
+                                      190,
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               );

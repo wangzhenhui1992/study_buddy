@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_catalog import ROOT, SOURCE, build
 
-VERSION = '1.2.0'
+VERSION = '1.2.1'
 PREFIX = 'StudyBuddy-' + VERSION
 APP = ROOT / 'app'
 CINEMA = 'sh-2026-g1s1-cinema'
@@ -63,7 +63,7 @@ def main():
     if directory.exists() and any(directory.iterdir()):
         sys.exit('Please choose an empty distribution folder.')
     subprocess.run([sys.executable, '-B', ROOT / 'scripts/qa/check_release.py'], check=True)
-    if f'version: {VERSION}+3' not in (APP / 'pubspec.yaml').read_text(encoding='utf-8').splitlines():
+    if f'version: {VERSION}+4' not in (APP / 'pubspec.yaml').read_text(encoding='utf-8').splitlines():
         sys.exit('Update version, release notes and certificate before packaging.')
     directory.mkdir(exist_ok=True, parents=True)
     for variant in ['release', 'debug']:

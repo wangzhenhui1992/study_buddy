@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../content_engine/content_engine.dart';
-import '../../domain/curriculum/course_scope.dart';
 import '../../domain/dungeon/dungeon.dart';
 import '../../domain/models/models.dart';
 import '../../domain/pack_models/pack_models.dart';
@@ -136,12 +135,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     final isReview = widget.isAllMistakesStation ||
         dungeon?.challengeSource.mode == 'dynamic_mistakes';
     final warmups = isReview
-        ? CourseShelf.of(
-            gameState.practiceQuestions,
-            (q) => (grade: q.grade, semester: q.semester),
-            preferred: gameState.preferredBook,
-            selection: ref.read(selectedCourseBookProvider),
-          ).items
+        ? gameState.warmupQuestions(ref.read(selectedCourseBookProvider))
         : const <QuestionItem>[];
     if (widget.isAllMistakesStation) {
       final focus = gameState.pack.questionsById[
@@ -507,7 +501,9 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     }
 
     final router = GoRouter.maybeOf(context);
-    if (router != null && _hasPreviewRoute(router.configuration.routes)) {
+    if (router != null &&
+        gameState.canOpenGuide(material) &&
+        _hasPreviewRoute(router.configuration.routes)) {
       unawaited(router.push('/preview/$materialId'));
       return;
     }

@@ -175,6 +175,11 @@ void main() {
           restart: true,
         );
         final game = providers.read(gameSessionControllerProvider).requireValue;
+        expect(game.currentIsland, isNull);
+        await providers
+            .read(gameSessionControllerProvider.notifier)
+            .selectIsland(game.allIslands.single.islandId);
+        await t.pumpAndSettle();
         await _tap(t, 'island_dock_videos_btn');
         await _tap(t, 'course_book_picker');
         await _tap(t, 'course_book_g1s1');
@@ -538,6 +543,7 @@ void main() {
     expect(game().dueMistakesAt(1800000000000), isEmpty);
     expect(_key('mistake_card_$id'), findsNothing);
     expect(_key('mistake_station_clear_all_btn'), findsNothing);
+    expect(_key('mistake_empty_warmup_btn'), findsNothing);
     expect(_key('mistake_saved_notice'), findsOneWidget);
     expect(find.textContaining('装回原课程包'), findsOneWidget);
     expect(find.text('迷雾已全部清空！'), findsNothing);
@@ -569,6 +575,8 @@ void main() {
     AppGameState game() =>
         providers.read(gameSessionControllerProvider).requireValue;
     final settings = game().settings!;
+    await controller.selectIsland(game().allIslands.single.islandId);
+    await t.pumpAndSettle();
     final profileId = game().profile!.id;
     final questions = game().pack.questions;
     final review = questions.firstWhere((q) => q.subject == 'math');

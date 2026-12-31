@@ -47,6 +47,11 @@ String? questPauseReason(
     return '暂时没有要复习的错题。先试试别的任务吧！';
   }
 
+  if (game.currentIsland == null &&
+      scenario != QuestTriggerScenarios.dailyHabit) {
+    return '请先在地图上准备好 ${game.profile!.grade} 年级课程，或选择其他年级体验。';
+  }
+
   final hasActivity = switch (scenario) {
     QuestTriggerScenarios.preview =>
       game.availableMaterials.any((m) => matches(m.subject)) ||

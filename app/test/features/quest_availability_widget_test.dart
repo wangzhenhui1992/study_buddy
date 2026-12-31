@@ -40,10 +40,11 @@ void main() {
     WidgetTester t,
     Size size, {
     DailyQuestRecord? initialQuest,
+    int grade = 1,
   }) async {
     setTabletViewport(t, size: size);
     db = WebLocalGameStore();
-    await seedCompletedOnboardingProfile(db);
+    await seedCompletedOnboardingProfile(db, grade: grade);
     if (initialQuest != null) {
       await db.sessions.upsertDailyQuests([initialQuest]);
     }
@@ -83,6 +84,26 @@ void main() {
     progressCount: 1,
     updatedAt: now,
   );
+
+  testWidgets('quests wait for a matching grade or an explicit visit', (
+    t,
+  ) async {
+    await boot(t, const Size(1024, 528), grade: 3);
+    final quest = game().weeklyQuests.firstWhere(
+      (q) =>
+          game().resolvedQuestTemplatesById[q.templateId]?.triggerScenario ==
+          QuestTriggerScenarios.literacyExplore,
+    );
+    await _tap(t, 'quests_tab_weekly');
+    expect(_key('quest_paused_${quest.id}'), findsOneWidget);
+    expect(_key('quest_go_btn_${quest.id}'), findsNothing);
+    expect(find.textContaining('准备好 3 年级课程'), findsWidgets);
+    await controller.selectIsland(game().allIslands.single.islandId);
+    await t.pumpAndSettle();
+    expect(_key('quest_paused_${quest.id}'), findsNothing);
+    await _tap(t, 'quest_go_btn_${quest.id}');
+    expect(routes, [AppRoutes.literacy]);
+  });
 
   testWidgets(
     'switching off literacy pauses an existing weekly goal but keeps earned rewards',

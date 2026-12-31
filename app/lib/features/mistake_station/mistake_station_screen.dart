@@ -132,6 +132,8 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
     final evoStage = gameState.activeCompanionState?.evolutionStage ?? 1;
 
     final activeMistakes = gameState.activeMistakes;
+    final canWarmUp = activeMistakes.isEmpty &&
+        gameState.warmupQuestions(ref.watch(selectedCourseBookProvider)).isNotEmpty;
     final saved = savedReviewNotice(gameState);
     final dueMistakes = gameState.dueMistakesAt(nowMs);
     final resolvedMistakes = gameState.resolvedMistakes;
@@ -228,7 +230,7 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
                         ? _buildMistClearedStationView(
                             pack: pack,
                             savedReviews: saved.isNotEmpty,
-                            canWarmUp: gameState.practiceQuestions.isNotEmpty,
+                            canWarmUp: canWarmUp,
                             companionId: companionId,
                             evolutionStage: evoStage,
                             resolvedMistakes: resolvedMistakes,
