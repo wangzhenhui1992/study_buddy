@@ -79,7 +79,7 @@ DriftGameStorageBundle createDiskDriftBundle(File sqliteFile) {
 /// deterministic clock.
 List<Override> buildTestOverrides({
   required GameStorageBundle storage,
-  required RecordingAudioVoiceService voiceService,
+  required AudioVoiceService voiceService,
   PackAssetSource? packAssetSource,
   int Function()? clock,
   bool enablePacingTimer = false,
@@ -130,6 +130,7 @@ Future<void> seedCompletedOnboardingProfile(
   int xp = 0,
   int stardust = 0,
   int bondPoints = 15,
+  bool voiceAutoPlay = true,
   bool includeOpeningStoryPage = true,
   List<DungeonProgressRecord> initialDungeons = const <DungeonProgressRecord>[],
 }) async {
@@ -161,6 +162,7 @@ Future<void> seedCompletedOnboardingProfile(
       initialSettings: ParentSettingsRecord(
         profileId: 'profile_primary',
         enabledGrades: <int>[grade],
+        voiceAutoPlay: voiceAutoPlay,
         updatedAt: nowMs,
       ),
       initialDungeons: initialDungeons,

@@ -173,10 +173,10 @@ class _MistakeStationScreenState extends ConsumerState<MistakeStationScreen> {
 
     final voiceGreeting = VoiceScript(
       text: saved.isNotEmpty && activeMistakes.isEmpty
-          ? saved
+          ? reviewGuidance(gameState)
           : activeMistakes.isEmpty
           ? '太棒啦！所有错题迷雾都已经全部清空，你可以回地图探险或来一组轻松热身！'
-          : '现在有 ${activeMistakes.length} 道错题等着清雾，其中 ${dueMistakes.length} 道已到期。点击一键全学科清雾，把它们都变成闪亮星星吧！',
+          : activeReviewGuidance(due: dueMistakes.isNotEmpty),
       locale: 'zh-CN',
       speed: 'slow',
       audioStatus: 'tts_only',

@@ -275,13 +275,13 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     VoiceScript script,
     String packRoot, {
     PackLocation? location,
+    bool manual = false,
   }) {
-    unawaited(
-      ref.read(audioVoiceServiceProvider).speak(
-            script,
-            packRootPath: packRoot,
-            packLocation: location,
-          ),
+    ref.readAloud(
+      script,
+      manual: manual,
+      packRoot: packRoot,
+      location: location,
     );
   }
 
@@ -302,13 +302,15 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
   // A review session may alternate between questions from different packs.
   void _speakQuestion(
     QuestionItem question,
-    LoadedContentPack pack, [
+    LoadedContentPack pack, {
     VoiceScript? script,
-  ]) {
+    bool manual = false,
+  }) {
     _speakScript(
       script ?? question.prompt.voiceScript,
       pack.packRoot,
       location: pack.locationForQuestion(question.questionId),
+      manual: manual,
     );
   }
 
@@ -347,7 +349,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       _speakQuestion(
         current.currentQuestion,
         gameState.pack,
-        eval.feedbackVoice,
+        script: eval.feedbackVoice,
       );
     }
   }
@@ -394,7 +396,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
         _speakQuestion(
           current.currentQuestion,
           gameState.pack,
-          next.lastEvaluation!.feedbackVoice,
+          script: next.lastEvaluation!.feedbackVoice,
         );
       }
     } else if (isRetry) {
@@ -402,7 +404,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       final voice = next.lastEvaluation?.feedbackVoice ??
           next.lastGuidedStepEvaluation?.feedbackVoice;
       if (voice != null) {
-        _speakQuestion(current.currentQuestion, gameState.pack, voice);
+        _speakQuestion(current.currentQuestion, gameState.pack, script: voice);
       }
     } else {
       // Intermediate guided step solved -> encourage & voice next step!
@@ -413,7 +415,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
         _speakQuestion(
           current.currentQuestion,
           gameState.pack,
-          steps[nextStepIdx].voiceScript!,
+          script: steps[nextStepIdx].voiceScript!,
         );
       }
     }
@@ -436,7 +438,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
       _playSfx(SfxCue.hint, gameState.pack.packRoot);
       final hint = next.activeHint;
       if (hint != null) {
-        _speakQuestion(current.currentQuestion, gameState.pack, hint.voiceScript);
+        _speakQuestion(current.currentQuestion, gameState.pack, script: hint.voiceScript);
       }
       _scrollQuestionToTop();
       return;
@@ -610,6 +612,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                             onPressed: () => _speakScript(
                               firstSlide.voiceScript,
                               gameState.pack.packRoot,
+                              manual: true,
                               location:
                                   gameState.pack.locationForMaterial(materialId),
                             ),
@@ -939,6 +942,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
           _speakScript(
             session.dungeon.companionDialogue.victory,
             gameState.pack.packRoot,
+            manual: true,
             location:
                 gameState.pack.locationForDungeon(session.dungeon.dungeonId),
           );
@@ -1031,13 +1035,15 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                 _speakQuestion(
                   question,
                   gameState.pack,
-                  audio,
+                  script: audio,
+                  manual: true,
                 );
               },
               onSpeakScript: (script) => _speakQuestion(
                 question,
                 gameState.pack,
-                script,
+                script: script,
+                manual: true,
               ),
               onInteractionTap: () => _playSfx(
                 SfxCue.tap,
@@ -1156,7 +1162,8 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                         onSpeakHint: (script) => _speakQuestion(
                                           question,
                                           gameState.pack,
-                                          script,
+                                          script: script,
+                                          manual: true,
                                         ),
                                         onRequestNextHint: session.hasMoreHints
                                             ? () => _handleRequestHint(gameState)
@@ -1326,7 +1333,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
   }
 
   VoiceScript _emptyReviewScript(AppGameState game, MistakeAssemblyResult assembly) {
-    final saved = savedReviewNotice(game);
+    final saved = reviewGuidance(game);
     return VoiceScript(
       text: saved.isNotEmpty
           ? saved
@@ -1460,6 +1467,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
                                   onPressed: () => _speakScript(
                                     celebrationScript,
                                     gameState.pack.packRoot,
+                                    manual: true,
                                   ),
                                 ),
                               ],
@@ -1649,7 +1657,7 @@ class _PlaySessionScreenState extends ConsumerState<PlaySessionScreen> {
     final voice = VoiceSpeakerButton(
       key: const ValueKey<String>('bridge_prompt_voice_btn'),
       size: StudyBuddyColors.minButtonHeight,
-      onPressed: () => _speakQuestion(question, pack),
+      onPressed: () => _speakQuestion(question, pack, manual: true),
     );
     final label = PinyinTextDisplay(
       text: question.prompt.text,

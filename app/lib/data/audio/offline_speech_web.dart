@@ -43,14 +43,18 @@ class OfflineSpeech {
     _voice = null;
     final voices = _synthesis?.getVoices().toDart;
     if (voices != null) {
+      int? best;
       for (final voice in voices) {
+        final rank = speechLocaleRank(voice.lang, language);
         if (voice.localService == true &&
-            matchesSpeechLocale(voice.lang, language)) {
+            rank != null &&
+            (best == null || rank < best)) {
+          best = rank;
           _voice = voice;
           _rate = rate * 2;
-          return;
         }
       }
+      if (_voice != null) return;
     }
     // Some browsers publish voices after initial page load. Recheck on the
     // next narration or replay instead of speaking through a remote default.

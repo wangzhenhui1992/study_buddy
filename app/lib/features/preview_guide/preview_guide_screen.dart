@@ -167,13 +167,13 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
     VoiceScript script,
     String packRoot, {
     QuestionItem? question,
+    bool manual = false,
   }) {
-    unawaited(
-      ref.read(audioVoiceServiceProvider).speak(
-            script,
-            packRootPath: packRoot,
-            packLocation: _mediaLocation(question),
-          ),
+    ref.readAloud(
+      script,
+      manual: manual,
+      packRoot: packRoot,
+      location: _mediaLocation(question),
     );
   }
 
@@ -244,7 +244,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
     );
 
     if (action.kind == 'listen_repeat') {
-      _speak(slide.voiceScript, packRoot);
+      _speak(slide.voiceScript, packRoot, manual: true);
     } else {
       _speak(
         VoiceScript(
@@ -1000,7 +1000,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
                   VoiceSpeakerButton(
                     key: const ValueKey<String>('preview_intro_voice_btn'),
                     size: StudyBuddyColors.minButtonHeight,
-                    onPressed: () => _speak(material.companionIntro, packRoot),
+                    onPressed: () => _speak(material.companionIntro, packRoot, manual: true),
                   ),
                 ],
               ),
@@ -1035,7 +1035,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
                 VoiceSpeakerButton(
                   key: const ValueKey<String>('preview_slide_voice_btn'),
                   size: StudyBuddyColors.minButtonHeight,
-                  onPressed: () => _speak(slide.voiceScript, packRoot),
+                  onPressed: () => _speak(slide.voiceScript, packRoot, manual: true),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1641,6 +1641,7 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
                     question.prompt.voiceScript,
                     packRoot,
                     question: question,
+                    manual: true,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1799,10 +1800,10 @@ class _PreviewGuideScreenState extends ConsumerState<PreviewGuideScreen> {
               onPlayListenAudio: () {
                 final audio =
                     question.prompt.listenAudio ?? question.prompt.voiceScript;
-                _speak(audio, packRoot, question: question);
+                _speak(audio, packRoot, question: question, manual: true);
               },
               onSpeakScript: (script) =>
-                  _speak(script, packRoot, question: question),
+                  _speak(script, packRoot, question: question, manual: true),
               onInteractionTap: () => _playSfx(SfxCue.tap, packRoot),
             ),
           ],

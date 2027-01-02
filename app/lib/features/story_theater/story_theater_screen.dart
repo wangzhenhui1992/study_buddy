@@ -69,13 +69,12 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
     });
   }
 
-  void _speak(VoiceScript script, LoadedContentPack pack) {
-    unawaited(
-      ref.read(audioVoiceServiceProvider).speak(
-            script,
-            packRootPath: pack.packRoot,
-            packLocation: pack.locationForStory(widget.storyId),
-          ),
+  void _speak(VoiceScript script, LoadedContentPack pack, {bool manual = false}) {
+    ref.readAloud(
+      script,
+      manual: manual,
+      packRoot: pack.packRoot,
+      location: pack.locationForStory(widget.storyId),
     );
   }
 
@@ -532,7 +531,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                 key: const ValueKey<String>('story_replay_voice_btn'),
                 label: '听一遍',
                 size: StudyBuddyColors.minButtonHeight,
-                onPressed: () => _speak(node.voiceScript, gameState.pack),
+                onPressed: () => _speak(node.voiceScript, gameState.pack, manual: true),
               ),
             ],
           ),
@@ -812,7 +811,7 @@ class _StoryTheaterScreenState extends ConsumerState<StoryTheaterScreen> {
                         'storybook_modal_replay_btn',
                       ),
                       label: '朗读绘本页',
-                      onPressed: () => _speak(page.voiceScript, pack),
+                      onPressed: () => _speak(page.voiceScript, pack, manual: true),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

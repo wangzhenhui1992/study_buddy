@@ -7,6 +7,7 @@ import '../../domain/pacing/pacing.dart';
 import '../../domain/quests/quests.dart';
 import '../providers/providers.dart';
 import '../shared/theme/theme.dart';
+import 'parent_voice_check.dart';
 
 /// Tab 1 of [ParentHubScreen]: offline learning scope, pacing thresholds,
 /// daily quest target, audio toggles, and salted SHA-256 4-digit PIN editor.
@@ -708,8 +709,8 @@ class _ParentSettingsTabState extends ConsumerState<ParentSettingsTab> {
   Widget _buildAudioCard() {
     return _buildSectionCard(
       icon: Icons.volume_up_rounded,
-      title: '音频与语音朗读偏好',
-      subtitle: '保存后立即同步全局混音闪避与自动读题开关',
+      title: '声音与朗读',
+      subtitle: '开关调整后请点「保存设置」。试听随时可用。',
       child: Column(
         children: <Widget>[
           _buildSwitchRow(
@@ -733,11 +734,12 @@ class _ParentSettingsTabState extends ConsumerState<ParentSettingsTab> {
           _buildSwitchRow(
             switchKey: const ValueKey<String>('parent_toggle_voice_autoplay'),
             icon: Icons.record_voice_over_rounded,
-            title: '低年级自动语音朗读',
-            subtitle: '进入题目、绘本或护眼提醒时自动慢速播报',
+            title: '自动朗读',
+            subtitle: '自动读题、讲故事和提醒休息。关闭后仍可点小喇叭。',
             value: _voiceAutoPlay,
             onChanged: (v) => setState(() => _voiceAutoPlay = v),
           ),
+          const ParentVoiceCheck(),
         ],
       ),
     );

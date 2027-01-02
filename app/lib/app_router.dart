@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,6 +80,18 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
 }
 
+// Moving to another page or closing a popup ends the previous reading. A popup
+// can start its own narration immediately before it is pushed.
+class _VoiceNavigationObserver extends NavigatorObserver {
+  _VoiceNavigationObserver(this.stop);
+  final VoidCallback stop;
+
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    if (previousTopRoute != null && topRoute is PageRoute) stop();
+  }
+}
+
 /// Application GoRouter implementing the exact boot & onboarding redirect flow
 /// from `design.md`, all M2 learning scenario routes, and M3 camp/parent routes
 /// with a strict Parent Gate token guard on `/parent`.
@@ -94,6 +108,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   final router = GoRouter(
     initialLocation: AppRoutes.boot,
+    observers: [
+      _VoiceNavigationObserver(
+        () => unawaited(ref.read(audioVoiceServiceProvider).stop()),
+      ),
+    ],
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
       final location = state.matchedLocation;

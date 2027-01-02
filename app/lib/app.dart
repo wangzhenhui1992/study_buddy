@@ -7,6 +7,7 @@ import 'app_router.dart';
 import 'features/pacing/pacing.dart';
 import 'features/providers/providers.dart';
 import 'features/shared/theme/theme.dart';
+import 'features/shared/voice_notice.dart';
 
 /// Root widget applying Study Buddy's warm picture-book theme, GoRouter
 /// navigation tree, global eye-care/daily-limit [PacingGuardOverlay], and
@@ -38,6 +39,7 @@ class _StudyBuddyAppState extends ConsumerState<StudyBuddyApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       unawaited(ref.read(audioVoiceServiceProvider).stop());
     }
@@ -52,6 +54,7 @@ class _StudyBuddyAppState extends ConsumerState<StudyBuddyApp>
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    final voice = ref.watch(audioVoiceServiceProvider);
     final bool enablePacingTimer = widget.enablePacingTimer ??
         ref.watch(pacingPeriodicTimerEnabledProvider);
     return MaterialApp.router(
@@ -59,9 +62,12 @@ class _StudyBuddyAppState extends ConsumerState<StudyBuddyApp>
       debugShowCheckedModeBanner: false,
       theme: buildStudyBuddyTheme(),
       routerConfig: router,
-      builder: (context, child) => PacingGuardOverlay(
-        enablePeriodicTimer: enablePacingTimer,
-        child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => VoiceNotice(
+        service: voice,
+        child: PacingGuardOverlay(
+          enablePeriodicTimer: enablePacingTimer,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
     );
   }

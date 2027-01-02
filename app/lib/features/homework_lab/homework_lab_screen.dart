@@ -151,13 +151,12 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
     return id == null ? null : pack?.locationForQuestion(id);
   }
 
-  void _speak(VoiceScript script, String packRoot) {
-    unawaited(
-      ref.read(audioVoiceServiceProvider).speak(
-            script,
-            packRootPath: packRoot,
-            packLocation: _activeQuestionLocation,
-          ),
+  void _speak(VoiceScript script, String packRoot, {bool manual = false}) {
+    ref.readAloud(
+      script,
+      manual: manual,
+      packRoot: packRoot,
+      location: _activeQuestionLocation,
     );
   }
 
@@ -1079,7 +1078,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                         key: const ValueKey<String>('homework_prompt_voice_btn'),
                         size: StudyBuddyColors.minButtonHeight,
                         onPressed: () =>
-                            _speak(question.prompt.voiceScript, pack.packRoot),
+                            _speak(question.prompt.voiceScript, pack.packRoot, manual: true),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -1122,7 +1121,7 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                       hintL1Penalty: false,
                       companionId: companionId,
                       compact: compact,
-                      onSpeakHint: (script) => _speak(script, pack.packRoot),
+                      onSpeakHint: (script) => _speak(script, pack.packRoot, manual: true),
                       onRequestNextHint: HintLadderUtils.nextLockedHint(
                                 question.hintLadder,
                                 _revealedHintLevel,
@@ -1182,9 +1181,9 @@ class _HomeworkLabScreenState extends ConsumerState<HomeworkLabScreen> {
                     onPlayListenAudio: () {
                       final audio = question.prompt.listenAudio ??
                           question.prompt.voiceScript;
-                      _speak(audio, pack.packRoot);
+                      _speak(audio, pack.packRoot, manual: true);
                     },
-                    onSpeakScript: (script) => _speak(script, pack.packRoot),
+                    onSpeakScript: (script) => _speak(script, pack.packRoot, manual: true),
                     onInteractionTap: () => _playSfx(SfxCue.tap, pack.packRoot),
                   ),
                 ],

@@ -6,3 +6,4 @@ app/assets/licenses/CC-BY-NC-4.0.txt -text whitespace=-blank-at-eof
 content/extensions/references.json text eol=lf
 app/assets/grade_library/catalog.json text eol=lf
 app/assets/grade_library/*.sbp binary
+app/assets/voice/*.bin binary

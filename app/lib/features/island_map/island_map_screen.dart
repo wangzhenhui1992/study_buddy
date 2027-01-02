@@ -1382,11 +1382,7 @@ class IslandMapScreen extends ConsumerWidget {
       speed: 'slow',
       audioStatus: 'tts_only',
     );
-    unawaited(
-      ref
-          .read(audioVoiceServiceProvider)
-          .speak(voiceScript, packRootPath: gameState.pack.packRoot),
-    );
+    ref.readAloud(voiceScript, manual: false, packRoot: gameState.pack.packRoot);
 
     final companionId =
         gameState.profile?.activeCompanionId ??

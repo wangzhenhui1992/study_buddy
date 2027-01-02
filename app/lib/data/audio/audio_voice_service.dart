@@ -5,9 +5,13 @@ import 'audio_ducking_controller.dart';
 enum VoicePlaybackChannel {
   assetAudio,
   localFileAudio,
+  bundledAudio,
   tts,
   silentFallback,
 }
+
+/// Only UI state travels on this stream, never a script or system error.
+enum VoicePlaybackEvent { started, stopped, unavailable }
 
 /// Gentle, child-friendly interactive sound-effect cues.
 enum SfxCue {
@@ -26,12 +30,14 @@ class VoicePlaybackResult {
     required this.spokenText,
     this.resolvedAssetPath,
     this.errorMessage,
+    this.interrupted = false,
   });
 
   final VoicePlaybackChannel channel;
   final String spokenText;
   final String? resolvedAssetPath;
   final String? errorMessage;
+  final bool interrupted;
 }
 
 class SfxPlaybackResult {
@@ -50,15 +56,11 @@ class SfxPlaybackResult {
   final String? fallbackReason;
 }
 
-/// Dual-track offline voice + SFX service contract:
-/// 1. Prefer bundled offline audio assets or extracted local `.sbp` audio files
-///    (`just_audio`) when `audioStatus == 'ready'`
-/// 2. Fall back to offline device TTS (`flutter_tts`)
-/// 3. Automatically duck BGM via [AudioDuckingController] during speech and
-///    restore in `finally`
-/// 4. Play gentle interactive [SfxCue] cues safely without blocking UI or
-///    interrupting active voice narration.
+/// Play a ready pack recording, an exact built-in reading or a verified local
+/// voice. Music ducks for the whole request. SFX use an independent player.
 abstract class AudioVoiceService {
+  Stream<VoicePlaybackEvent> get playbackEvents;
+
   bool get isSpeaking;
 
   AudioDuckingController get duckingController;
@@ -69,6 +71,7 @@ abstract class AudioVoiceService {
     VoiceScript script, {
     String? packRootPath,
     PackLocation? packLocation,
+    bool notifyUnavailable = true,
   });
 
   Future<SfxPlaybackResult> playSfx(
@@ -105,6 +108,9 @@ class RecordingAudioVoiceService implements AudioVoiceService {
   bool _speaking = false;
 
   @override
+  Stream<VoicePlaybackEvent> get playbackEvents => const Stream.empty();
+
+  @override
   bool get isSpeaking => _speaking;
 
   @override
@@ -115,6 +121,7 @@ class RecordingAudioVoiceService implements AudioVoiceService {
     VoiceScript script, {
     String? packRootPath,
     PackLocation? packLocation,
+    bool notifyUnavailable = true,
   }) async {
     _speaking = true;
     duckingController.beginVoice();

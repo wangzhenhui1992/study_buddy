@@ -10,37 +10,39 @@ import 'offline_speech_locale.dart';
 class OfflineSpeech {
   FlutterTts? _tts;
 
-  Map<String, String> _selectVoice(Object? voices, String language) {
-    if (voices is List) {
-      final entries = voices.whereType<Map>().toList();
-      for (final voice in entries) {
-        final name = voice['name'];
-        final locale = voice['locale'];
-        final network = voice['network_required'];
-        final features = voice['features'];
-        if (name is! String ||
-            name.trim().isEmpty ||
-            locale is! String ||
-            !matchesSpeechLocale(locale, language) ||
-            (network != '0' && network != 0) ||
-            features is! String ||
-            features.toLowerCase().contains('notinstalled') ||
-            features.toLowerCase().contains('networktts')) {
-          continue;
-        }
-        // The plugin looks up the first match by name and locale only.
-        if (entries.any(
-          (other) =>
-              !identical(other, voice) &&
-              other['name'] == name &&
-              other['locale'] == locale,
-        )) {
-          continue;
-        }
-        return {'name': name, 'locale': locale};
-      }
+  List<Map<String, String>> _candidates(Object? voices, String language) {
+    if (voices is! List) return const [];
+    final entries = voices.whereType<Map>();
+    final counts = <(Object?, Object?), int>{};
+    for (final voice in entries) {
+      // Android selects the first matching (name, locale). An ambiguous pair
+      // could select an uninstalled or network-only voice.
+      final key = (voice['name'], voice['locale']);
+      counts[key] = (counts[key] ?? 0) + 1;
     }
-    throw StateError('No verified offline voice');
+    final candidates = <Map<String, String>>[];
+    for (final voice in entries) {
+      final name = voice['name'];
+      final locale = voice['locale'];
+      final network = voice['network_required'];
+      final features = voice['features'];
+      if (name is! String ||
+          name.trim().isEmpty ||
+          locale is! String ||
+          speechLocaleRank(locale, language) == null ||
+          (network != '0' && network != 0) ||
+          features is! String ||
+          features.toLowerCase().contains('notinstalled') ||
+          features.toLowerCase().contains('networktts') ||
+          counts[(name, locale)] != 1) {
+        continue;
+      }
+      candidates.add({'name': name, 'locale': locale});
+    }
+    int rank(Map<String, String> v) =>
+        speechLocaleRank(v['locale']!, language)!;
+    candidates.sort((a, b) => rank(a).compareTo(rank(b)));
+    return candidates;
   }
 
   Future<void> prepare(
@@ -52,11 +54,24 @@ class OfflineSpeech {
       throw UnsupportedError('Offline speech unavailable');
     }
     final tts = _tts ??= FlutterTts();
-    final voice = _selectVoice(await tts.getVoices, language);
-    if (!current()) return;
-    if (await tts.isLanguageInstalled(voice['locale']!) != true) {
-      throw StateError('Local language data unavailable');
+    final voices = _candidates(await tts.getVoices, language);
+    var selected = false;
+    for (final voice in voices) {
+      if (!current()) return;
+      try {
+        final tag = voice['locale']!.replaceAll('_', '-');
+        if (await tts.isLanguageInstalled(tag) != true) continue;
+        if (!current()) return;
+        // setLanguage would reset the verified voice to the system default.
+        if (await tts.setVoice(voice) == 1) {
+          selected = true;
+          break;
+        }
+      } catch (_) {
+        // A stale entry must not hide the next verified local candidate.
+      }
     }
+    if (!selected) throw StateError('No verified offline voice');
     if (!current()) return;
     if (await tts.awaitSpeakCompletion(true) != 1) {
       throw StateError('Speech completion unavailable');
@@ -67,11 +82,6 @@ class OfflineSpeech {
     await tts.setVolume(1.0);
     if (!current()) return;
     await tts.setPitch(1.05);
-    if (!current()) return;
-    // setLanguage would reset the explicit voice to the locale's default.
-    if (await tts.setVoice(voice) != 1) {
-      throw StateError('Cannot select local voice');
-    }
   }
 
   Future<void> speak(String text) async {

@@ -62,12 +62,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _selectedCompanionId = companion.companionId;
       _submitErrorMessage = null;
     });
-    unawaited(
-      ref.read(audioVoiceServiceProvider).speak(
-            companion.greetingVoice,
-            packRootPath: packRoot,
-          ),
-    );
+    ref.readAloud(companion.greetingVoice, manual: false, packRoot: packRoot);
   }
 
   Future<void> _submitProfile(AppGameState gameState) async {

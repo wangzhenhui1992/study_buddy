@@ -1,6 +1,6 @@
 # 学伴冒险客户端
 
-本地横屏 Flutter 应用，支持 Android 和 Web。家庭内部安装、分册目录、样片、外部备份和升级方法见[家庭指南](../docs/RELEASE.md)。当前两种 APK 使用相同调试证书，仅限内部验收。
+本地横屏 Flutter 应用，支持 Android 和 Web。家庭内部安装、分册目录、样片、外部备份和升级方法见[家庭指南](../docs/RELEASE.md)。当前各架构的 APK 使用同一调试证书，仅限内部验收。
 
 ## 开发与复验
 
@@ -11,6 +11,8 @@ npm ci --prefix tools/content-kit
 node scripts/sync-starter-pack.mjs --check
 node --test --test-isolation=none scripts/curriculum/*.test.mjs
 node scripts/build-grade-packs.mjs --check
+python3 -B -m unittest discover -s scripts/voice
+python3 -B scripts/voice/bank.py --check
 cd app
 flutter pub get --enforce-lockfile
 flutter analyze --no-pub
@@ -30,9 +32,31 @@ python3 -B scripts/qa/check_release.py
 - [自动化和设备验收记录](../docs/QA.md)
 - [离线签名和交付流程](../docs/RELEASE.md)
 
+## 单架构验收包
+
+从已验证的通用 Release 制作小米 Pad 等设备的单架构 APK，保留通用版的版本号和构建号。仅限掌握本项目内部签名的维护者使用。请在本地把原调试密钥路径放入 `INTERNAL_STORE`，通过安全的环境变量 `STUDY_BUDDY_KEYSTORE_PASS` 提供密码。请勿提交密钥或密码。使用空目录存放输出。
+
+```sh
+python3 -B scripts/release/package_android.py --keystore "$INTERNAL_STORE" --out app/build/per-abi
+python3 -B scripts/qa/check_release.py \
+  --arm64 app/build/per-abi/StudyBuddy-1.3.1-arm64.apk \
+  --armv7 app/build/per-abi/StudyBuddy-1.3.1-armv7.apk \
+  --x86-64 app/build/per-abi/StudyBuddy-1.3.1-x86_64.apk
+```
+
+仅需一份时可以传 `--variant arm64`，验收时只加 `--arm64` 一项。`scripts/release/assemble.py` 接受相同的三项安装包参数，打包前会再次比对版本、签名、架构、文件和权限。
+
+## 离线朗读
+
+普通构建直接打包 `assets/voice/`。变更课程或读法时，请参照[制作说明](../scripts/voice/README.md)更新资源并用 `--decode` 再验一次。应用运行时只需要已有的本地音频播放器。家长可在「配置中心 → 声音与朗读」试听。见[设备排查记录](../docs/VOICE.md)。
+
+Web 构建后，用 Python Playwright 与 Chromium 从仓库根目录运行 `python3 -B scripts/qa/web_voice_smoke.py`。测试使用独立档案、本机静态文件与触屏事件。正常流程检查播放器收到了正确的短录音，损坏索引流程检查读不到时的界面反馈。不会读取孩子的档案或录音。
+
+保留 1.3.0 Web 交付包时，解压后运行 `python3 -B scripts/qa/web_voice_upgrade.py --previous /path/to/1.3.0/web`。它在同一浏览器地址上先用 1.3.0 建档、安装三年级、学习一课、保存关闭自动朗读的偏好，然后换成新版本，检查进度、手动播放和重听提示。
+
 ## 验证旧版课程升级
 
-常规测试使用随应用 1.3.0 发布的 1.2.0 年级包。在仓库根目录分别导出应用 1.1.0 和 1.2.1 的五份旧包，可额外复测两代课程升级、错题与重启。保留旧版 Web 静态目录时也可在同一回环地址复测实际浏览器中的版本切换。
+常规测试使用随应用 1.3.1 发布的 1.2.0 年级包。在仓库根目录分别导出应用 1.1.0 和 1.2.1 的五份旧包，可额外复测两代课程升级、错题与重启。保留旧版 Web 静态目录时也可在同一回环地址复测实际浏览器中的版本切换。
 
 ```sh
 previous="$(mktemp -d)"
@@ -83,7 +107,7 @@ python3 -B scripts/qa/check_workbooks.py app/build/workbooks
 
 ## 从同一通用包生成平板验收版
 
-在仓库根目录执行。此流程适用于当前最低 API 24 的 1.3.0 构建，保留通用版的包名、版本号和构建号，仅排除两套非 ARM64 动态库。不要改动通用包。设置 `ANDROID_HOME`，用 `SIGNING_STORE` 和 `SIGNING_ALIAS` 指向签署通用包的本地密钥库和别名。按签名工具提示在本机输入口令。私钥及口令均不随源码或安装包分发。
+在仓库根目录执行。此流程适用于当前最低 API 24 的 1.3.1 构建，保留通用版的包名、版本号和构建号，仅排除两套非 ARM64 动态库。不要改动通用包。设置 `ANDROID_HOME`，用 `SIGNING_STORE` 和 `SIGNING_ALIAS` 指向签署通用包的本地密钥库和别名。按签名工具提示在本机输入口令。私钥及口令均不随源码或安装包分发。
 
 ```sh
 set -eu
@@ -108,8 +132,8 @@ PY
 "$tools/apksigner" sign --ks "$SIGNING_STORE" --ks-key-alias "$SIGNING_ALIAS" \
     --v1-signing-enabled false --v2-signing-enabled true \
     --v3-signing-enabled false --v4-signing-enabled false \
-    --out "$temp/StudyBuddy-1.3.0-arm64.apk" "$temp/arm64-aligned.apk"
-python3 -B scripts/qa/check_release.py --arm64 "$temp/StudyBuddy-1.3.0-arm64.apk"
+    --out "$temp/StudyBuddy-1.3.1-arm64.apk" "$temp/arm64-aligned.apk"
+python3 -B scripts/qa/check_release.py --arm64 "$temp/StudyBuddy-1.3.1-arm64.apk"
 ```
 
 只有证书相同的包才能覆盖此验收版。换环境后自动生成的调试证书通常不同。对外上架前应规划独立的正式签名与升级流程。

@@ -18,7 +18,7 @@ abstract class LocalAssetAudioDriver {
   Future<void> dispose();
 }
 
-/// A data payload can never select an external host or a path on disk.
+/// Data for a short recording or cue cannot select an external host or file.
 abstract interface class MemorySfxDriver implements LocalAssetAudioDriver {
   Future<void> playMemoryCue(UriData clip);
 }
@@ -35,6 +35,9 @@ abstract class OfflineTtsDriver {
 typedef AssetExistsChecker = Future<bool> Function(String assetPath);
 
 class JustAudioAssetDriver implements MemorySfxDriver {
+  JustAudioAssetDriver({this.loadTimeout = const Duration(seconds: 5)});
+
+  final Duration loadTimeout;
   AudioPlayer? _player;
   int _generation = 0;
 
@@ -58,7 +61,7 @@ class JustAudioAssetDriver implements MemorySfxDriver {
     final player = _ensurePlayer();
     await player.stop();
     if (generation != _generation) return;
-    await load(player);
+    await load(player).timeout(loadTimeout);
     if (generation == _generation) await player.play();
   }
 
@@ -128,22 +131,32 @@ class FlutterTtsOfflineDriver implements OfflineTtsDriver {
   }
 }
 
-/// Production dual-track offline voice service (`just_audio` -> `flutter_tts` -> silent fallback)
-/// integrated with [AudioDuckingController] and a non-blocking dedicated SFX channel.
+typedef _Recording = ({
+  VoicePlaybackChannel channel,
+  String? path,
+  Future<void> Function() play,
+});
+
+/// Offline narration with one cancellable player and independent sound effects.
 class AudioVoiceImpl implements AudioVoiceService {
   AudioVoiceImpl({
     LocalAssetAudioDriver? assetDriver,
     LocalAssetAudioDriver? sfxDriver,
     OfflineTtsDriver? ttsDriver,
     AssetExistsChecker? assetExists,
+    this.lookupReading,
     this.fileExists,
     AudioDuckingController? duckingController,
     this.defaultPackRoot = kBuiltinStarterPackRoot,
-  })  : _assetDriver = assetDriver ?? JustAudioAssetDriver(),
-        _sfxDriver = sfxDriver ?? JustAudioAssetDriver(),
-        _ttsDriver = ttsDriver ?? FlutterTtsOfflineDriver(),
-        _assetExists = assetExists ?? bundledAssetLookup(rootBundle),
-        _duckingController = duckingController ?? AudioDuckingController() {
+  }) : // A cold Android media service can take over five seconds to start
+       // the first decoder. Keep sound effects short and narration cancellable.
+       _assetDriver =
+           assetDriver ??
+           JustAudioAssetDriver(loadTimeout: const Duration(seconds: 15)),
+       _sfxDriver = sfxDriver ?? JustAudioAssetDriver(),
+       _ttsDriver = ttsDriver ?? FlutterTtsOfflineDriver(),
+       _assetExists = assetExists ?? bundledAssetLookup(rootBundle),
+       _duckingController = duckingController ?? AudioDuckingController() {
     _duckingController.addSfxMuteListener(_muteSfx);
   }
 
@@ -151,6 +164,7 @@ class AudioVoiceImpl implements AudioVoiceService {
   final LocalAssetAudioDriver _sfxDriver;
   final OfflineTtsDriver _ttsDriver;
   final AssetExistsChecker _assetExists;
+  final Future<UriData?> Function(VoiceScript)? lookupReading;
   final AssetExistsChecker? fileExists;
   final AudioDuckingController _duckingController;
   final String defaultPackRoot;
@@ -160,6 +174,11 @@ class AudioVoiceImpl implements AudioVoiceService {
   bool _isSpeaking = false;
   bool _disposed = false;
   int _generation = 0;
+  Completer<void>? _cancel;
+  final _events = StreamController<VoicePlaybackEvent>.broadcast();
+
+  @override
+  Stream<VoicePlaybackEvent> get playbackEvents => _events.stream;
 
   @override
   bool get isSpeaking => _isSpeaking;
@@ -175,6 +194,7 @@ class AudioVoiceImpl implements AudioVoiceService {
     VoiceScript script, {
     String? packRootPath,
     PackLocation? packLocation,
+    bool notifyUnavailable = true,
   }) async {
     final trimmed = script.text.trim();
     if (trimmed.isEmpty) {
@@ -187,110 +207,141 @@ class AudioVoiceImpl implements AudioVoiceService {
     final interrupted = VoicePlaybackResult(
       channel: VoicePlaybackChannel.silentFallback,
       spokenText: trimmed,
+      interrupted: true,
     );
     if (_disposed) return interrupted;
     final generation = ++_generation;
-    await _stopDrivers();
-    if (generation != _generation) return interrupted;
+    _events.add(VoicePlaybackEvent.started);
+    bool current() => generation == _generation;
+    await _stopDrivers(replacing: true);
+    if (!current()) return interrupted;
+    final cancel = _cancel = Completer<void>();
+    if (!_isSpeaking) _duckingController.beginVoice();
     _isSpeaking = true;
-    _duckingController.beginVoice();
+
+    // Complete promptly even if a platform call never acknowledges a stop.
+    Future<T> waitFor<T>(Future<T> work, Duration limit) => Future.any([
+      work,
+      cancel.future.then<T>((_) => throw StateError('Interrupted')),
+    ]).timeout(limit);
 
     try {
-      // Track 1: Pre-generated offline audio (local external `.sbp` file or
-      // bundled Flutter asset) if marked ready and present.
-      if (script.hasReadyAudio) {
-        final rawAudioPath = script.audioPath!;
-        if (packLocation != null) {
-          try {
-            switch (packLocation.kind) {
-              case PackLocationKind.localDirectory:
-                final resolvedFilePath = packLocation.resolvePath(rawAudioPath);
-                final exists = fileExists != null
-                    ? await fileExists!(resolvedFilePath)
-                    : await packLocation.exists(rawAudioPath);
-                if (generation != _generation) return interrupted;
-                if (exists) {
-                  await _assetDriver.playFile(resolvedFilePath);
-                  if (generation != _generation) return interrupted;
-                  return VoicePlaybackResult(
-                    channel: VoicePlaybackChannel.localFileAudio,
-                    spokenText: trimmed,
-                    resolvedAssetPath: resolvedFilePath,
-                  );
-                }
-              case PackLocationKind.builtinAsset:
-                final resolvedAssetPath =
-                    packLocation.resolvePath(rawAudioPath);
-                final exists = await _assetExists(resolvedAssetPath);
-                if (generation != _generation) return interrupted;
-                if (exists) {
-                  await _assetDriver.playAsset(resolvedAssetPath);
-                  if (generation != _generation) return interrupted;
-                  return VoicePlaybackResult(
-                    channel: VoicePlaybackChannel.assetAudio,
-                    spokenText: trimmed,
-                    resolvedAssetPath: resolvedAssetPath,
-                  );
-                }
-              case PackLocationKind.inMemoryBytes:
-                // Web / in-memory external packs have no local disk path for
-                // `just_audio.setFilePath`; fall through cleanly to offline TTS.
-                break;
-            }
-          } catch (_) {
-            // Fall through cleanly to offline device TTS.
-          }
-        } else {
-          final resolvedPath = _resolveAudioAssetPath(
-            rawAudioPath,
-            packRootPath ?? defaultPackRoot,
+      for (final pack in [true, false]) {
+        if (!current()) return interrupted;
+        if (pack && !script.hasReadyAudio) continue;
+        try {
+          final item = await waitFor(
+            pack
+                ? _packRecording(script.audioPath!, packLocation, packRootPath)
+                : _bundledRecording(script),
+            const Duration(seconds: 6),
           );
-          try {
-            final exists = await _assetExists(resolvedPath);
-            if (generation != _generation) return interrupted;
-            if (exists) {
-              await _assetDriver.playAsset(resolvedPath);
-              if (generation != _generation) return interrupted;
-              return VoicePlaybackResult(
-                channel: VoicePlaybackChannel.assetAudio,
-                spokenText: trimmed,
-                resolvedAssetPath: resolvedPath,
-              );
-            }
-          } catch (_) {
-            // Fall through cleanly to offline device TTS.
-          }
+          if (!current()) return interrupted;
+          if (item == null) continue;
+          await waitFor(item.play(), const Duration(seconds: 60));
+          if (!current()) return interrupted;
+          return VoicePlaybackResult(
+            channel: item.channel,
+            spokenText: trimmed,
+            resolvedAssetPath: item.path,
+          );
+        } catch (_) {
+          if (!current()) return interrupted;
+          // Invalidate any delayed load before trying another local source.
+          await _safelyStop(_assetDriver.stop);
         }
       }
 
-      // Track 2: Local device offline TTS with child-friendly speech rate.
-      if (generation != _generation) return interrupted;
+      if (!current()) return interrupted;
       try {
-        await _ttsDriver.speak(
-          text: trimmed,
-          language: mapTtsLocale(script.locale),
-          speechRate: mapSpeechRate(script.speed),
+        await waitFor(
+          _ttsDriver.speak(
+            text: trimmed,
+            language: mapTtsLocale(script.locale),
+            speechRate: mapSpeechRate(script.speed),
+          ),
+          const Duration(seconds: 95),
         );
-        if (generation != _generation) return interrupted;
+        if (!current()) return interrupted;
         return VoicePlaybackResult(
           channel: VoicePlaybackChannel.tts,
           spokenText: trimmed,
         );
-      } catch (err) {
-        // Track 3: Safe silent fallback so missing TTS engines never block UI.
+      } catch (_) {
+        if (!current()) return interrupted;
+        await _safelyStop(_ttsDriver.stop);
+        if (!current()) return interrupted;
+        if (notifyUnavailable) _events.add(VoicePlaybackEvent.unavailable);
         return VoicePlaybackResult(
           channel: VoicePlaybackChannel.silentFallback,
           spokenText: trimmed,
-          errorMessage: err.toString(),
+          errorMessage: 'offline_voice_unavailable',
         );
       }
     } finally {
-      // A cancelled utterance must not undo a newer utterance's ducking.
-      if (generation == _generation) {
+      if (current()) {
+        _cancel = null;
         _isSpeaking = false;
         _duckingController.endVoice();
       }
     }
+  }
+
+  Future<_Recording?> _bundledRecording(VoiceScript script) async {
+    final driver = _assetDriver;
+    if (driver is! MemorySfxDriver) return null;
+    final data = await lookupReading?.call(script);
+    if (data == null) return null;
+    return (
+      channel: VoicePlaybackChannel.bundledAudio,
+      path: null,
+      play: () => driver.playMemoryCue(data),
+    );
+  }
+
+  /// Resolve first, play only if the originating request is still active.
+  Future<_Recording?> _packRecording(
+    String relative,
+    PackLocation? pack,
+    String? root,
+  ) async {
+    if (pack != null && pack.isInMemoryBytes) {
+      final driver = _assetDriver;
+      if (driver is! MemorySfxDriver) return null;
+      final bytes = pack.tryReadBytesSync(relative, maxBytes: 2 * 1024 * 1024);
+      if (bytes == null || bytes.length < 12) return null;
+      final header = ByteData.sublistView(bytes);
+      final mime = switch (header.getUint32(0)) {
+        0x4f676753 => 'audio/ogg',
+        0x52494646 when header.getUint32(8) == 0x57415645 => 'audio/wav',
+        _ when _hasMp3Frame(bytes) => 'audio/mpeg',
+        _ => null,
+      };
+      if (mime == null) return null;
+      final clip = UriData.fromBytes(bytes, mimeType: mime);
+      return (
+        channel: VoicePlaybackChannel.assetAudio,
+        path: pack.resolvePath(relative),
+        play: () => driver.playMemoryCue(clip),
+      );
+    }
+    final path =
+        pack?.resolvePath(relative) ??
+        _resolveAudioAssetPath(relative, root ?? defaultPackRoot);
+    if (pack != null && pack.isLocalDirectory) {
+      if (!await (fileExists?.call(path) ?? pack.exists(relative))) return null;
+      return (
+        channel: VoicePlaybackChannel.localFileAudio,
+        path: path,
+        play: () => _assetDriver.playFile(path),
+      );
+    }
+    if (!await _assetExists(path)) return null;
+    return (
+      channel: VoicePlaybackChannel.assetAudio,
+      path: path,
+      play: () => _assetDriver.playAsset(path),
+    );
   }
 
   void _muteSfx() {
@@ -314,7 +365,9 @@ class AudioVoiceImpl implements AudioVoiceService {
   static bool _hasMp3Frame(Uint8List data) {
     var offset = 0;
     if (data.length >= 10 &&
-        data[0] == 0x49 && data[1] == 0x44 && data[2] == 0x33) {
+        data[0] == 0x49 &&
+        data[1] == 0x44 &&
+        data[2] == 0x33) {
       var size = 0;
       for (var i = 6; i < 10; i++) {
         if (data[i] >= 128) return false;
@@ -339,7 +392,9 @@ class AudioVoiceImpl implements AudioVoiceService {
   }) async {
     final generation = ++_sfxGeneration;
     bool current() =>
-        !_disposed && generation == _sfxGeneration && _duckingController.sfxEnabled;
+        !_disposed &&
+        generation == _sfxGeneration &&
+        _duckingController.sfxEnabled;
 
     final fileName = sfxAssetFileName(cue);
     final relative = 'assets/sfx/$fileName';
@@ -352,7 +407,10 @@ class AudioVoiceImpl implements AudioVoiceService {
         final path = bundled
             ? common
             : packLocation?.resolvePath(relative) ??
-                _resolveAudioAssetPath(relative, packRootPath ?? defaultPackRoot);
+                  _resolveAudioAssetPath(
+                    relative,
+                    packRootPath ?? defaultPackRoot,
+                  );
         if (!bundled && packLocation != null && packLocation.isInMemoryBytes) {
           final driver = _sfxDriver;
           if (driver is! MemorySfxDriver) continue;
@@ -403,28 +461,39 @@ class AudioVoiceImpl implements AudioVoiceService {
   @override
   Future<void> stop() {
     _generation++;
+    if (!_events.isClosed) _events.add(VoicePlaybackEvent.stopped);
     return _stopDrivers();
   }
 
-  Future<void> _stopDrivers() async {
-    _isSpeaking = false;
-    _duckingController.resetVoice();
-    Future<void> safely(Future<void> Function() stop) async {
-      try {
-        await stop().timeout(const Duration(seconds: 1));
-      } catch (_) {
-        // A broken platform channel must not block the other audio driver.
-      }
+  static Future<void> _safelyStop(Future<void> Function() stop) async {
+    try {
+      await stop().timeout(const Duration(seconds: 1));
+    } catch (_) {
+      // A broken platform channel must not block the other audio driver.
     }
-    await Future.wait([safely(_assetDriver.stop), safely(_ttsDriver.stop)]);
+  }
+
+  Future<void> _stopDrivers({bool replacing = false}) async {
+    _cancel?.complete();
+    _cancel = null;
+    if (!replacing && _isSpeaking) {
+      _isSpeaking = false;
+      _duckingController.endVoice();
+    }
+    await Future.wait([
+      _safelyStop(_assetDriver.stop),
+      _safelyStop(_ttsDriver.stop),
+    ]);
   }
 
   @override
   Future<void> dispose() async {
+    if (_disposed) return;
     _disposed = true;
     _duckingController.removeSfxMuteListener(_muteSfx);
     _muteSfx();
     await stop();
+    unawaited(_events.close());
     try {
       await _assetDriver.dispose();
     } catch (_) {
@@ -475,7 +544,9 @@ class AudioVoiceImpl implements AudioVoiceService {
     if (audioPath.startsWith('$packRoot/')) {
       return audioPath;
     }
-    final clean = audioPath.startsWith('/') ? audioPath.substring(1) : audioPath;
+    final clean = audioPath.startsWith('/')
+        ? audioPath.substring(1)
+        : audioPath;
     return '$packRoot/$clean';
   }
 }

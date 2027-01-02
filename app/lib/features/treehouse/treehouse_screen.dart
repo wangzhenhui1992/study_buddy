@@ -148,13 +148,17 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
       ?.pack
       .locationForEntity(entityId);
 
-  void _playVoice(VoiceScript script, String packRoot, String ownerId) {
-    unawaited(
-      ref.read(audioVoiceServiceProvider).speak(
-            script,
-            packRootPath: packRoot,
-            packLocation: _locationFor(ownerId),
-          ),
+  void _playVoice(
+    VoiceScript script,
+    String packRoot,
+    String ownerId, {
+    bool manual = false,
+  }) {
+    ref.readAloud(
+      script,
+      manual: manual,
+      packRoot: packRoot,
+      location: _locationFor(ownerId),
     );
   }
 
@@ -183,7 +187,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
     });
     unawaited(_hopController.forward(from: 0));
     _playSfx(SfxCue.tap, packRoot);
-    _playVoice(petTapScript, packRoot, companion.companionId);
+    _playVoice(petTapScript, packRoot, companion.companionId, manual: true);
   }
 
   Future<void> _handleFeedSnack({
@@ -545,7 +549,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
                           ),
                           label: '重听朗读',
                           onPressed: () =>
-                              _playVoice(page.voiceScript, packRoot, page.pageId),
+                              _playVoice(page.voiceScript, packRoot, page.pageId, manual: true),
                         ),
                         const Spacer(),
                         TactileGameButton(
@@ -2428,7 +2432,7 @@ class _TreehouseScreenState extends ConsumerState<TreehouseScreen>
                       ),
                       size: StudyBuddyColors.minButtonHeight,
                       onPressed: () =>
-                          _playVoice(page.voiceScript, packRoot, page.pageId),
+                          _playVoice(page.voiceScript, packRoot, page.pageId, manual: true),
                     ),
                   ],
                 ),

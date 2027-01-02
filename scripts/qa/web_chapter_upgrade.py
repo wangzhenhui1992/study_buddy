@@ -177,7 +177,7 @@ def main():
     }
     if not args.previous_only:
         report["version"] = json.loads((current / "version.json").read_bytes())
-        assert report["version"]["version"] == "1.3.0"
+        assert report["version"]["version"] == "1.3.1"
         report["current_js"] = sha256((current / "main.dart.js").read_bytes()).hexdigest()
         new_book = grade_book(current, grade)
         assert new_book["pack_id"] == old_book["pack_id"] and new_book["version"] == "1.2.0"

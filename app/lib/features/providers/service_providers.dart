@@ -6,6 +6,7 @@ import '../../content_engine/content_engine.dart';
 import '../../data/audio/audio_ducking_controller.dart';
 import '../../data/audio/audio_voice_impl.dart';
 import '../../data/audio/audio_voice_service.dart';
+import '../../data/audio/bundled_voice_bank.dart';
 import '../../data/audio/map_music.dart';
 import '../../data/backup/backup_service.dart';
 import '../../data/media/media.dart';
@@ -119,9 +120,10 @@ final mapMusicProvider = Provider<MapMusic>((ref) {
   return music;
 });
 
-/// Dual-track offline voice + SFX service (`just_audio` -> `flutter_tts` -> silent fallback).
+/// One lazily loaded bank across the starter course and all grade libraries.
 final audioVoiceServiceProvider = Provider<AudioVoiceService>((ref) {
   final service = AudioVoiceImpl(
+    lookupReading: BundledVoiceBank().lookup,
     duckingController: ref.watch(audioDuckingControllerProvider),
   );
   ref.onDispose(() {

@@ -8,8 +8,9 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_catalog import ROOT, SOURCE, build
+from package_android import ABIS
 
-VERSION = '1.3.0'
+VERSION = '1.3.1'
 PREFIX = 'StudyBuddy-' + VERSION
 APP = ROOT / 'app'
 CINEMA = 'sh-2026-g1s1-cinema'
@@ -28,6 +29,21 @@ def copy(src, dest):
         raise ValueError('Copy mismatch: ' + dest.name)
 
 
+def web_payload(web):
+    """Preserve all CanvasKit variants. Skip unused engines only in JS-only builds."""
+    bootstrap = (web / 'flutter_bootstrap.js').read_text(encoding='utf-8')
+    js_only = ('"builds":[{"compileTarget":"dart2js","renderer":"canvaskit",'
+               '"mainJsPath":"main.dart.js"}]') in ''.join(bootstrap.split())
+    for file in web.rglob('*'):
+        if not file.is_file() or file.name.startswith('.'):
+            continue
+        relative = file.relative_to(web)
+        if js_only and relative.parts[0] == 'canvaskit':
+            if file.suffix == '.symbols' or file.stem in ('skwasm', 'skwasm_heavy', 'wimp'):
+                continue
+        yield 'web/' + relative.as_posix(), file
+
+
 def archive(path, entries):
     """Zip only an explicit file list. Hash every member after writing."""
     hashes = {}
@@ -35,7 +51,7 @@ def archive(path, entries):
         for name, src in sorted(entries.items()):
             if src.is_symlink() or not src.is_file():
                 raise ValueError(f'Invalid package input {src}')
-            info = ZipInfo(name, date_time=(2026, 12, 31, 0, 0, 0))
+            info = ZipInfo(name, date_time=(2027, 1, 1, 0, 0, 0))
             info.external_attr = 0o100644 << 16
             data = src.read_bytes()
             file.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=6)
@@ -57,21 +73,24 @@ def checksums(out):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--cinema', type=Path, required=True, help='Verified cinema build directory')
-    parser.add_argument('--arm64', type=Path, help='Include a signed tablet-only release')
+    for variant in ABIS:
+        parser.add_argument('--' + variant.replace('_', '-'), type=Path,
+                            help=f'Include a signed {variant} release')
     parser.add_argument('--out', type=Path, default=APP / 'build/distribution')
     args = parser.parse_args()
     directory, cinema = args.out.resolve(), args.cinema.resolve()
     if directory.exists() and any(directory.iterdir()):
         sys.exit('Please choose an empty distribution folder.')
     command = [sys.executable, '-B', ROOT / 'scripts/qa/check_release.py']
-    if args.arm64:
-        command.extend(['--arm64', args.arm64])
+    apks = {v: getattr(args, v) for v in ABIS if getattr(args, v)}
+    for variant, file in apks.items():
+        command.extend(['--' + variant.replace('_', '-'), file])
     subprocess.run(command, check=True)
-    if f'version: {VERSION}+5' not in (APP / 'pubspec.yaml').read_text(encoding='utf-8').splitlines():
+    if f'version: {VERSION}+6' not in (APP / 'pubspec.yaml').read_text(encoding='utf-8').splitlines():
         sys.exit('Update version, release notes and certificate before packaging.')
     directory.mkdir(exist_ok=True, parents=True)
-    if args.arm64:
-        copy(args.arm64, directory / f'{PREFIX}-arm64.apk')
+    for variant, file in apks.items():
+        copy(file, directory / f'{PREFIX}-{variant}.apk')
     for variant in ['release', 'debug']:
         file = f'app-{variant}.apk'
         copy(APP / 'build/app/outputs/flutter-apk' / file,
@@ -113,10 +132,10 @@ def main():
                             asset, '--packs-root', ROOT / 'content/packs'], check=True)
     archive(directory / f'{PREFIX}-courses.zip', packs)
     web = APP / 'build/web'
-    files = {f'web/{file.relative_to(web).as_posix()}': file
-             for file in web.rglob('*') if file.is_file() and not file.name.startswith('.')}
+    files = dict(web_payload(web))
     archive(directory / f'{PREFIX}-web.zip', {
         **files, **common,
+        'Notices/VOICE.txt': APP / 'assets/licenses/VOICE.txt',
         'web/Courses.html': directory / 'Courses.html',
         'start_web.py': Path(__file__).with_name('start_web.py'),
         'Samples/' + CINEMA + '.sbp': cinema / 'web' / (CINEMA + '.sbp'),

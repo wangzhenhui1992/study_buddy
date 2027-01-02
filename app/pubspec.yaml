@@ -1,7 +1,7 @@
 name: study_buddy
 description: "Study Buddy (学伴冒险) - 100% offline child-safe gamified learning RPG for Shanghai elementary school grades 1-5."
 publish_to: 'none'
-version: 1.3.0+5
+version: 1.3.1+6
 
 environment:
   sdk: ^3.14.0
@@ -50,7 +50,9 @@ flutter:
   assets:
     - assets/grade_library/
     - assets/sound/
+    - assets/voice/
     - assets/licenses/CC-BY-NC-4.0.txt
+    - assets/licenses/VOICE.txt
     - assets/fonts/Noto_LICENSE.txt
     - assets/fonts/Roboto_LICENSE.txt
     - assets/packs/sh-2026-g1s1-starter/

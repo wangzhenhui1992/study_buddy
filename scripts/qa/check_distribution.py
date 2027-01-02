@@ -250,6 +250,15 @@ def main():
         for name in ['Notices/Taxonomy.json','Notices/CC-BY-NC-4.0.txt']:
             assert app.read(name) == packs.read(name)
         assert app.read('web/assets/assets/licenses/CC-BY-NC-4.0.txt') == packs.read('Notices/CC-BY-NC-4.0.txt')
+        assert app.read('web/assets/assets/licenses/VOICE.txt') == app.read('Notices/VOICE.txt')
+        expected = {f'web/assets/assets/voice/{part.name}': part
+                    for part in (ROOT / 'app/assets/voice').glob('*.bin')}
+        assert len(expected) == 257
+        assert set(expected) == {n for n in app.namelist() if n.startswith('web/assets/assets/voice/')}
+        for name, source in expected.items():
+            assert app.read(name) == source.read_bytes(), name
+        for path in ('', 'chromium/', 'webparagraph/'):
+            assert app.read(f'web/canvaskit/{path}canvaskit.wasm').startswith(b'\x00asm')
         assert app.read('Courses.html') == packs.read('Courses.html') == (directory / 'Courses.html').read_bytes()
         assert app.read('web/Courses.html') == app.read('Courses.html')
         assert app.read('Samples/sh-2026-g1s1-cinema.sbp') == packs.read('Web/sh-2026-g1s1-cinema.sbp')

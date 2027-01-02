@@ -28,6 +28,14 @@ android {
         versionName = flutter.versionName
     }
 
+    // Compress native libraries in the APK to leave room for the self-contained
+    // voice bank. Android extracts them on install. The ABI and signer stay put.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             // Internal acceptance only. Keep both variants update-compatible

@@ -45,6 +45,92 @@ void main() {
   });
   List<String> methods() => calls.map((c) => c.method).toList();
 
+  testWidgets(
+    'tries installed local candidates in locale order and skips stale ones',
+    (tester) async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        switch (call.method) {
+          case 'getVoices':
+            return [
+              {..._local, 'name': 'fallback', 'locale': 'cmn'},
+              {..._local, 'name': 'ambiguous', 'locale': 'zh'},
+              {
+                ..._local,
+                'name': 'ambiguous',
+                'locale': 'zh',
+                'network_required': '1',
+              },
+              {..._local, 'name': 'cantonese', 'locale': 'yue-HK'},
+              {..._local, 'name': 'stale', 'locale': 'zh_Hans_CN'},
+              {..._local, 'name': 'local', 'locale': 'zh-CN'},
+              {..._local, 'name': 'remote', 'features': 'networkTts'},
+            ];
+          case 'isLanguageInstalled':
+            return call.arguments != 'zh-CN';
+          case 'setVoice':
+            return (call.arguments as Map)['name'] == 'stale' ? 0 : 1;
+          default:
+            return 1;
+        }
+      });
+      expect((await service.speak(_script)).channel, VoicePlaybackChannel.tts);
+      expect(
+        calls
+            .where((c) => c.method == 'isLanguageInstalled')
+            .map((c) => c.arguments),
+        ['zh-CN', 'zh-Hans-CN', 'cmn'],
+      );
+      expect(
+        calls
+            .where((c) => c.method == 'setVoice')
+            .map((c) => (c.arguments as Map)['name']),
+        ['stale', 'fallback'],
+      );
+      expect(methods().where((m) => m == 'speak'), hasLength(1));
+      expect(methods(), isNot(contains('setLanguage')));
+    },
+  );
+
+  testWidgets(
+    'allows confirmed local English, never uncontrolled default or remote',
+    (tester) async {
+      replies['getVoices'] = [
+        {..._local, 'locale': 'en-US', 'network_required': '1'},
+        {..._local, 'locale': 'en-GB', 'features': 'notInstalled'},
+        {..._local, 'locale': 'en-AU', 'name': 'English'},
+        _local,
+      ];
+      const english = VoiceScript(text: 'My local book.', locale: 'en-US');
+      expect((await service.speak(english)).channel, VoicePlaybackChannel.tts);
+      expect(calls.singleWhere((c) => c.method == 'setVoice').arguments, {
+        'name': 'English',
+        'locale': 'en-AU',
+      });
+    },
+  );
+
+  testWidgets(
+    'cancelling language checks does not select or start any candidate',
+    (tester) async {
+      final check = Completer<bool>();
+      replies['getVoices'] = [
+        _local,
+        {..._local, 'locale': 'cmn'},
+      ];
+      replies['isLanguageInstalled'] = check.future;
+      final pending = service.speak(_script);
+      await tester.pump();
+      expect(methods(), contains('isLanguageInstalled'));
+      await service.stop();
+      check.complete(true);
+      await tester.pump();
+      expect((await pending).interrupted, isTrue);
+      expect(methods(), isNot(contains('setVoice')));
+      expect(methods(), isNot(contains('speak')));
+    },
+  );
+
   testWidgets('binds the installed local voice and ducks until completion', (
     tester,
   ) async {

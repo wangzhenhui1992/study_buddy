@@ -1,0 +1,11 @@
+学伴冒险 · 内置点读语音
+
+本应用随附的点读语音由课程与固定界面文稿预先合成。中文和中英混读采用 Kokoro-82M-v1.1-zh，独立英语示范采用 Kokoro-82M v1.0。使用模型预设音色。
+语音制作使用 sherpa-onnx、FFmpeg、libopus 和 PyAV。模型与制作环境不随应用发布。
+设备播放内置语音时无需下载模型、录制声音或将文字发送给在线语音服务。
+
+来源与使用范围
+Kokoro-82M 两种模型（hexgrad）及 sherpa-onnx（k2-fsa）标注 Apache-2.0。
+课程的分级目录参考并改编自肖杨的 cn-math-taxonomy，按 CC BY-NC 4.0 署名、非商业使用。
+本项目制作了适合游戏的教学文稿、习题、读音转换、录音与索引。许可全文见同目录 CC-BY-NC-4.0.txt。
+详细制作与复核方法见项目 wangzhenhui1992/study_buddy 的 scripts/voice/README.md。

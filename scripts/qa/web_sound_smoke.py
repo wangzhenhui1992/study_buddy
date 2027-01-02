@@ -28,7 +28,8 @@ MONITOR = """
     ms: Math.round(performance.now()),
     volume: el.volume, duration: el.duration || 0, position: el.currentTime,
     active: !el.paused && !el.muted && !el.ended && el.volume > 0,
-    ready: el.readyState, local: /^(data:audio|blob:)/.test(el.currentSrc)
+    ready: el.readyState, local: /^(data:audio|blob:)/.test(el.currentSrc),
+    narration: el.currentSrc.startsWith('data:audio/ogg')
   });
   HTMLMediaElement.prototype.play = function(...args) {
     if (!elements.includes(this)) {
@@ -83,12 +84,15 @@ class SoundJourney(TouchFamily):
         self.page.wait_for_timeout(850)
         self.music(False)
         events = self.audio()["events"]
-        cues = [m for m in events if m["event"] == "playing" and 0 < m["duration"] < 2]
+        # Short spoken words now overlap the duration range of button sounds.
+        cues = [m for m in events if m["event"] == "playing"
+                and not m["narration"] and 0 < m["duration"] < 2]
         if muted:
             assert not cues, cues
         else:
             assert len(cues) >= 2 and all(m["local"] for m in cues), cues
-            assert any(m["event"] == "ended" and 0.10 < m["position"] < 2 for m in events)
+            assert any(m["event"] == "ended" and not m["narration"]
+                       and 0.10 < m["position"] < 2 for m in events)
         self.record("muted-storyboard" if muted else "storyboard-sfx")
         self.tap("剧场")
         self.tap("地图")
